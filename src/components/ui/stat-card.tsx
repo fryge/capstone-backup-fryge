@@ -1,0 +1,64 @@
+import { cn } from "@/lib/utils"
+import { Card, CardContent } from "@/components/ui/card"
+
+interface StatCardProps {
+  title: string
+  value: string | number
+  subtitle?: string
+  icon?: React.ReactNode
+  trend?: 'up' | 'down' | 'neutral'
+  trendValue?: string
+  variant?: 'default' | 'success' | 'warning' | 'destructive'
+  className?: string
+}
+
+export function StatCard({
+  title,
+  value,
+  subtitle,
+  icon,
+  trend,
+  trendValue,
+  variant = 'default',
+  className,
+  ...props
+}: StatCardProps) {
+  const variantStyles = {
+    default: 'border-l-primary',
+    success: 'border-l-success',
+    warning: 'border-l-warning',
+    destructive: 'border-l-destructive',
+  }
+
+  const trendStyles = {
+    up: 'text-success',
+    down: 'text-destructive',
+    neutral: 'text-muted-foreground',
+  }
+
+  return (
+    <Card className={cn('border-l-4', variantStyles[variant], className)} {...props}>
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground font-medium">{title}</p>
+            <p className="text-2xl font-bold">{value}</p>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground">{subtitle}</p>
+            )}
+            {trend && trendValue && (
+              <p className={cn('text-xs font-medium', trendStyles[trend])}>
+                {trendValue}
+              </p>
+            )}
+          </div>
+          {icon && (
+            <div className="text-muted-foreground/60">
+              {icon}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
