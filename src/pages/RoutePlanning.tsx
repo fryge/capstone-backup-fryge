@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
 import { NewRouteDialog } from "@/components/dialogs/NewRouteDialog";
 import { DateRangeDialog } from "@/components/dialogs/DateRangeDialog";
@@ -98,6 +99,13 @@ export default function RoutePlanning() {
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [showNewRouteDialog, setShowNewRouteDialog] = useState(false);
   const [showDateRangeDialog, setShowDateRangeDialog] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.openNewRouteDialog) {
+      setShowNewRouteDialog(true);
+    }
+  }, [location.state]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

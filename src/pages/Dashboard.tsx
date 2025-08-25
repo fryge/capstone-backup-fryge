@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { NewRouteDialog } from "@/components/dialogs/NewRouteDialog";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
 import { AddVehicleDialog } from "@/components/dialogs/AddVehicleDialog";
 import { NewOrderDialog } from "@/components/dialogs/NewOrderDialog";
@@ -22,11 +22,15 @@ import {
 } from "lucide-react";
 
 export default function Dashboard() {
-  const [newRouteOpen, setNewRouteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const handleNewRouteClick = () => {
+    navigate('/routes', { state: { openNewRouteDialog: true } });
+  };
 
   return (
     <div className="space-y-6">
@@ -43,7 +47,7 @@ export default function Dashboard() {
             <BarChart3 className="h-4 w-4 mr-2" />
             Export Report
           </Button>
-          <Button size="sm" onClick={() => setNewRouteOpen(true)}>
+          <Button size="sm" onClick={handleNewRouteClick}>
             <Route className="h-4 w-4 mr-2" />
             Plan New Route
           </Button>
@@ -184,7 +188,7 @@ export default function Dashboard() {
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button variant="outline" className="w-full justify-start" onClick={() => setNewRouteOpen(true)}>
+            <Button variant="outline" className="w-full justify-start" onClick={handleNewRouteClick}>
               <Route className="h-4 w-4 mr-2" />
               Create New Route
             </Button>
@@ -273,7 +277,6 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <NewRouteDialog open={newRouteOpen} onOpenChange={setNewRouteOpen} />
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
       <AddVehicleDialog open={addVehicleOpen} onOpenChange={setAddVehicleOpen} />
       <NewOrderDialog open={newOrderOpen} onOpenChange={setNewOrderOpen} />
