@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +121,13 @@ export default function VehicleManagement() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
   const [fleetSettingsOpen, setFleetSettingsOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.openAddVehicleDialog) {
+      setAddVehicleOpen(true);
+    }
+  }, [location.state]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

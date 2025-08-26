@@ -5,8 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
-import { AddVehicleDialog } from "@/components/dialogs/AddVehicleDialog";
-import { NewOrderDialog } from "@/components/dialogs/NewOrderDialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Truck, 
@@ -30,6 +28,14 @@ export default function Dashboard() {
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
+  };
+
+  const handleAddVehicleClick = () => {
+    navigate('/vehicles', { state: { openAddVehicleDialog: true } });
+  };
+
+  const handleNewOrderClick = () => {
+    navigate('/orders', { state: { openNewOrderDialog: true } });
   };
 
   return (
@@ -192,15 +198,15 @@ export default function Dashboard() {
               <Route className="h-4 w-4 mr-2" />
               Create New Route
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={() => setAddVehicleOpen(true)}>
+            <Button variant="outline" className="w-full justify-start" onClick={handleAddVehicleClick}>
               <Truck className="h-4 w-4 mr-2" />
               Add Vehicle
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={() => setNewOrderOpen(true)}>
+            <Button variant="outline" className="w-full justify-start" onClick={handleNewOrderClick}>
               <Package className="h-4 w-4 mr-2" />
               New Order
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={() => window.location.href = '/analytics'}>
+            <Button variant="outline" className="w-full justify-start" onClick={() => navigate('/analytics')}>
               <BarChart3 className="h-4 w-4 mr-2" />
               View Analytics
             </Button>
@@ -277,9 +283,8 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* Dialogs */}
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
-      <AddVehicleDialog open={addVehicleOpen} onOpenChange={setAddVehicleOpen} />
-      <NewOrderDialog open={newOrderOpen} onOpenChange={setNewOrderOpen} />
     </div>
   );
 }

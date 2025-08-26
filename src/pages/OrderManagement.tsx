@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -119,6 +120,13 @@ export default function OrderManagement() {
   const [exportOpen, setExportOpen] = useState(false);
   const [scheduleBulkOpen, setScheduleBulkOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.openNewOrderDialog) {
+      setNewOrderOpen(true);
+    }
+  }, [location.state]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

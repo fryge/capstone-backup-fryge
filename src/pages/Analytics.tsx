@@ -9,7 +9,6 @@ import {
   BarChart3, 
   MapPin, 
   Clock, 
-  Fuel,
   Download,
   Calendar,
   Filter
@@ -80,7 +79,7 @@ export default function Analytics() {
       </div>
 
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
@@ -125,22 +124,6 @@ export default function Analytics() {
                 </div>
               </div>
               <BarChart3 className="h-8 w-8 text-accent" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Fuel Saved</p>
-                <p className="text-2xl font-bold">387 L</p>
-                <div className="flex items-center text-sm text-destructive">
-                  <TrendingDown className="h-4 w-4 mr-1" />
-                  -15.6%
-                </div>
-              </div>
-              <Fuel className="h-8 w-8 text-warning" />
             </div>
           </CardContent>
         </Card>
@@ -272,6 +255,7 @@ export default function Analytics() {
           </div>
         </CardContent>
       </Card>
+
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
       <DateRangeDialog open={dateRangeOpen} onOpenChange={setDateRangeOpen} />
       <NewRouteDialog open={newRouteOpen} onOpenChange={setNewRouteOpen} />

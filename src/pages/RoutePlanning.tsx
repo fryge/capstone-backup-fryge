@@ -32,6 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RouteDetailsDialog } from "@/components/dialogs/RouteDetailsDialog";
 
 const routes = [
   {
@@ -100,6 +101,8 @@ export default function RoutePlanning() {
   const [showNewRouteDialog, setShowNewRouteDialog] = useState(false);
   const [showDateRangeDialog, setShowDateRangeDialog] = useState(false);
   const location = useLocation();
+  const [selectedRoute, setSelectedRoute] = useState<typeof routes[0] | null>(null);
+  const [showRouteDetails, setShowRouteDetails] = useState(false);
 
   useEffect(() => {
     if (location.state?.openNewRouteDialog) {
@@ -351,7 +354,10 @@ export default function RoutePlanning() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedRoute(route);
+                            setShowRouteDetails(true);
+                          }}>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
@@ -395,6 +401,14 @@ export default function RoutePlanning() {
         open={showDateRangeDialog} 
         onOpenChange={setShowDateRangeDialog}
       />
+      {/* Add this near the other dialogs */}
+      {selectedRoute && (
+        <RouteDetailsDialog
+          open={showRouteDetails}
+          onOpenChange={setShowRouteDetails}
+          route={selectedRoute}
+        />
+      )}
     </div>
   );
 }
