@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChartOptions } from 'chart.js';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -15,14 +16,101 @@ import {
 } from "lucide-react";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
 import { DateRangeDialog } from "@/components/dialogs/DateRangeDialog";
-import { NewRouteDialog } from "@/components/dialogs/NewRouteDialog";
+import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+} from "chart.js";
+
+// Register ChartJS components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 export default function Analytics() {
   const [timeFilter, setTimeFilter] = useState("7days");
   const [routeFilter, setRouteFilter] = useState("all");
   const [exportOpen, setExportOpen] = useState(false);
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
-  const [newRouteOpen, setNewRouteOpen] = useState(false);
+
+  const performanceData = {
+    labels: ["Week 1\nAug 1-7", "Week 2\nAug 8-14", "Week 3\nAug 15-21"],
+    datasets: [
+      {
+        label: "Route Efficiency",
+        data: [92.1, 96.8, 89.3],
+        borderColor: "#032A6C", // Navy
+        backgroundColor: "rgba(3, 42, 108, 0.1)",
+        tension: 0.4,
+        fill: true,
+      },
+    ],
+  };
+
+  const chartOptions: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          boxWidth: 12,
+          padding: 15
+        }
+      },
+      title: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        min: 85,
+        max: 100,
+        grid: {
+          color: 'rgba(0, 0, 0, 0.06)',
+          drawTicks: false
+        },
+        ticks: {
+          padding: 10,
+          callback: (value) => `${value}%`
+        },
+        border: {
+          dash: [4, 4]
+        }
+      },
+      x: {
+        grid: {
+          display: false
+        },
+        ticks: {
+          padding: 5
+        },
+        border: {
+          dash: [4, 4]
+        }
+      }
+    },
+    layout: {
+      padding: {
+        top: 10,
+        right: 20,
+        bottom: 10,
+        left: 10
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -35,19 +123,15 @@ export default function Analytics() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
-            <Download className="h-4 w-4 mr-2" />
-            Export Report
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setDateRangeOpen(true)}>
-            <Calendar className="h-4 w-4 mr-2" />
-            Date Range
-          </Button>
-          <Button size="sm" onClick={() => setNewRouteOpen(true)}>
-            <BarChart3 className="h-4 w-4 mr-2" />
-            New Route
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
+          <Download className="h-4 w-4 mr-2" />
+          Export Report
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setDateRangeOpen(true)}>
+          <Calendar className="h-4 w-4 mr-2" />
+          Date Range
+        </Button>
+      </div>
       </div>
 
       {/* Filters */}
@@ -137,43 +221,22 @@ export default function Analytics() {
             <CardDescription>Weekly efficiency and time optimization</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <p className="font-medium">Week 1</p>
-                  <p className="text-sm text-muted-foreground">Aug 1-7</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-medium">92.1%</p>
-                  <Badge variant="secondary" className="bg-success text-success-foreground">
-                    +3.2%
-                  </Badge>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <p className="font-medium">Week 2</p>
-                  <p className="text-sm text-muted-foreground">Aug 8-14</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-medium">94.8%</p>
-                  <Badge variant="secondary" className="bg-success text-success-foreground">
-                    +2.7%
-                  </Badge>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <p className="font-medium">Week 3</p>
-                  <p className="text-sm text-muted-foreground">Aug 15-21</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-medium">96.3%</p>
-                  <Badge variant="secondary" className="bg-success text-success-foreground">
-                    +1.5%
-                  </Badge>
-                </div>
-              </div>
+            <div className="h-[400px] w-full"> {/* Increased height */}
+              <Line data={performanceData} options={chartOptions} />
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                +3.2% Week 1
+              </Badge>
+              <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                +2.7% Week 2
+              </Badge>
+              <Badge variant="outline" className="bg-success/10 text-success border-success/20">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                +1.5% Week 3
+              </Badge>
             </div>
           </CardContent>
         </Card>
@@ -258,7 +321,6 @@ export default function Analytics() {
 
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
       <DateRangeDialog open={dateRangeOpen} onOpenChange={setDateRangeOpen} />
-      <NewRouteDialog open={newRouteOpen} onOpenChange={setNewRouteOpen} />
     </div>
   );
 }
