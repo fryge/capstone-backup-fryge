@@ -1,8 +1,4 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
-import { NewRouteDialog } from "@/components/dialogs/NewRouteDialog";
-import { DateRangeDialog } from "@/components/dialogs/DateRangeDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
-  Plus, 
   Search, 
   Filter, 
   MapPin, 
@@ -24,6 +19,7 @@ import {
   Navigation,
   Calendar,
   Download,
+  Plus,
   Map
 } from "lucide-react";
 import {
@@ -32,8 +28,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { RouteDetailsDialog } from "@/components/dialogs/RouteDetailsDialog";
+import { RouteMapView } from "@/components/route-planning/RouteMapView";
 
+// Mock route data matching the reference UI
 const routes = [
   {
     id: "R001",
@@ -97,18 +94,6 @@ export default function RoutePlanning() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
-  const [showExportDialog, setShowExportDialog] = useState(false);
-  const [showNewRouteDialog, setShowNewRouteDialog] = useState(false);
-  const [showDateRangeDialog, setShowDateRangeDialog] = useState(false);
-  const location = useLocation();
-  const [selectedRoute, setSelectedRoute] = useState<typeof routes[0] | null>(null);
-  const [showRouteDetails, setShowRouteDetails] = useState(false);
-
-  useEffect(() => {
-    if (location.state?.openNewRouteDialog) {
-      setShowNewRouteDialog(true);
-    }
-  }, [location.state]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -158,13 +143,13 @@ export default function RoutePlanning() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setShowExportDialog(true)}>
+          <Button variant="outline" size="sm">
             <Download className="h-4 w-4 mr-2" />
             Export Routes
           </Button>
-          <Button size="sm" onClick={() => setShowNewRouteDialog(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Route
+          <Button size="sm">
+            <Map className="h-4 w-4 mr-2" />
+            Plan Route
           </Button>
         </div>
       </div>
@@ -217,7 +202,14 @@ export default function RoutePlanning() {
         </Card>
       </div>
 
-      {/* Planning Tools */}
+      {/* Map View */}
+      <Card>
+        <CardContent className="p-4">
+          <RouteMapView />
+        </CardContent>
+      </Card>
+
+      {/* Main Route Planning Interface */}
       <Card>
         <CardHeader>
           <CardTitle>Route Planning & Optimization</CardTitle>
@@ -262,14 +254,14 @@ export default function RoutePlanning() {
                   <SelectItem value="low">Low</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" size="sm" onClick={() => setShowDateRangeDialog(true)}>
+              <Button variant="outline" size="sm">
                 <Calendar className="h-4 w-4 mr-2" />
                 Date Range
               </Button>
             </div>
           </div>
 
-          {/* Routes Table */}
+          {/* Routes Table - Matching Routific Style */}
           <div className="rounded-md border">
             <Table>
               <TableHeader>
@@ -354,10 +346,7 @@ export default function RoutePlanning() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => {
-                            setSelectedRoute(route);
-                            setShowRouteDetails(true);
-                          }}>
+                          <DropdownMenuItem>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
@@ -371,7 +360,7 @@ export default function RoutePlanning() {
                           </DropdownMenuItem>
                           <DropdownMenuItem>
                             <Map className="h-4 w-4 mr-2" />
-                            View on Map
+                            View Route
                           </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" />
@@ -388,27 +377,28 @@ export default function RoutePlanning() {
         </CardContent>
       </Card>
 
-      {/* Dialogs */}
-      <ExportReportDialog 
-        open={showExportDialog} 
-        onOpenChange={setShowExportDialog}
-      />
-      <NewRouteDialog 
-        open={showNewRouteDialog} 
-        onOpenChange={setShowNewRouteDialog}
-      />
-      <DateRangeDialog 
-        open={showDateRangeDialog} 
-        onOpenChange={setShowDateRangeDialog}
-      />
-      {/* Add this near the other dialogs */}
-      {selectedRoute && (
-        <RouteDetailsDialog
-          open={showRouteDetails}
-          onOpenChange={setShowRouteDetails}
-          route={selectedRoute}
-        />
-      )}
+      {/* Quick Action Cards */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="cursor-pointer hover:bg-accent/5 transition-colors">
+          <CardContent className="p-6 text-center">
+            <Plus className="h-8 w-8 text-primary mx-auto mb-3" />
+            <h3 className="font-semibold mb-2">Plan New Route</h3>
+            <p className="text-sm text-muted-foreground">
+              Create and optimize new delivery routes
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="cursor-pointer hover:bg-accent/5 transition-colors">
+          <CardContent className="p-6 text-center">
+            <Map className="h-8 w-8 text-success mx-auto mb-3" />
+            <h3 className="font-semibold mb-2">View Route Details</h3>
+            <p className="text-sm text-muted-foreground">
+              Interactive map with optimized EV routes and delivery locations
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
