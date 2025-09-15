@@ -323,7 +323,8 @@ app.put('/api/vehicles/:id', async (req, res) => {
       location: 'current_location',
       efficiency: 'efficiency',
       isAvailable: 'is_available',
-      totalDistance: 'total_distance'
+      totalDistance: 'total_distance',
+      isAvailable: 'is_available',
     };
     
     Object.keys(updates).forEach(key => {
