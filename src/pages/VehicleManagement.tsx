@@ -72,6 +72,15 @@ export default function VehicleManagement() {
   }
 };
 
+//for auto reload of newly added vehicle
+const handleVehicleAdded = (newVehicle: any) => {
+    // Option 1: safer → re-fetch backend
+    //fetchVehicles();
+
+    // Option 2: instant → append new one
+    setVehicles((prev) => [...prev, newVehicle]);
+  };
+
 
   // Fetch vehicles from backend
   useEffect(() => {
@@ -374,7 +383,11 @@ export default function VehicleManagement() {
         </CardContent>
       </Card>
 
-      <AddVehicleDialog open={addVehicleOpen} onOpenChange={setAddVehicleOpen} />
+      <AddVehicleDialog 
+        open={addVehicleOpen} 
+        onOpenChange={setAddVehicleOpen} 
+        onVehicleAdded={handleVehicleAdded}
+      />
       <FleetSettingsDialog open={fleetSettingsOpen} onOpenChange={setFleetSettingsOpen} />
     </div>
   );
