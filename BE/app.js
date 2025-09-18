@@ -447,6 +447,35 @@ app.get('/api/helpers', async (req, res) => {
   }
 });
 
+// ORDER MANAGEMENT PAGE
+app.get('/api/orders', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        o.id, 
+        o.order_code, 
+        o.customer_ref, 
+        o.customer_location, 
+        o.barangay,
+        o.delivery_date, 
+        o.delivery_window, 
+        o.service_type, 
+        o.status, 
+        o.priority,
+        v.vehicle_id, 
+        d.name AS driver_name
+      FROM orders o
+      LEFT JOIN vehicles v ON o.vehicle_id = v.id  -- Changed from v.vehicle_id to v.id
+      LEFT JOIN drivers d ON o.driver_id = d.id
+      ORDER BY o.id;
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error fetching orders:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
