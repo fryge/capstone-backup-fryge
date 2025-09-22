@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Info } from "lucide-react"
 
 interface StatCardProps {
   title: string
@@ -10,6 +12,7 @@ interface StatCardProps {
   trendValue?: string
   variant?: 'default' | 'success' | 'warning' | 'destructive'
   className?: string
+  info?: string
 }
 
 export function StatCard({
@@ -21,6 +24,7 @@ export function StatCard({
   trendValue,
   variant = 'default',
   className,
+  info,
   ...props
 }: StatCardProps) {
   const variantStyles = {
@@ -41,7 +45,21 @@ export function StatCard({
       <CardContent className="p-6">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <p className="text-sm text-muted-foreground font-medium">{title}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-muted-foreground font-medium">{title}</p>
+              {info && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Info className="h-3 w-3 text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">{info}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
             <p className="text-2xl font-bold">{value}</p>
             {subtitle && (
               <p className="text-xs text-muted-foreground">{subtitle}</p>

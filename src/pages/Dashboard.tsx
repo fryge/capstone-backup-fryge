@@ -65,38 +65,41 @@ export default function Dashboard() {
         <StatCard
           title="Active Routes"
           value="18"
-          subtitle="3 from yesterday"
+          subtitle="+3 from yesterday"
           icon={<Route className="h-6 w-6" />}
           variant="success"
           trend="up"
           trendValue="+16.7%"
+          info="Represents the total number of routes currently in progress. The change is compared to the previous day."
         />
         <StatCard
           title="Pending Orders"
           value="156"
-          subtitle="To be routed"
+          subtitle="138 yesterday"
           icon={<Package className="h-6 w-6" />}
           variant="default"
           trend="up"
-          trendValue="+12.5%"
+          info="Shows the total count of orders that are waiting to be assigned to a delivery route. The change is compared to the previous day."
         />
         <StatCard
           title="Route Efficiency"
           value="94.2%"
-          subtitle="This week"
+          subtitle="92.1% last week"
           icon={<TrendingUp className="h-6 w-6" />}
           variant="warning"
           trend="up"
           trendValue="+2.1%"
+          info="Measures the on-time performance of routes. It is calculated as (Number of On-Time Deliveries / Total Deliveries) * 100. The change is compared to the previous week."
         />
         <StatCard
           title="Distance Saved"
           value="1,847 km"
-          subtitle="Through optimization"
+          subtitle="Weekly"
           icon={<Leaf className="h-6 w-6" />}
           variant="success"
           trend="up"
-          trendValue="+15.2%"
+          trendValue="+15.2% from last week"
+          info="Quantifies the total distance saved by using optimized routes compared to a non-optimized baseline. The percentage indicates the improvement from the previous week."
         />
       </div>
 
