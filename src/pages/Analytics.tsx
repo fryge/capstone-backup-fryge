@@ -201,7 +201,7 @@ export default function Analytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Efficiency</p>
-                <p className="text-2xl font-bold">94.2%</p>
+                <p className="text-2xl font-bold">94.5%</p>
                 <div className="flex items-center text-sm text-success">
                   <TrendingUp className="h-4 w-4 mr-1" />
                   +2.1%

@@ -89,7 +89,7 @@ export default function EfficiencyReport() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Overall Efficiency</p>
-                <p className="text-3xl font-bold text-success">94.2%</p>
+                <p className="text-3xl font-bold text-success">94.5%</p>
                 <p className="text-sm text-success">+2.1% from last week</p>
               </div>
             </div>
@@ -141,9 +141,9 @@ export default function EfficiencyReport() {
                   <Clock className="h-4 w-4" />
                   Time Efficiency
                 </span>
-                <span className="font-medium">92%</span>
+                <span className="font-medium">94%</span>
               </div>
-              <Progress value={92} className="h-2" />
+              <Progress value={94} className="h-2" />
             </div>
 
             <div>
@@ -152,20 +152,20 @@ export default function EfficiencyReport() {
                   <MapPin className="h-4 w-4" />
                   Distance Optimization
                 </span>
-                <span className="font-medium">96%</span>
+                <span className="font-medium">95%</span>
               </div>
-              <Progress value={96} className="h-2" />
+              <Progress value={95} className="h-2" />
             </div>
 
             <div>
               <div className="flex justify-between text-sm mb-2">
                 <span className="flex items-center gap-2">
                   <Fuel className="h-4 w-4" />
-                  Fuel Efficiency
+                  Carbon Emission Efficiency
                 </span>
-                <span className="font-medium">89%</span>
+                <span className="font-medium">90%</span>
               </div>
-              <Progress value={89} className="h-2" />
+              <Progress value={90} className="h-2" />
             </div>
 
             <div>
@@ -174,9 +174,9 @@ export default function EfficiencyReport() {
                   <Target className="h-4 w-4" />
                   Delivery Accuracy
                 </span>
-                <span className="font-medium">98%</span>
+                <span className="font-medium">99%</span>
               </div>
-              <Progress value={98} className="h-2" />
+              <Progress value={99} className="h-2" />
             </div>
           </CardContent>
         </Card>

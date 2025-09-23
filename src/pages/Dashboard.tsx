@@ -16,8 +16,11 @@ import {
   MapPin,
   Clock,
   BarChart3,
-  AlertTriangle
+  AlertTriangle,
+  Info
 } from "lucide-react";
+import { InfoCircledIcon } from "@radix-ui/react-icons";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function Dashboard() {
   const [exportOpen, setExportOpen] = useState(false);
@@ -25,6 +28,10 @@ export default function Dashboard() {
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  // Pagination state for Today's Routes
+  const [currentPage, setCurrentPage] = useState(1);
+  const routesPerPage = 10; // Display 10 routes per page
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
@@ -36,6 +43,42 @@ export default function Dashboard() {
 
   const handleNewOrderClick = () => {
     navigate('/orders', { state: { openNewOrderDialog: true } });
+  };
+
+  // Example data for Today's Routes (expanded to demonstrate pagination)
+  const allRoutes = [
+    { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City" },
+    { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City" },
+    { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City" },
+    { id: "R004", status: "Completed", vehicle: "EV #5", location: "Manila" },
+    { id: "R005", status: "Active", vehicle: "EV #4", location: "Cebu City" },
+    { id: "R006", status: "Planned", vehicle: "EV #6", location: "Davao City" },
+    { id: "R007", status: "Completed", vehicle: "EV #7", location: "Baguio City" },
+    { id: "R008", status: "Active", vehicle: "EV #8", location: "Iloilo City" },
+    { id: "R009", status: "Planned", vehicle: "EV #9", location: "Zamboanga City" },
+    { id: "R010", status: "Completed", vehicle: "EV #10", location: "Cagayan de Oro" },
+    { id: "R011", status: "Active", vehicle: "EV #11", location: "Taguig City" },
+    { id: "R012", status: "Planned", vehicle: "EV #12", location: "Mandaluyong City" },
+    { id: "R013", status: "Completed", vehicle: "EV #13", location: "Parañaque City" },
+    { id: "R014", status: "Active", vehicle: "EV #14", location: "Las Piñas City" },
+    { id: "R015", status: "Planned", vehicle: "EV #15", location: "Muntinlupa City" },
+    { id: "R016", status: "Completed", vehicle: "EV #16", location: "Caloocan City" },
+    { id: "R017", status: "Active", vehicle: "EV #17", location: "Malabon City" },
+    { id: "R018", status: "Planned", vehicle: "EV #18", location: "Navotas City" },
+  ];
+
+  // Calculate routes to display for the current page
+  const indexOfLastRoute = currentPage * routesPerPage;
+  const indexOfFirstRoute = indexOfLastRoute - routesPerPage;
+  const currentRoutes = allRoutes.slice(indexOfFirstRoute, indexOfLastRoute);
+  const totalPages = Math.ceil(allRoutes.length / routesPerPage);
+
+  const handleNextPage = () => {
+    setCurrentPage(prevPage => Math.min(prevPage + 1, totalPages));
+  };
+
+  const handlePrevPage = () => {
+    setCurrentPage(prevPage => Math.max(prevPage - 1, 1));
   };
 
   return (
@@ -83,22 +126,22 @@ export default function Dashboard() {
         />
         <StatCard
           title="Route Efficiency"
-          value="94.2%"
-          subtitle="92.1% last week"
+          value="94.5%"
+          subtitle="92.4% last week"
           icon={<TrendingUp className="h-6 w-6" />}
           variant="warning"
           trend="up"
           trendValue="+2.1%"
-          info="Measures the on-time performance of routes. It is calculated as (Number of On-Time Deliveries / Total Deliveries) * 100. The change is compared to the previous week."
+          info="Overall route efficiency score calculated as: (Time Efficiency × 0.25) + (Distance Optimization × 0.25) + (Carbon Emission Efficiency × 0.25) + (Delivery Accuracy × 0.25), rounded to one decimal place. The change is compared to the previous week."
         />
         <StatCard
           title="Distance Saved"
-          value="1,847 km"
-          subtitle="Weekly"
+          value="153 km"
+          subtitle="132.81 km last week"
           icon={<Leaf className="h-6 w-6" />}
           variant="success"
           trend="up"
-          trendValue="+15.2% from last week"
+          trendValue="+15.2%"
           info="Quantifies the total distance saved by using optimized routes compared to a non-optimized baseline. The percentage indicates the improvement from the previous week."
         />
       </div>
@@ -119,11 +162,39 @@ export default function Dashboard() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Distance Optimized</p>
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                  Distance Optimized
+                  <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Info className="h-3 w-3 text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">
+                      Total distance saved by using optimized routes compared to non-optimized routes on a daily basis. This is calculated by subtracting the total distance of optimized routes from the total distance of non-optimized routes.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                </p>
                 <p className="text-2xl font-bold text-success">2,847 km</p>
               </div>
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Time Saved</p>
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                  Time Saved
+                  <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Info className="h-3 w-3 text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">
+                      Total time saved by using optimized routes compared to non-optimized routes on a daily basis. This is calculated by subtracting the total travel time of optimized routes from the total travel time of non-optimized routes.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                </p>
                 <p className="text-2xl font-bold text-success">47.3 hrs</p>
               </div>
             </div>
@@ -136,10 +207,37 @@ export default function Dashboard() {
               <div className="w-full bg-muted rounded-full h-2">
                 <div className="bg-success h-2 rounded-full" style={{ width: '94%' }}></div>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
                 Routes are 94% more efficient than standard planning
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Info className="h-3 w-3 text-muted-foreground" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">
+                        <b>Standard Planning:</b> Refers to traditional, non-optimized route generation methods (e.g., manual planning, basic mapping tools). It serves as a baseline to measure the effectiveness of our optimized routes.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </p>
+
+              <div className="mt-4">
+                <br></br>
+                <h4 className="text-sm font-semibold">Performance Tiers:</h4>
+                <ul className="list-disc pl-5 text-sm space-y-1">
+                  <li><span className="text-[#78C12C]">Excellent (90-100%):</span> Routes are highly optimized, consistently exceeding expectations.</li>
+                  <li><span className="text-[#032A6C]">Good (75-89%):</span> Routes are well-optimized, performing efficiently with minor room for improvement.</li>
+                  <li><span className="text-[#FAC10C]">Normal/Acceptable (50-74%):</span> Routes meet basic efficiency standards but could benefit from further optimization.</li>
+                  <li><span className="text-red-500">Needs Improvement (25-49%):</span> Routes show significant inefficiencies and require immediate attention.</li>
+                  <li><span className="text-red-800">Poor (0-24%):</span> Routes are highly inefficient, indicating major issues in planning or execution that need urgent resolution.</li>
+                </ul>
+              </div>
             </div>
+
+            {/* Removed the duplicate Route Efficiency section here */}
+
           </CardContent>
         </Card>
 
@@ -150,18 +248,25 @@ export default function Dashboard() {
               <Route className="h-5 w-5 text-primary" />
               Today's Routes
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="flex items-center gap-1">
               Active and planned delivery routes
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger className="cursor-pointer">
+                    <Info className="h-3 w-3 text-muted-foreground" />
+                  </TooltipTrigger>
+                  <TooltipContent className="space-y-2">
+                    <p><span className="font-semibold">Active:</span> Route is currently in progress. Final completion status will be updated at the end of the day.</p>
+                    <p><span className="font-semibold">Planned:</span> Route is scheduled and awaiting dispatch.</p>
+                    <p><span className="font-semibold">Completed:</span> Route has been successfully completed as per the end-of-day report.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="max-h-[300px] overflow-y-auto">
             <div className="space-y-3">
-              {[
-                { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City", progress: 75 },
-                { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City", progress: 0 },
-                { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City", progress: 45 },
-                { id: "R004", status: "Completed", vehicle: "EV #5", location: "Manila", progress: 100 },
-              ].map((route) => (
+              {currentRoutes.map((route) => (
                 <div key={route.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-primary"></div>
@@ -173,19 +278,24 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <Badge 
-                      variant={route.status === "Active" ? "default" : route.status === "Completed" ? "secondary" : "outline"}
-                      className="text-xs"
-                    >
-                      {route.status}
-                    </Badge>
-                    <p className="text-xs text-muted-foreground mt-1">{route.progress}%</p>
-                  </div>
+                  <Badge variant={route.status === "Active" ? "default" : route.status === "Planned" ? "outline" : "secondary"}>
+                    {route.status}
+                  </Badge>
                 </div>
               ))}
             </div>
           </CardContent>
+          <div className="flex justify-center items-center p-4 border-t space-x-4">
+            <Button variant="outline" onClick={handlePrevPage} disabled={currentPage === 1} className="w-24">
+              Previous
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button variant="outline" onClick={handleNextPage} disabled={currentPage === totalPages} className="w-24">
+              Next
+            </Button>
+          </div>
         </Card>
       </div>
 
