@@ -31,7 +31,7 @@ export default function Dashboard() {
 
   // Pagination state for Today's Routes
   const [currentPage, setCurrentPage] = useState(1);
-  const routesPerPage = 10; // Display 10 routes per page
+  const routesPerPage = 5; // Display 5 routes per page
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
@@ -104,7 +104,7 @@ export default function Dashboard() {
       </div>
 
       {/* Key Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <StatCard
           title="Active Routes"
           value="18"
@@ -112,7 +112,6 @@ export default function Dashboard() {
           icon={<Route className="h-6 w-6" />}
           variant="success"
           trend="up"
-          trendValue="+16.7%"
           info="Represents the total number of routes currently in progress. The change is compared to the previous day."
         />
         <StatCard
@@ -125,24 +124,14 @@ export default function Dashboard() {
           info="Shows the total count of orders that are waiting to be assigned to a delivery route. The change is compared to the previous day."
         />
         <StatCard
-          title="Route Efficiency"
-          value="94.5%"
-          subtitle="92.4% last week"
-          icon={<TrendingUp className="h-6 w-6" />}
-          variant="warning"
-          trend="up"
-          trendValue="+2.1%"
-          info="Overall route efficiency score calculated as: (Time Efficiency × 0.25) + (Distance Optimization × 0.25) + (Carbon Emission Efficiency × 0.25) + (Delivery Accuracy × 0.25), rounded to one decimal place. The change is compared to the previous week."
-        />
-        <StatCard
           title="Distance Saved"
           value="153 km"
-          subtitle="132.81 km last week"
+          subtitle="132.81 km yesterday"
           icon={<Leaf className="h-6 w-6" />}
           variant="success"
           trend="up"
           trendValue="+15.2%"
-          info="Quantifies the total distance saved by using optimized routes compared to a non-optimized baseline. The percentage indicates the improvement from the previous week."
+          info="Quantifies the total distance saved by using optimized routes compared to a non-optimized baseline. The percentage indicates the improvement from the previous day."
         />
       </div>
 
@@ -171,7 +160,7 @@ export default function Dashboard() {
                     </TooltipTrigger>
                     <TooltipContent>
                       <p className="max-w-xs">
-                      Total distance saved by using optimized routes compared to non-optimized routes on a daily basis. This is calculated by subtracting the total distance of optimized routes from the total distance of non-optimized routes.
+                      Total distance saved by using optimized routes compared to non-optimized routes on a weekly basis. This is calculated by subtracting the total distance of optimized routes from the total distance of non-optimized routes.
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -189,7 +178,7 @@ export default function Dashboard() {
                     </TooltipTrigger>
                     <TooltipContent>
                       <p className="max-w-xs">
-                      Total time saved by using optimized routes compared to non-optimized routes on a daily basis. This is calculated by subtracting the total travel time of optimized routes from the total travel time of non-optimized routes.
+                      Total time saved by using optimized routes compared to non-optimized routes on weekly basis. This is calculated by subtracting the total travel time of optimized routes from the total travel time of non-optimized routes.
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -201,14 +190,31 @@ export default function Dashboard() {
             
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm">Route Efficiency</span>
-                <Badge variant="outline" className="text-success border-success">94% Excellent</Badge>
+                <span className="text-sm flex items-center gap-1">
+                  Route Efficiency
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Info className="h-3 w-3 text-muted-foreground" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="max-w-xs">
+                          Overall route efficiency score calculated as: (Time Efficiency × 0.25) + (Distance Optimization × 0.25) + (Carbon Emission Efficiency × 0.25) + (Delivery Accuracy × 0.25), rounded to one decimal place. The change is compared to the previous week.
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </span>
+                <div className="flex flex-col items-end">
+                  <Badge variant="outline" className="text-success border-success">94.5% Excellent</Badge>
+                  <span className="text-xs text-muted-foreground">92.4% last week, <span className="text-success">+2.1%</span></span>
+                </div>
               </div>
               <div className="w-full bg-muted rounded-full h-2">
-                <div className="bg-success h-2 rounded-full" style={{ width: '94%' }}></div>
+                <div className="bg-success h-2 rounded-full" style={{ width: '94.5%' }}></div>
               </div>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
-                Routes are 94% more efficient than standard planning
+                Routes are 94.5% more efficient than standard planning
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger>
@@ -227,7 +233,7 @@ export default function Dashboard() {
                 <br></br>
                 <h4 className="text-sm font-semibold">Performance Tiers:</h4>
                 <ul className="list-disc pl-5 text-sm space-y-1">
-                  <li><span className="text-[#78C12C]">Excellent (90-100%):</span> Routes are highly optimized, consistently exceeding expectations.</li>
+                  <li><span className="text-success">Excellent (90-100%):</span> Routes are highly optimized, consistently exceeding expectations.</li>
                   <li><span className="text-[#032A6C]">Good (75-89%):</span> Routes are well-optimized, performing efficiently with minor room for improvement.</li>
                   <li><span className="text-[#FAC10C]">Normal/Acceptable (50-74%):</span> Routes meet basic efficiency standards but could benefit from further optimization.</li>
                   <li><span className="text-red-500">Needs Improvement (25-49%):</span> Routes show significant inefficiencies and require immediate attention.</li>
@@ -264,7 +270,7 @@ export default function Dashboard() {
               </TooltipProvider>
             </CardDescription>
           </CardHeader>
-          <CardContent className="max-h-[300px] overflow-y-auto">
+          <CardContent className="max-h-[300px] min-h-[300px] overflow-y-auto">
             <div className="space-y-3">
               {currentRoutes.map((route) => (
                 <div key={route.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
@@ -300,7 +306,7 @@ export default function Dashboard() {
       </div>
 
       {/* Recent Activity & Alerts */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {/* Quick Actions */}
         <Card>
           <CardHeader>
@@ -326,70 +332,65 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* System Alerts */}
+        {/* Performance Breakdown */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning" />
-              System Alerts
+              <BarChart3 className="h-5 w-5 text-primary" />
+              Performance Breakdown
             </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-start gap-3 p-3 bg-warning/10 rounded-lg border border-warning/20">
-              <div className="w-2 h-2 rounded-full bg-warning mt-2"></div>
-              <div>
-                <p className="text-sm font-medium">Low Battery Alert</p>
-                <p className="text-xs text-muted-foreground">EV #4 battery at 15%</p>
-                <p className="text-xs text-muted-foreground">2 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
-              <div className="w-2 h-2 rounded-full bg-muted-foreground mt-2"></div>
-              <div>
-                <p className="text-sm font-medium">Route Completed</p>
-                <p className="text-xs text-muted-foreground">R003 finished successfully</p>
-                <p className="text-xs text-muted-foreground">15 minutes ago</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Performance Summary */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-success" />
-              Performance
-            </CardTitle>
+            <CardDescription>Key metrics for route optimization</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>On-time Delivery</span>
-                <span className="font-medium">98.1%</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">Time Efficiency</span>
+                </div>
+                <span className="font-medium">94%</span>
               </div>
-              <div className="w-full bg-muted rounded-full h-2">
-                <div className="bg-success h-2 rounded-full" style={{ width: '98%' }}></div>
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Fleet Utilization</span>
-                <span className="font-medium">87.5%</span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-2">
-                <div className="bg-primary h-2 rounded-full" style={{ width: '87%' }}></div>
+              <div className="w-full bg-success rounded-full h-2">
+                <div className="bg-[#032A6C] h-2 rounded-full" style={{ width: '94%' }}></div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Energy Efficiency</span>
-                <span className="font-medium">94.2%</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">Distance Optimization</span>
+                </div>
+                <span className="font-medium">95%</span>
               </div>
-              <div className="w-full bg-muted rounded-full h-2">
-                <div className="bg-accent h-2 rounded-full" style={{ width: '94%' }}></div>
+              <div className="w-full bg-success rounded-full h-2">
+                <div className="bg-[#032A6C] h-2 rounded-full" style={{ width: '95%' }}></div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Leaf className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">Carbon Emission Efficiency</span>
+                </div>
+                <span className="font-medium">90%</span>
+              </div>
+              <div className="w-full bg-success rounded-full h-2">
+                <div className="bg-[#032A6C] h-2 rounded-full" style={{ width: '90%' }}></div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">Delivery Accuracy</span>
+                </div>
+                <span className="font-medium">99%</span>
+              </div>
+              <div className="w-full bg-success rounded-full h-2">
+                <div className="bg-[#032A6C] h-2 rounded-full" style={{ width: '99%' }}></div>
               </div>
             </div>
           </CardContent>

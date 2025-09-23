@@ -46,7 +46,7 @@ export function StatCard({
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <p className="text-sm text-muted-foreground font-medium">{title}</p>
+              <p className="text-base text-muted-foreground font-medium">{title}</p>
               {info && (
                 <TooltipProvider>
                   <Tooltip>
@@ -60,12 +60,12 @@ export function StatCard({
                 </TooltipProvider>
               )}
             </div>
-            <p className="text-2xl font-bold">{value}</p>
+            <p className="text-xl font-bold">{value}</p>
             {subtitle && (
-              <p className="text-xs text-muted-foreground">{subtitle}</p>
+              <p className="text-sm text-muted-foreground">{subtitle}</p>
             )}
             {trend && trendValue && (
-              <p className={cn('text-xs font-medium', trendStyles[trend])}>
+              <p className={cn('text-sm font-medium', trendStyles[trend])}>
                 {trendValue}
               </p>
             )}
