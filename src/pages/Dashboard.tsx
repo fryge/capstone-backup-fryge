@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +29,26 @@ export default function Dashboard() {
   const { toast } = useToast();
   const navigate = useNavigate();
 
+  const [currentDateTime, setCurrentDateTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentDateTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDateTime = currentDateTime.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: true,
+  });
+
   // Pagination state for Today's Routes
   const [currentPage, setCurrentPage] = useState(1);
   const routesPerPage = 5; // Display 5 routes per page
@@ -47,24 +67,24 @@ export default function Dashboard() {
 
   // Example data for Today's Routes (expanded to demonstrate pagination)
   const allRoutes = [
-    { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City" },
-    { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City" },
-    { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City" },
-    { id: "R004", status: "Completed", vehicle: "EV #5", location: "Manila" },
-    { id: "R005", status: "Active", vehicle: "EV #4", location: "Cebu City" },
-    { id: "R006", status: "Planned", vehicle: "EV #6", location: "Davao City" },
-    { id: "R007", status: "Completed", vehicle: "EV #7", location: "Baguio City" },
-    { id: "R008", status: "Active", vehicle: "EV #8", location: "Iloilo City" },
-    { id: "R009", status: "Planned", vehicle: "EV #9", location: "Zamboanga City" },
-    { id: "R010", status: "Completed", vehicle: "EV #10", location: "Cagayan de Oro" },
-    { id: "R011", status: "Active", vehicle: "EV #11", location: "Taguig City" },
-    { id: "R012", status: "Planned", vehicle: "EV #12", location: "Mandaluyong City" },
-    { id: "R013", status: "Completed", vehicle: "EV #13", location: "Parañaque City" },
-    { id: "R014", status: "Active", vehicle: "EV #14", location: "Las Piñas City" },
-    { id: "R015", status: "Planned", vehicle: "EV #15", location: "Muntinlupa City" },
-    { id: "R016", status: "Completed", vehicle: "EV #16", location: "Caloocan City" },
-    { id: "R017", status: "Active", vehicle: "EV #17", location: "Malabon City" },
-    { id: "R018", status: "Planned", vehicle: "EV #18", location: "Navotas City" },
+    { id: "R001", status: "Routed", vehicle: "EV #1", location: "Quezon City" },
+    { id: "R002", status: "To be Routed", vehicle: "EV #3", location: "Makati City" },
+    { id: "R003", status: "Routed", vehicle: "EV #2", location: "Pasig City" },
+    { id: "R004", status: "Routed", vehicle: "EV #5", location: "Manila" },
+    { id: "R005", status: "Routed", vehicle: "EV #4", location: "Cebu City" },
+    { id: "R006", status: "To be Routed", vehicle: "EV #6", location: "Davao City" },
+    { id: "R007", status: "Routed", vehicle: "EV #7", location: "Baguio City" },
+    { id: "R008", status: "Routed", vehicle: "EV #8", location: "Iloilo City" },
+    { id: "R009", status: "To be Routed", vehicle: "EV #9", location: "Zamboanga City" },
+    { id: "R010", status: "Routed", vehicle: "EV #10", location: "Cagayan de Oro" },
+    { id: "R011", status: "Routed", vehicle: "EV #11", location: "Taguig City" },
+    { id: "R012", status: "To be Routed", vehicle: "EV #12", location: "Mandaluyong City" },
+    { id: "R013", status: "Routed", vehicle: "EV #13", location: "Parañaque City" },
+    { id: "R014", status: "Routed", vehicle: "EV #14", location: "Las Piñas City" },
+    { id: "R015", status: "To be Routed", vehicle: "EV #15", location: "Muntinlupa City" },
+    { id: "R016", status: "Routed", vehicle: "EV #16", location: "Caloocan City" },
+    { id: "R017", status: "Routed", vehicle: "EV #17", location: "Malabon City" },
+    { id: "R018", status: "To be Routed", vehicle: "EV #18", location: "Navotas City" },
   ];
 
   // Calculate routes to display for the current page
@@ -91,7 +111,8 @@ export default function Dashboard() {
             Monitor route performance, delivery efficiency, and optimization metrics
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <span className="text-sm text-muted-foreground">{formattedDateTime}</span>
           <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
             <BarChart3 className="h-4 w-4 mr-2" />
             Export Report
@@ -262,9 +283,8 @@ export default function Dashboard() {
                     <Info className="h-3 w-3 text-muted-foreground" />
                   </TooltipTrigger>
                   <TooltipContent className="space-y-2">
-                    <p><span className="font-semibold">Active:</span> Route is currently in progress. Final completion status will be updated at the end of the day.</p>
-                    <p><span className="font-semibold">Planned:</span> Route is scheduled and awaiting dispatch.</p>
-                    <p><span className="font-semibold">Completed:</span> Route has been successfully completed as per the end-of-day report.</p>
+                    <p><span className="font-semibold">Routed:</span> Route has been dispatched and is currently in progress or completed.</p>
+                    <p><span className="font-semibold">To be Routed:</span> Route is scheduled and awaiting dispatch.</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -284,7 +304,7 @@ export default function Dashboard() {
                       </p>
                     </div>
                   </div>
-                  <Badge variant={route.status === "Active" ? "default" : route.status === "Planned" ? "outline" : "secondary"}>
+                  <Badge variant={route.status === "Routed" ? "default" : "outline"}>
                     {route.status}
                   </Badge>
                 </div>
