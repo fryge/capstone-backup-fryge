@@ -40,3 +40,8 @@
 .read-the-docs {
   color: #888;
 }
+
+.pac-container {
+  z-index: 99999 !important;
+  position: absolute !important;
+}
