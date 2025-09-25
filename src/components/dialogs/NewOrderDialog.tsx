@@ -77,7 +77,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
       if (!inputRef.current) return;
 
       const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
-        types: ["geocode"],
+        types: ["geocode", "establishment"],
         componentRestrictions: { country: "ph" },
       });
 
