@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
@@ -68,18 +69,56 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
   // ✅ address states
   const [address, setAddress] = useState("");
-  const [lat, setLat] = useState<number | null>(null);
-  const [lng, setLng] = useState<number | null>(null);
+  const [lat, setLat] = useState<number>(14.5995); // default Manila
+  const [lng, setLng] = useState<number>(120.9842); // default Manila
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const addressContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<HTMLDivElement | null>(null);
+
+  const mapInstance = useRef<google.maps.Map | null>(null);
+  const markerInstance = useRef<google.maps.Marker | null>(null);
 
   useEffect(() => {
     if (!open) return;
 
     loadGoogleMapsScript().then(() => {
-      if (!inputRef.current) return;
+      if (!inputRef.current || !mapRef.current) return;
 
+      // ✅ Initialize map only once
+      if (!mapInstance.current) {
+        mapInstance.current = new google.maps.Map(mapRef.current, {
+          center: { lat, lng },
+          zoom: 12,
+        });
+
+        markerInstance.current = new google.maps.Marker({
+          position: { lat, lng },
+          map: mapInstance.current,
+          draggable: true,
+        });
+
+        // ✅ When marker dragged → update lat/lng + address
+        markerInstance.current.addListener("dragend", () => {
+          const pos = markerInstance.current?.getPosition();
+          if (!pos) return;
+
+          setLat(pos.lat());
+          setLng(pos.lng());
+          setAddress("Fetching address...");
+
+          const geocoder = new google.maps.Geocoder();
+          geocoder.geocode({ location: pos }, (results, status) => {
+            if (status === "OK" && results[0]) {
+              setAddress(results[0].formatted_address);
+            } else {
+              setAddress(`${pos.lat()}, ${pos.lng()}`);
+            }
+          });
+        });
+      }
+
+      // ✅ Setup autocomplete
       const autocomplete = new google.maps.places.Autocomplete(inputRef.current, {
         types: ["geocode", "establishment"],
         componentRestrictions: { country: "ph" },
@@ -98,22 +137,23 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
           return;
         }
 
+        const location = place.geometry.location;
         setAddress(place.formatted_address || "");
-        setLat(place.geometry.location.lat());
-        setLng(place.geometry.location.lng());
+        setLat(location.lat());
+        setLng(location.lng());
+
+        if (mapInstance.current && markerInstance.current) {
+          mapInstance.current.setCenter(location);
+          markerInstance.current.setPosition(location);
+        }
       });
 
-      // Position the dropdown properly below the input field
+      // ✅ Fix dropdown positioning
       const positionDropdown = () => {
         const pac = document.querySelector(".pac-container") as HTMLElement;
-        const input = inputRef.current;
         const container = addressContainerRef.current;
-
-        if (pac && input && container) {
-          if (!container.contains(pac)) {
-            container.appendChild(pac);
-          }
-
+        if (pac && container && !container.contains(pac)) {
+          container.appendChild(pac);
           Object.assign(pac.style, {
             position: "absolute",
             top: "100%",
@@ -121,35 +161,23 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
             right: "0",
             width: "100%",
             zIndex: "50",
-            maxHeight: "200px",
-            overflowY: "auto",
             backgroundColor: "white",
-            border: "1px solid #e2e8f0",
-            borderRadius: "6px",
-            boxShadow:
-              "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-            marginTop: "4px",
           });
         }
       };
 
       const observer = new MutationObserver(() => {
         const pac = document.querySelector(".pac-container");
-        if (pac) {
-          positionDropdown();
-        }
+        if (pac) positionDropdown();
       });
-
       observer.observe(document.body, { childList: true, subtree: true });
       setTimeout(positionDropdown, 100);
 
-      return () => {
-        observer.disconnect();
-      };
+      return () => observer.disconnect();
     });
   }, [open]);
 
-  // ✅ save to backend
+  // ✅ Save order
   const handleSave = async () => {
     try {
       const res = await fetch("http://localhost:3001/api/orders", {
@@ -226,7 +254,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
             </div>
           </div>
 
-          {/* ✅ Delivery Address (with Google Autocomplete) */}
+          {/* ✅ Delivery Address + Map */}
           <div className="space-y-2 relative" ref={addressContainerRef}>
             <Label htmlFor="deliveryAddress">Delivery Address</Label>
             <Input
@@ -236,11 +264,14 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
             />
-            {lat && lng && (
-              <p className="text-xs text-gray-500">
-                📍 Lat: {lat}, Lng: {lng}
-              </p>
-            )}
+            <p className="text-xs text-gray-500">
+              📍 Lat: {lat}, Lng: {lng}
+            </p>
+            <div
+              ref={mapRef}
+              id="map"
+              className="w-full h-64 rounded-md border mt-2"
+            />
           </div>
 
           {/* Delivery Date + Time Slot */}
