@@ -448,26 +448,30 @@ app.get('/api/helpers', async (req, res) => {
 });
 
 // ORDER MANAGEMENT PAGE
+// GET all orders
 app.get('/api/orders', async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
-        o.id, 
-        o.order_code, 
-        o.customer_ref, 
-        o.customer_location, 
-        o.barangay,
-        o.delivery_date, 
-        o.delivery_window, 
-        o.service_type, 
-        o.status, 
-        o.priority,
-        v.vehicle_id, 
-        d.name AS driver_name
-      FROM orders o
-      LEFT JOIN vehicles v ON o.vehicle_id = v.id  -- Changed from v.vehicle_id to v.id
-      LEFT JOIN drivers d ON o.driver_id = d.id
-      ORDER BY o.id;
+        id,
+        order_code,
+        customer_ref,
+        customer_location,
+        barangay,
+        delivery_date,
+        delivery_window,
+        service_type,
+        status,
+        vehicle_id,
+        driver_id,
+        priority,
+        created_at,
+        updated_at,
+        latitude,
+        longitude,
+        load
+      FROM orders
+      ORDER BY created_at DESC;
     `);
     res.json(result.rows);
   } catch (err) {
@@ -476,6 +480,8 @@ app.get('/api/orders', async (req, res) => {
   }
 });
 
+
+// POST new order
 app.post('/api/orders', async (req, res) => {
   const {
     order_code,
@@ -485,29 +491,40 @@ app.post('/api/orders', async (req, res) => {
     delivery_date,
     delivery_window,
     service_type,
-    priority,
+    status,
     vehicle_id,
     driver_id,
-    status
+    priority,
+    latitude,
+    longitude,
+    load
   } = req.body;
 
   try {
-    const result = await pool.query(`
-      INSERT INTO orders (
-        order_code, customer_ref, customer_location, barangay,
-        delivery_date, delivery_window, service_type, priority, vehicle_id, driver_id, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING id;
-    `, [
-      order_code, customer_ref, customer_location, barangay,
-      delivery_date, delivery_window, service_type, priority, vehicle_id, driver_id, status
-    ]);
+   const result = await pool.query(`
+  INSERT INTO orders (
+    order_code, customer_ref, customer_location, barangay,
+    delivery_date, delivery_window, service_type, priority, 
+    vehicle_id, driver_id, status, latitude, longitude, load,
+    created_at, updated_at
+  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 
+            $9, $10, $11, $12, $13, $14, NOW(), NOW())
+  RETURNING id;
+`, [
+  order_code, customer_ref, customer_location, barangay,
+  delivery_date, delivery_window, service_type, priority,
+  vehicle_id, driver_id, status, latitude, longitude, load
+]);
+
+
     res.json({ success: true, id: result.rows[0].id });
   } catch (err) {
     console.error("Error creating order:", err);
     res.status(500).json({ error: "Failed to create order" });
   }
 });
+
+
 
 // Health check endpoint
 app.get('/health', (req, res) => {
