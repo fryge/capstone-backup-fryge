@@ -78,8 +78,16 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
   const mapInstance = useRef<google.maps.Map | null>(null);
   const markerInstance = useRef<google.maps.Marker | null>(null);
+  const [vehicles, setVehicles] = useState<any[]>([]);
 
+  
   useEffect(() => {
+      if (open) {
+    fetch("http://localhost:3001/api/vehicles")
+      .then((res) => res.json())
+      .then((data) => setVehicles(data))
+      .catch((err) => console.error("Error fetching vehicles:", err));
+    }
     if (!open) return;
 
     loadGoogleMapsScript().then(() => {
@@ -354,12 +362,15 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Auto-assign</SelectItem>
-                  <SelectItem value="ev001">EV001 - Tesla Semi</SelectItem>
-                  <SelectItem value="ev002">EV002 - Ford E-Transit</SelectItem>
-                  <SelectItem value="ev003">EV003 - Mercedes eSprinter</SelectItem>
+                  {vehicles.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.id} - {v.model}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
+
             <div className="space-y-2">
               <Label htmlFor="assignedDriver">Assigned Driver</Label>
               <Select onValueChange={setAssignedDriver}>
