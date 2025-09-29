@@ -80,6 +80,24 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const markerInstance = useRef<google.maps.Marker | null>(null);
   const [vehicles, setVehicles] = useState<any[]>([]);
 
+  const resetForm = () => {
+  setOrderId("");
+  setCustomerRef("");
+  setDeliveryDate(undefined);
+  setTimeSlot("");
+  setPriority("");
+  setLoad(null);
+  setAssignedVehicle("");
+  setAssignedDriver("");
+  setAddress("");
+  setLat(14.5995); // Manila default
+  setLng(120.9842);
+
+  // reset map/marker
+  mapInstance.current = null;
+  markerInstance.current = null;
+};
+
   
   useEffect(() => {
       if (open) {
@@ -230,7 +248,18 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+    open={open}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) {
+        resetForm(); // clear all form fields
+        const pac = document.querySelector(".pac-container");
+        if (pac) pac.remove(); // cleanup autocomplete dropdown
+      }
+      onOpenChange(isOpen); // still call the parent handler
+    }}
+  >
+
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Order</DialogTitle>
@@ -390,10 +419,24 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+        <Button
+          variant="outline"
+          onClick={() => {
+            resetForm();           // clear all fields
+            onOpenChange(false);   // close the dialog
+          }}
+        >
+          Cancel
+        </Button>
+
+          <Button
+            onClick={() => {
+              handleSave();   // run the save logic
+              resetForm();    // clear the form right after clicking save
+            }}
+          >
+            Create Order
           </Button>
-          <Button onClick={handleSave}>Create Order</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
