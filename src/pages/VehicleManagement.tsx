@@ -21,7 +21,8 @@ import {
   Trash2,
   MoreHorizontal,
   AlertTriangle,
-  Zap
+  Zap,
+  UserPlus // Add this import
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AddVehicleDialog } from "@/components/dialogs/AddVehicleDialog";
 import { FleetSettingsDialog } from "@/components/dialogs/FleetSettingsDialog";
+import { AddDriverDialog } from "@/components/dialogs/AddDriverDialog";
 
 const vehicles = [
   {
@@ -121,6 +123,8 @@ export default function VehicleManagement() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
   const [fleetSettingsOpen, setFleetSettingsOpen] = useState(false);
+  const [addDriverOpen, setAddDriverOpen] = useState(false); // Add this state
+  const [fleetVehicles, setFleetVehicles] = useState(vehicles); // Convert vehicles to state
   const location = useLocation();
 
   useEffect(() => {
@@ -128,6 +132,14 @@ export default function VehicleManagement() {
       setAddVehicleOpen(true);
     }
   }, [location.state]);
+
+  const handleAvailabilityChange = (vehicleId: string, isChecked: boolean) => {
+    setFleetVehicles(prevVehicles =>
+      prevVehicles.map(vehicle =>
+        vehicle.id === vehicleId ? { ...vehicle, isAvailable: isChecked } : vehicle
+      )
+    );
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -152,7 +164,7 @@ export default function VehicleManagement() {
     return "text-destructive";
   };
 
-  const filteredVehicles = vehicles.filter(vehicle => {
+  const filteredVehicles = fleetVehicles.filter(vehicle => { // Use fleetVehicles here
     const matchesSearch = vehicle.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vehicle.registration.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vehicle.driver.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -180,6 +192,10 @@ export default function VehicleManagement() {
           <Button size="sm" onClick={() => setAddVehicleOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Vehicle
+          </Button>
+          <Button size="sm" onClick={() => setAddDriverOpen(true)}>
+            <UserPlus className="h-4 w-4 mr-2" />
+            Add Driver
           </Button>
         </div>
       </div>
@@ -352,7 +368,10 @@ export default function VehicleManagement() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Switch checked={vehicle.isAvailable} />
+                      <Switch
+                        checked={vehicle.isAvailable}
+                        onCheckedChange={(isChecked) => handleAvailabilityChange(vehicle.id, isChecked)}
+                      />
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -395,6 +414,7 @@ export default function VehicleManagement() {
 
       <AddVehicleDialog open={addVehicleOpen} onOpenChange={setAddVehicleOpen} />
       <FleetSettingsDialog open={fleetSettingsOpen} onOpenChange={setFleetSettingsOpen} />
+      <AddDriverDialog isOpen={addDriverOpen} onClose={() => setAddDriverOpen(false)} />
     </div>
   );
 }
