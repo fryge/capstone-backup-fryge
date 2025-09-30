@@ -64,8 +64,6 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const [timeSlot, setTimeSlot] = useState("");
   const [priority, setPriority] = useState("");
   const [load, setLoad] = useState<number | null>(null);
-  const [assignedVehicle, setAssignedVehicle] = useState("");
-  const [assignedDriver, setAssignedDriver] = useState("");
 
   // ✅ address states
   const [address, setAddress] = useState("");
@@ -87,8 +85,6 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   setTimeSlot("");
   setPriority("");
   setLoad(null);
-  setAssignedVehicle("");
-  setAssignedDriver("");
   setAddress("");
   setLat(14.5995); // Manila default
   setLng(120.9842);
@@ -220,9 +216,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
           delivery_window: timeSlot,
           service_type: "Delivery",
           priority,
-          vehicle_id: assignedVehicle !== "none" ? assignedVehicle : null,
-          driver_id: assignedDriver !== "none" ? assignedDriver : null,
-          status: "Scheduled",
+          status: "Pending Assignment",
           latitude: lat,
           longitude: lng,
           load,
@@ -381,41 +375,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
             </div>
           </div>
 
-          {/* Vehicle + Driver */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="assignedVehicle">Assigned Vehicle</Label>
-              <Select onValueChange={setAssignedVehicle}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select vehicle" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Auto-assign</SelectItem>
-                  {vehicles.map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.id} - {v.model}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="assignedDriver">Assigned Driver</Label>
-              <Select onValueChange={setAssignedDriver}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select driver" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Auto-assign</SelectItem>
-                  <SelectItem value="michael">Michael Jugo</SelectItem>
-                  <SelectItem value="rogelio">Rogelio Angeles</SelectItem>
-                  <SelectItem value="carlo">Carlo Concepcion</SelectItem>
-                  <SelectItem value="gary">Gary Salazar</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
         </div>
 
         <DialogFooter>

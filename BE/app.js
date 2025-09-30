@@ -492,8 +492,6 @@ app.post('/api/orders', async (req, res) => {
     delivery_window,
     service_type,
     status,
-    vehicle_id,
-    driver_id,
     priority,
     latitude,
     longitude,
@@ -505,15 +503,15 @@ app.post('/api/orders', async (req, res) => {
   INSERT INTO orders (
     order_code, customer_ref, customer_location, barangay,
     delivery_date, delivery_window, service_type, priority, 
-    vehicle_id, driver_id, status, latitude, longitude, load,
+     status, latitude, longitude, load,
     created_at, updated_at
   ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 
-            $9, $10, $11, $12, $13, $14, NOW(), NOW())
+            $9, $10, $11, $12, NOW(), NOW())
   RETURNING id;
 `, [
   order_code, customer_ref, customer_location, barangay,
   delivery_date, delivery_window, service_type, priority,
-  vehicle_id, driver_id, status, latitude, longitude, load
+   status, latitude, longitude, load
 ]);
 
 
