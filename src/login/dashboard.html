@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mober - Dashboard</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <!-- Add Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Header -->
+    <header class="dashboard-header">
+      <div class="header-content">
+        <div class="logo-section">
+          <img src="images/logo.png" alt="Mober Logo" class="header-logo">
+          <h1>Mober Dashboard</h1>
+        </div>
+        <div class="user-section">
+          <div class="user-info">
+            <i data-lucide="user" class="user-icon"></i>
+            <span class="user-name">Welcome back!</span>
+          </div>
+          <button class="logout-btn" id="logoutBtn">
+            <i data-lucide="log-out" class="logout-icon"></i>
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+      <div class="welcome-section">
+        <div class="welcome-card">
+          <div class="welcome-icon">
+            <i data-lucide="truck" class="truck-icon"></i>
+          </div>
+          <h2>Welcome to Mober Dashboard</h2>
+          <p>This is a placeholder dashboard. Your real dashboard will be implemented here soon!</p>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i data-lucide="package" class="icon"></i>
+          </div>
+          <div class="stat-content">
+            <h3>Total Deliveries</h3>
+            <p class="stat-number">1,234</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i data-lucide="clock" class="icon"></i>
+          </div>
+          <div class="stat-content">
+            <h3>Pending Orders</h3>
+            <p class="stat-number">56</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i data-lucide="check-circle" class="icon"></i>
+          </div>
+          <div class="stat-content">
+            <h3>Completed Today</h3>
+            <p class="stat-number">89</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i data-lucide="users" class="icon"></i>
+          </div>
+          <div class="stat-content">
+            <h3>Active Drivers</h3>
+            <p class="stat-number">23</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="actions-section">
+        <h3>Quick Actions</h3>
+        <div class="actions-grid">
+          <button class="action-btn">
+            <i data-lucide="plus" class="action-icon"></i>
+            New Delivery
+          </button>
+          <button class="action-btn">
+            <i data-lucide="map" class="action-icon"></i>
+            View Routes
+          </button>
+          <button class="action-btn">
+            <i data-lucide="bar-chart" class="action-icon"></i>
+            Analytics
+          </button>
+          <button class="action-btn">
+            <i data-lucide="settings" class="action-icon"></i>
+            Settings
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/dashboard.js"></script>
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>

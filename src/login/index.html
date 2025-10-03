@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mober - Login</title>
+  <link rel="stylesheet" href="css/login.css">
+  <!-- Lucide icons (UMD) -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Left-side background -->
+    <div class="left-bg">
+      <img
+        src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-fl4GSdRupzVXw0l963ACgt8WnU0qIJ.png"
+        alt="Background van"
+        class="bg-img"
+      >
+    </div>
+
+    <!-- Floating background circles -->
+    <div class="background-circles">
+      <div class="circle circle1"></div>
+      <div class="circle circle2"></div>
+      <div class="circle circle3"></div>
+      <div class="circle circle4"></div>
+      <div class="circle circle5"></div>
+      <div class="circle circle6"></div>
+    </div>
+
+    <!-- Login box -->
+    <div class="login-box">
+      <div class="logo">
+        <img src="images/logo.png" alt="Mober Logo">
+      </div>
+      <h1>Welcome</h1>
+
+      <form id="loginForm">
+        <!-- Inline error slot (so login.js can show messages) -->
+        <div id="loginError" style="margin:10px 0;color:#ff6b6b;font-size:0.9rem;min-height:1.2em;"></div>
+
+        <!-- Email -->
+        <div class="input-group">
+          <div class="input-wrapper">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input type="email" id="email" placeholder="Email" required>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="input-group">
+          <div class="input-wrapper">
+            <i data-lucide="lock" class="input-icon"></i>
+            <input type="password" id="password" placeholder="Password" required>
+            <i data-lucide="eye" class="eye-icon" id="togglePassword"></i>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="form-options">
+          <div class="checkbox-group">
+            <input type="checkbox" id="keepLoggedIn" class="checkbox">
+            <label for="keepLoggedIn">Keep me logged in</label>
+          </div>
+          <a href="forgot_password.html" class="forgot-password">Forgot Password?</a>
+        </div>
+
+        <!-- Button -->
+        <button type="submit" class="login-btn">Log In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Load your login script as a MODULE so imports work -->
+  <script type="module" src="js/login.js"></script>
+
+  <!-- Initialize Lucide (safe to keep) -->
+  <script>
+    if (window.lucide) { lucide.createIcons(); }
+  </script>
+</body>
+</html>
