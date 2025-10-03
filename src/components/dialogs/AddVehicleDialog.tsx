@@ -181,7 +181,7 @@ export function AddVehicleDialog({
           {/* Capacity + Battery */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="capacity">Capacity (tons)</Label>
+              <Label htmlFor="capacity">Capacity (cm)</Label>
               <Input
                 id="capacity"
                 type="number"
