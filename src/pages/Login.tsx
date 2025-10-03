@@ -92,7 +92,7 @@ export default function Login() {
         <div className="logo">
           <img src={logo} alt="Mober Logo" />
         </div>
-        <h1>Welcome</h1>
+        <h1 className="welcome">Welcome</h1>
         <form id="loginForm" onSubmit={handleSubmit}>
           <div id="loginError"></div>
           
