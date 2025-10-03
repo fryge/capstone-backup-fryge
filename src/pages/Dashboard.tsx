@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase/firebaseConfig";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,6 +103,16 @@ export default function Dashboard() {
     setCurrentPage(prevPage => Math.max(prevPage - 1, 1));
   };
 
+  const handleLogout = async () => {
+    await signOut(auth);
+    localStorage.removeItem("moberLoggedIn");
+    localStorage.removeItem("moberUserEmail");
+    localStorage.removeItem("moberLoginTime");
+    sessionStorage.removeItem("moberLoggedIn");
+    sessionStorage.removeItem("moberUserEmail");
+    navigate("/login");
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -120,6 +132,9 @@ export default function Dashboard() {
           <Button size="sm" onClick={handleNewRouteClick}>
             <Route className="h-4 w-4 mr-2" />
             Plan New Route
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleLogout}>
+            Logout
           </Button>
         </div>
       </div>

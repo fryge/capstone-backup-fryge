@@ -14,6 +14,7 @@ import OrderManagement from "./pages/OrderManagement";
 import Analytics from "./pages/Analytics";
 import EfficiencyReport from "./pages/EfficiencyReport";
 import NotFound from "./pages/NotFound";
+import ForgotPassword from "./pages/ForgotPassword";
 
 const queryClient = new QueryClient();
 
