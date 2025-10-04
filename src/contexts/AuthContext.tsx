@@ -1,17 +1,17 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { auth } from '../firebase/firebaseConfig';
+import { User as FirebaseUser } from 'firebase/auth';
 
 interface User {
   id: string;
-  email: string;
-  name: string;
-  role: string;
+  email: string | null;
+  name: string | null;
 }
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
   isAuthenticated: boolean;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,33 +30,49 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    // Simulate API call for routing interface
-    if (email === 'routing@mober.com' && password === 'route123') {
-      setUser({
-        id: '1',
-        email: 'routing@mober.com',
-        name: 'Route Manager',
-        role: 'Route Operations'
-      });
-      return true;
+  useEffect(() => {
+    // Subscribe to auth state changes
+    const unsubscribe = auth.onAuthStateChanged((firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        setUser({
+          id: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: firebaseUser.displayName
+        });
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+
+    // Cleanup subscription
+    return () => unsubscribe();
+  }, []);
+
+  const logout = async () => {
+    try {
+      await auth.signOut();
+      localStorage.removeItem("moberLoggedIn");
+      localStorage.removeItem("moberUserEmail");
+      localStorage.removeItem("moberLoginTime");
+      sessionStorage.removeItem("moberLoggedIn");
+      sessionStorage.removeItem("moberUserEmail");
+    } catch (error) {
+      console.error("Logout error:", error);
     }
-    return false;
   };
-
-  const logout = () => {
-    setUser(null);
-  };
-
-  const isAuthenticated = !!user;
 
   const value = {
     user,
-    login,
-    logout,
-    isAuthenticated,
+    isAuthenticated: !!user,
+    logout
   };
+
+  if (loading) {
+    return <div>Loading...</div>; // Or your loading component
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

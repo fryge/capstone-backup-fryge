@@ -133,9 +133,6 @@ export default function Dashboard() {
             <Route className="h-4 w-4 mr-2" />
             Plan New Route
           </Button>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
-            Logout
-          </Button>
         </div>
       </div>
 

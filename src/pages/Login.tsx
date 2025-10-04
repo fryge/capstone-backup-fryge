@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
-import "../styles/login.css"; // Your custom CSS
-import bgImg from "../assets/bg2.png"; // Van image
-import logo from "../assets/logo.png"; // Logo
-import { auth } from "../firebase/firebaseConfig"; // For Firebase auth
+import "../styles/login.css";
+import bgImg from "../assets/bg2.png";
+import logo from "../assets/logo.png";
+import { auth } from "../firebase/firebaseConfig";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -16,19 +17,18 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
-  // Redirect if already authenticated (placeholder; adjust if AuthContext manages this)
-  // if (isAuthenticated) { return <Navigate to="/dashboard" replace />; } // Commented out until AuthContext is confirmed
-
-  // Port checkExistingLogin and forgot-password animation
+  // Redirect if already authenticated
   useEffect(() => {
-    const persistentLogin = localStorage.getItem("moberLoggedIn");
-    const sessionLogin = sessionStorage.getItem("moberLoggedIn");
-    if (persistentLogin || sessionLogin) {
-      // Assume logged in; update AuthContext or redirect if needed
-      // For now, this is a placeholder; you might want to call a login success action
+    if (isAuthenticated) {
+      navigate("/dashboard", { replace: true });
     }
+  }, [isAuthenticated, navigate]);
 
+  // Handle animation for forgot-password return
+  useEffect(() => {
     if (location.search.includes("from=forgot-password")) {
       const loginBox = document.querySelector(".login-box") as HTMLDivElement | null;
       if (loginBox) {
@@ -46,9 +46,10 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      // Use Firebase directly (port from login.js)
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+      
+      // Store auth state based on keepLoggedIn preference
       if (keepLoggedIn) {
         localStorage.setItem("moberLoggedIn", "true");
         localStorage.setItem("moberUserEmail", user.email || "");
@@ -57,14 +58,16 @@ export default function Login() {
         sessionStorage.setItem("moberLoggedIn", "true");
         sessionStorage.setItem("moberUserEmail", user.email || "");
       }
+
       toast({ title: "Welcome back!", description: "You have successfully logged in." });
-      // Redirect manually since AuthContext isn't fully integrated yet
-      window.location.href = "/dashboard"; // Use replace if needed
+      
+      // Use React Router navigation instead of window.location
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       console.error("Login error:", error);
       toast({
         title: "Login failed",
-        description: "Invalid email or password. Try routing@mober.com / route123",
+        description: "Invalid email or password. Please try again.",
         variant: "destructive",
       });
       const inputs = document.querySelectorAll(".input-wrapper");
