@@ -8,8 +8,7 @@ const PORT = process.env.PORT || 3001;
 
 const {
   optimizeRoutesWithPython,
-  checkPythonServiceHealth,
-  formatClustersForPython
+  checkPythonServiceHealth
 } = require('./services/routingService');
 
 // Middleware
@@ -565,268 +564,6 @@ function groupOrdersWithDBSCAN(orders, epsilonKm = 5, minPoints = 1) {
   return groups;
 }
 
-// POST /api/routes/optimize - Optimize delivery routes with DBSCAN clustering
-app.post('/api/routes/optimize', async (req, res) => {
-  const client = await pool.connect();
-  
-  try {
-    await client.query('BEGIN');
-    
-    const { 
-      orders, 
-      vehicle_ids, 
-      depot,
-      epsilonKm = 5,
-      minPoints = 1
-    } = req.body;
-    
-    // Validate input
-    if (!orders || !Array.isArray(orders) || orders.length === 0) {
-      return res.status(400).json({ error: 'No orders provided' });
-    }
-    
-    console.log(`\n${'='.repeat(70)}`);
-    console.log(`ROUTE OPTIMIZATION REQUEST`);
-    console.log(`${'='.repeat(70)}`);
-    console.log(`Orders: ${orders.length}`);
-    console.log(`DBSCAN params: epsilon=${epsilonKm}km, minPoints=${minPoints}`);
-    
-    // Step 1: Get available vehicles (matching your existing schema)
-    let availableVehicles;
-    
-    if (vehicle_ids && vehicle_ids.length > 0) {
-      // Get specific vehicles
-      const vehicleQuery = await client.query(`
-        SELECT 
-          v.*,
-          d.name as driver_name,
-          h.name as helper_name
-        FROM vehicles v
-        LEFT JOIN drivers d ON v.driver_id = d.id
-        LEFT JOIN helpers h ON v.helper_id = h.id
-        WHERE v.vehicle_id = ANY($1) 
-          AND v.is_available = true 
-          AND LOWER(v.status) = 'active'
-      `, [vehicle_ids]);
-      
-      availableVehicles = vehicleQuery.rows;
-    } else {
-      // Get all available vehicles (auto-assign)
-      const vehicleQuery = await client.query(`
-        SELECT 
-          v.*,
-          d.name as driver_name,
-          h.name as helper_name
-        FROM vehicles v
-        LEFT JOIN drivers d ON v.driver_id = d.id
-        LEFT JOIN helpers h ON v.helper_id = h.id
-        WHERE v.is_available = true 
-          AND LOWER(v.status) = 'active'
-        ORDER BY v.vehicle_id
-        LIMIT 20
-      `);
-      
-      availableVehicles = vehicleQuery.rows;
-    }
-    
-    if (availableVehicles.length === 0) {
-      return res.status(400).json({ 
-        error: 'No available vehicles found',
-        details: 'Please ensure vehicles are marked as available and have Active status'
-      });
-    }
-    
-    console.log(`✅ Found ${availableVehicles.length} available vehicles`);
-    availableVehicles.forEach(v => {
-      console.log(`   - ${v.vehicle_id}: ${v.model} (Driver: ${v.driver_name || 'None'}, Capacity: ${v.capacity}kg)`);
-    });
-    
-    // Step 2: Run DBSCAN clustering
-    const clusterGroups = groupOrdersWithDBSCAN(orders, epsilonKm, minPoints);
-    
-    console.log(`✅ DBSCAN created ${clusterGroups.length} groups`);
-    
-    // Step 3: Assign vehicles to clusters
-    const clustersWithVehicles = assignVehiclesToClusters(
-      clusterGroups, 
-      availableVehicles
-    );
-    
-    if (clustersWithVehicles.length === 0) {
-      return res.status(400).json({
-        error: 'No valid clusters created',
-        details: 'Try adjusting DBSCAN parameters (epsilonKm, minPoints)'
-      });
-    }
-    
-    console.log(`✅ Assigned ${clustersWithVehicles.length} clusters to vehicles`);
-    
-    // Step 4: Format clusters for Python routing service
-    const formattedClusters = clustersWithVehicles.map((cluster, index) => ({
-      cluster_id: index,
-      vehicle_id: cluster.vehicle_id,
-      vehicle_model: cluster.vehicle_model,
-      driver_name: cluster.driver_name,
-      stops: cluster.orders.map((order, stopIndex) => ({
-        stop_number: stopIndex + 1,
-        latitude: parseFloat(order.latitude),
-        longitude: parseFloat(order.longitude),
-        service_time_minutes: parseInt(order.service_time_minutes || 15),
-        address: order.address || order.customer_address || '',
-        order_id: order.id || order.order_id
-      }))
-    }));
-    
-    // Step 5: Call Python routing service
-    const depotCoords = depot || {
-      latitude: 14.5378,
-      longitude: 120.9983,
-      name: 'Mober Pasay HQ'
-    };
-    
-    const optimizationResult = await optimizeRoutesWithPython(
-      formattedClusters, 
-      depotCoords
-    );
-    
-    console.log(`✅ Received ${optimizationResult.routes.length} optimized routes`);
-    
-    // Step 6: Save optimized routes to database
-    const savedRoutes = [];
-    
-    for (const route of optimizationResult.routes) {
-      // Insert main route record
-      const routeResult = await client.query(`
-        INSERT INTO routes (
-          vehicle_id, 
-          total_distance_km, 
-          total_duration_minutes,
-          total_service_time_minutes, 
-          optimized_distance_km,
-          savings_km, 
-          savings_percent, 
-          status, 
-          created_at,
-          route_date
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), CURRENT_DATE)
-        RETURNING id
-      `, [
-        route.vehicle_id,
-        route.total_distance_km,
-        route.total_duration_minutes,
-        route.total_service_time_minutes || 0,
-        route.total_distance_km,
-        route.savings_km || 0,
-        route.savings_percent || 0,
-        'planned'
-      ]);
-      
-      const routeId = routeResult.rows[0].id;
-      
-      // Insert route segments
-      if (route.segments && route.segments.length > 0) {
-        for (const segment of route.segments) {
-          await client.query(`
-            INSERT INTO route_stops (
-              route_id, 
-              stop_number, 
-              origin, 
-              destination,
-              distance_km, 
-              duration_minutes, 
-              service_time_minutes
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-          `, [
-            routeId,
-            segment.segment_number,
-            segment.from,
-            segment.to,
-            segment.distance_km,
-            segment.duration_min,
-            segment.service_time_min || 0
-          ]);
-        }
-      }
-      
-      // Store route geometry
-      if (route.geometry && route.geometry.length > 0) {
-        await client.query(`
-          INSERT INTO route_geometries (route_id, geometry_data)
-          VALUES ($1, $2)
-        `, [routeId, JSON.stringify(route.geometry)]);
-      }
-      
-      // Update vehicle status (matching your schema)
-      await client.query(`
-        UPDATE vehicles 
-        SET is_available = false, 
-            status = 'On Route',
-            updated_at = NOW()
-        WHERE vehicle_id = $1
-      `, [route.vehicle_id]);
-      
-      // Find the vehicle details for response
-      const vehicleInfo = availableVehicles.find(v => v.vehicle_id === route.vehicle_id);
-      
-      savedRoutes.push({
-        route_id: routeId,
-        vehicle_id: route.vehicle_id,
-        vehicle_model: vehicleInfo?.model,
-        driver_name: vehicleInfo?.driver_name,
-        helper_name: vehicleInfo?.helper_name,
-        ...route
-      });
-    }
-    
-    await client.query('COMMIT');
-    
-    console.log(`\n✅ OPTIMIZATION COMPLETE`);
-    console.log(`   Routes saved: ${savedRoutes.length}`);
-    console.log(`   Total distance: ${optimizationResult.summary.total_distance_km} km`);
-    console.log(`   Total savings: ${optimizationResult.summary.total_savings_km} km`);
-    console.log(`${'='.repeat(70)}\n`);
-    
-    res.json({
-      success: true,
-      message: `${savedRoutes.length} routes optimized and saved`,
-      clustering: {
-        method: 'DBSCAN',
-        epsilon_km: epsilonKm,
-        min_points: minPoints,
-        clusters_created: clusterGroups.length,
-        vehicles_used: savedRoutes.length
-      },
-      routes: savedRoutes,
-      summary: {
-        ...optimizationResult.summary,
-        routes_created: savedRoutes.length
-      }
-    });
-    
-  } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('❌ Route optimization error:', error);
-    
-    let errorMessage = 'Route optimization failed';
-    let errorDetails = error.message;
-    
-    if (error.code === 'ECONNREFUSED') {
-      errorMessage = 'Python routing service is not running';
-      errorDetails = 'Please start: cd python_routing_service && python app.py';
-    } else if (error.response?.status === 500) {
-      errorMessage = 'Python routing service error';
-      errorDetails = error.response.data?.message || 'Internal routing error';
-    }
-    
-    res.status(500).json({ 
-      error: errorMessage,
-      details: errorDetails
-    });
-  } finally {
-    client.release();
-  }
-});
-
 // Helper: Assign vehicles to clusters
 function assignVehiclesToClusters(clusterGroups, vehicles) {
   const assignments = [];
@@ -869,6 +606,277 @@ function assignVehiclesToClusters(clusterGroups, vehicles) {
   
   return assignments;
 }
+
+app.get('/api/routing/health', async (req, res) => {
+  try {
+    const isHealthy = await checkPythonServiceHealth();
+    res.json({
+      python_service: isHealthy ? 'healthy' : 'unavailable',
+      node_service: 'healthy'
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/routes/optimize - Optimize delivery routes with DBSCAN clustering
+app.post('/api/routes/optimize', async (req, res) => {
+  const client = await pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    const { 
+      orders, 
+      vehicle_ids, 
+      depot,
+      epsilonKm = 5,
+      minPoints = 1
+    } = req.body;
+    
+    // Validate input
+    if (!orders || !Array.isArray(orders) || orders.length === 0) {
+      return res.status(400).json({ error: 'No orders provided' });
+    }
+    
+    console.log(`\n${'='.repeat(70)}`);
+    console.log(`ROUTE OPTIMIZATION REQUEST`);
+    console.log(`${'='.repeat(70)}`);
+    console.log(`Orders: ${orders.length}`);
+    console.log(`DBSCAN params: epsilon=${epsilonKm}km, minPoints=${minPoints}`);
+    
+    // Step 1: Get available vehicles
+    let availableVehicles;
+    
+    if (vehicle_ids && vehicle_ids.length > 0) {
+      const vehicleQuery = await client.query(`
+        SELECT 
+          v.*,
+          d.name as driver_name,
+          h.name as helper_name
+        FROM vehicles v
+        LEFT JOIN drivers d ON v.driver_id = d.id
+        LEFT JOIN helpers h ON v.helper_id = h.id
+        WHERE v.vehicle_id = ANY($1) 
+          AND v.is_available = true 
+          AND LOWER(v.status) = 'active'
+      `, [vehicle_ids]);
+      
+      availableVehicles = vehicleQuery.rows;
+    } else {
+      const vehicleQuery = await client.query(`
+        SELECT 
+          v.*,
+          d.name as driver_name,
+          h.name as helper_name
+        FROM vehicles v
+        LEFT JOIN drivers d ON v.driver_id = d.id
+        LEFT JOIN helpers h ON v.helper_id = h.id
+        WHERE v.is_available = true 
+          AND LOWER(v.status) = 'active'
+        ORDER BY v.vehicle_id
+        LIMIT 20
+      `);
+      
+      availableVehicles = vehicleQuery.rows;
+    }
+    
+    if (availableVehicles.length === 0) {
+      return res.status(400).json({ 
+        error: 'No available vehicles found',
+        details: 'Please ensure vehicles are marked as available and have Active status'
+      });
+    }
+    
+    console.log(`✅ Found ${availableVehicles.length} available vehicles`);
+    
+    // Step 2: Run DBSCAN clustering
+    const clusterGroups = groupOrdersWithDBSCAN(orders, epsilonKm, minPoints);
+    console.log(`✅ DBSCAN created ${clusterGroups.length} groups`);
+    
+    // Step 3: Assign vehicles to clusters
+    const clustersWithVehicles = assignVehiclesToClusters(clusterGroups, availableVehicles);
+    
+    if (clustersWithVehicles.length === 0) {
+      return res.status(400).json({
+        error: 'No valid clusters created',
+        details: 'Try adjusting DBSCAN parameters (epsilonKm, minPoints)'
+      });
+    }
+    
+    console.log(`✅ Assigned ${clustersWithVehicles.length} clusters to vehicles`);
+    
+    // Step 4: Format clusters for Python routing service
+    const formattedClusters = clustersWithVehicles.map((cluster, index) => ({
+      cluster_id: index,
+      vehicle_id: cluster.vehicle_id,
+      vehicle_model: cluster.vehicle_model,
+      driver_name: cluster.driver_name,
+      stops: cluster.orders.map((order, stopIndex) => ({
+        stop_number: stopIndex + 1,
+        latitude: parseFloat(order.latitude),
+        longitude: parseFloat(order.longitude),
+        service_time_minutes: parseInt(order.service_time_minutes || 15),
+        address: order.address || order.customer_address || '',
+        order_id: order.id || order.order_id
+      }))
+    }));
+    
+    // Step 5: Call Python routing service
+    const depotCoords = depot || {
+      latitude: 14.5378,
+      longitude: 120.9983,
+      name: 'Mober Pasay HQ'
+    };
+    
+    const optimizationResult = await optimizeRoutesWithPython(
+      formattedClusters, 
+      depotCoords
+    );
+    
+    console.log(`✅ Received ${optimizationResult.routes.length} optimized routes`);
+    
+   // Step 6: Save optimized routes to YOUR database schema
+const savedRoutes = [];
+
+for (const route of optimizationResult.routes) {
+  // Get first and last stop for start/end locations
+  const firstStop = route.segments?.[0]?.from || depotCoords.name;
+  const lastStop = route.segments?.[route.segments.length - 1]?.to || depotCoords.name;
+  
+  // Create waypoints array in PostgreSQL format
+  const waypointsArray = route.segments?.map(seg => seg.to) || [];
+  
+  // Insert route using YOUR schema
+  const routeResult = await client.query(`
+    INSERT INTO routes (
+      route_name,
+      start_location,
+      end_location,
+      waypoints,
+      distance_km,
+      estimated_duration,
+      route_type,
+      is_active,
+      created_at,
+      updated_at
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+    RETURNING id
+  `, [
+    `Route ${route.vehicle_id} - ${new Date().toLocaleDateString()}`,
+    firstStop,
+    lastStop,
+    waypointsArray,
+    route.total_distance_km,
+    Math.round(route.total_duration_minutes),
+    'delivery',
+    true
+  ]);
+  
+  const routeId = routeResult.rows[0].id;
+  
+  // Find vehicle's internal numeric ID
+  const vehicleInfo = availableVehicles.find(v => v.vehicle_id === route.vehicle_id);
+  
+  if (!vehicleInfo) {
+    console.warn(`⚠️ Vehicle ${route.vehicle_id} not found, skipping assignment`);
+    continue;
+  }
+  
+  // Create vehicle assignment using internal vehicle.id (integer)
+  await client.query(`
+    INSERT INTO vehicle_assignments (
+      vehicle_id,
+      route_id,
+      assigned_date,
+      start_time,
+      status,
+      notes,
+      created_at,
+      updated_at
+    ) VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+  `, [
+    vehicleInfo.id,  // ← Changed: Use internal numeric ID, not vehicle_id string
+    routeId,
+    new Date().toISOString().split('T')[0],
+    new Date().toISOString(),
+    'assigned',
+    `Optimized route - Saved ${route.savings_km?.toFixed(2) || 0} km (${route.savings_percent?.toFixed(1) || 0}%)`
+  ]);
+  
+  // Update vehicle status using vehicle_id (string)
+  await client.query(`
+    UPDATE vehicles 
+    SET is_available = false, 
+        status = 'On Route',
+        updated_at = NOW()
+    WHERE vehicle_id = $1
+  `, [route.vehicle_id]);
+  
+  savedRoutes.push({
+    route_id: routeId,
+    vehicle_id: route.vehicle_id,
+    vehicle_internal_id: vehicleInfo.id,  // Added for reference
+    vehicle_model: vehicleInfo?.model,
+    driver_name: vehicleInfo?.driver_name,
+    helper_name: vehicleInfo?.helper_name,
+    route_name: `Route ${route.vehicle_id} - ${new Date().toLocaleDateString()}`,
+    start_location: firstStop,
+    end_location: lastStop,
+    distance_km: route.total_distance_km,
+    estimated_duration: route.total_duration_minutes,
+    waypoints: waypointsArray,
+    segments: route.segments,
+    geometry: route.geometry,
+    savings_km: route.savings_km || 0,
+    savings_percent: route.savings_percent || 0
+  });
+}
+    
+    await client.query('COMMIT');
+    
+    console.log(`\n✅ OPTIMIZATION COMPLETE`);
+    console.log(`   Routes saved: ${savedRoutes.length}`);
+    console.log(`   Total distance: ${optimizationResult.summary.total_distance_km} km`);
+    console.log(`${'='.repeat(70)}\n`);
+    
+    res.json({
+      success: true,
+      message: `${savedRoutes.length} routes optimized and saved`,
+      clustering: {
+        method: 'DBSCAN',
+        epsilon_km: epsilonKm,
+        min_points: minPoints,
+        clusters_created: clusterGroups.length,
+        vehicles_used: savedRoutes.length
+      },
+      routes: savedRoutes,
+      summary: optimizationResult.summary
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('❌ Route optimization error:', error);
+    
+    let errorMessage = 'Route optimization failed';
+    let errorDetails = error.message;
+    
+    if (error.code === 'ECONNREFUSED') {
+      errorMessage = 'Python routing service is not running';
+      errorDetails = 'Please start: cd python_routing_service && python app.py';
+    } else if (error.response?.status === 500) {
+      errorMessage = 'Python routing service error';
+      errorDetails = error.response.data?.message || 'Internal routing error';
+    }
+    
+    res.status(500).json({ 
+      error: errorMessage,
+      details: errorDetails
+    });
+  } finally {
+    client.release();
+  }
+});
 
 // Helper function to get next route group ID
 // FIXED Helper function to get next route group ID
@@ -1287,18 +1295,6 @@ app.use((err, req, res, next) => {
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
-});
-
-app.get('/api/routing/health', async (req, res) => {
-  try {
-    const isHealthy = await checkPythonServiceHealth();
-    res.json({
-      python_service: isHealthy ? 'healthy' : 'unavailable',
-      node_service: 'healthy'
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
 });
 
 app.listen(PORT, () => {

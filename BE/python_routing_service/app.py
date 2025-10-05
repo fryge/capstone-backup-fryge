@@ -22,12 +22,17 @@ def health_check():
 
 @app.route('/optimize-routes', methods=['POST'])
 def optimize_routes():
+    """Main optimization endpoint"""
     try:
+        # Get JSON data from request
         data = request.json
         clusters = data.get('clusters', [])
         
         routes = []
+        
+        # Process each cluster
         for cluster in clusters:
+            # Convert to Stop objects
             stops = [
                 Stop(
                     latitude=s['latitude'],
@@ -38,6 +43,7 @@ def optimize_routes():
                 for s in cluster['stops']
             ]
             
+            # Create Route object
             route = Route(
                 route_id=cluster['cluster_id'],
                 vehicle_id=cluster['vehicle_id'],
@@ -45,14 +51,36 @@ def optimize_routes():
             )
             routes.append(route)
         
-        results = optimizer.optimize_multiple_routes(routes, optimize_order=True)
+        # Optimize all routes
+        results = optimizer.optimize_multiple_routes(
+            routes, 
+            optimize_order=True
+        )
         
+        # Calculate summary statistics
+        summary = {
+            'total_routes': len(results),
+            'total_distance_km': sum(r['total_distance_km'] for r in results),
+            'total_duration_minutes': sum(r['total_duration_minutes'] for r in results),
+            'total_service_time_minutes': sum(r['total_service_time_minutes'] for r in results),
+            'total_stops': sum(r['number_of_stops'] for r in results),
+            'total_savings_km': sum(r.get('savings_km', 0) for r in results),
+            'average_savings_percent': sum(r.get('savings_percent', 0) for r in results) / len(results) if results else 0
+        }
+        
+        # Save cache to disk
         api_client.save_cache()
         
-        return jsonify({'status': 'success', 'routes': results})
+        # Return results with summary
+        return jsonify({
+            'status': 'success', 
+            'routes': results,
+            'summary': summary  # ← Added this
+        })
         
     except Exception as e:
+        # Return error
         return jsonify({'status': 'error', 'message': str(e)}), 500
-
+    
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
