@@ -13,6 +13,7 @@ import VehicleManagement from "./pages/VehicleManagement";
 import OrderManagement from "./pages/OrderManagement";
 import Analytics from "./pages/Analytics";
 import EfficiencyReport from "./pages/EfficiencyReport";
+import CarbonEmissions from "./pages/CarbonEmissions"; // Add this line
 import NotFound from "./pages/NotFound";
 import ForgotPassword from "./pages/ForgotPassword";
 
@@ -35,6 +36,7 @@ const App = () => (
               <Route path="orders" element={<OrderManagement />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="efficiency" element={<EfficiencyReport />} />
+              <Route path="carbon-emissions" element={<CarbonEmissions />} /> {/* Add this line */}
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="/forgot-password" element={<ForgotPassword />} />
