@@ -10,6 +10,7 @@ import {
   Map,
   Users,
   FileText,
+  Leaf,
 } from "lucide-react";
 import moberLogo from "@/assets/mober-logo.png";
 
@@ -47,15 +48,15 @@ const menuItems = [
   { 
     title: "Delivery Orders", 
     url: "/orders", 
-    icon: Package, 
+    icon: Package,
     description: "Order Processing"
   },
   { 
     title: "Carbon Emissions", 
-    url: "/carbon-emissions", 
-    icon: BarChart3, // Use appropriate icon
-    description: "Emission Metrics"
-  }, // Add this item
+    url: "/emissions", 
+    icon: Leaf,
+    description: "Environmental Impact"
+  },
 ];
 
 const reportsItems = [

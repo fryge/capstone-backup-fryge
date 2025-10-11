@@ -1,245 +1,379 @@
-import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { ChevronDown, Download, Info } from 'lucide-react';
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Calendar, Download, Search, Leaf, TrendingDown, Gauge, TreePine, Info } from "lucide-react";
+import { StatCard } from "@/components/ui/stat-card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { DateRangeDialog } from "@/components/dialogs/DateRangeDialog";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { Tooltip as RechartsTooltip } from "recharts";
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import GaugeChart from 'react-gauge-chart';
 
-const CarbonEmissions = () => {
+const emissionComparison = [
+  { month: "Jan", ICE: 8500, EV: 2200 },
+  { month: "Feb", ICE: 9200, EV: 2400 },
+  { month: "Mar", ICE: 8800, EV: 2100 },
+  { month: "Apr", ICE: 9500, EV: 2600 },
+];
+
+const treesSaved = [
+  { month: "Jan", trees: 24 },
+  { month: "Feb", trees: 28 },
+  { month: "Mar", trees: 26 },
+  { month: "Apr", trees: 31 },
+];
+
+const vehicleEmissions = [
+  { plateNo: "ABC-1234", distance: 450, iceCO2: 28500, evCO2: 7650, prevented: 20850, trees: 8.5, riskBand: "Low" },
+  { plateNo: "DEF-5678", distance: 380, iceCO2: 24080, evCO2: 6460, prevented: 17620, trees: 7.2, riskBand: "Low" },
+  { plateNo: "GHI-9012", distance: 520, iceCO2: 32960, evCO2: 8840, prevented: 24120, trees: 9.8, riskBand: "Medium" },
+  { plateNo: "JKL-3456", distance: 290, iceCO2: 18380, evCO2: 4930, prevented: 13450, trees: 5.5, riskBand: "Low" },
+  { plateNo: "MNO-7890", distance: 610, iceCO2: 38640, evCO2: 10370, prevented: 28270, trees: 11.5, riskBand: "Medium" },
+  { plateNo: "PQR-2345", distance: 340, iceCO2: 21540, evCO2: 5780, prevented: 15760, trees: 6.4, riskBand: "Low" },
+];
+
+const glecCompliance = [
+  { name: "Compliant", value: 94, color: "hsl(var(--success))" },
+  { name: "Gap", value: 6, color: "hsl(var(--destructive))" },
+];
+
+export default function CarbonEmissions() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateRangeOpen, setDateRangeOpen] = useState(false);
+  const [dateRange, setDateRange] = useState("Last 30 days");
+
+  const getRiskBadgeVariant = (risk: string) => {
+    switch (risk) {
+      case "Low":
+        return "default";
+      case "Medium":
+        return "secondary";
+      case "High":
+        return "destructive";
+      default:
+        return "default";
+    }
+  };
+
+  const filteredVehicles = vehicleEmissions.filter((vehicle) =>
+    vehicle.plateNo.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex-1 space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Overview</h1>
-        <div className="flex items-center space-x-4">
-          <span className="text-gray-600">Welcome Back!</span>
-          <Button className="bg-green-600 text-white hover:bg-green-700">
-            <Download className="mr-2 h-4 w-4" /> Export Report
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Carbon Emissions</h1>
+          <p className="text-muted-foreground">Track and analyze your fleet's environmental impact</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setDateRangeOpen(true)} size="sm">
+            <Calendar className="mr-2 h-4 w-4" />
+            {dateRange}
+          </Button>
+          <Button size="sm">
+            <Download className="mr-2 h-4 w-4" />
+            Export Report
           </Button>
         </div>
       </div>
 
-      {/* Date Range and Vehicle Details */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card className="col-span-1">
-          <CardContent className="p-4">
-            <p className="text-sm font-semibold mb-2">Select Date Range</p>
-            <div className="flex items-center gap-2">
-              <Select>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="Apr 1, 2025" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="apr-1">Apr 1, 2025</SelectItem>
-                </SelectContent>
-              </Select>
-              <span>To</span>
-              <Select>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="May 31, 2025" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="may-31">May 31, 2025</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="col-span-2">
-          <CardContent className="p-4 flex justify-between items-center">
-            <div>
-              <p className="text-sm font-semibold mb-2">Vehicle Details</p>
-              <p className="text-gray-600 text-sm">View detailed emission data and performance metrics for individual vehicles in your fleet.</p>
-            </div>
-            <Button className="bg-blue-600 text-white hover:bg-blue-700">View Details</Button>
-          </CardContent>
-        </Card>
+      {/* Summary Metrics */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total CO₂e"
+          value="167.8 kg"
+          subtitle="This period"
+          icon={<Leaf className="h-6 w-6" />}
+          trend="down"
+          trendValue="↓ 18% vs last period"
+          variant="success"
+        />
+        <StatCard
+          title="Pollution Prevented"
+          value="120.4 kg"
+          subtitle="vs Gas Cars: 74% Less"
+          icon={<TrendingDown className="h-6 w-6" />}
+          trend="up"
+          trendValue="↑ 12% improvement"
+          variant="success"
+        />
+        <StatCard
+          title="Emission Intensity"
+          value="0.112 kg/km"
+          subtitle="Industry Avg: 0.185 kg/km"
+          icon={<Gauge className="h-6 w-6" />}
+          variant="default"
+        />
+        <StatCard
+          title="Trees Saved"
+          value="109"
+          subtitle="Equivalent trees planted"
+          icon={<TreePine className="h-6 w-6" />}
+          trend="up"
+          trendValue="↑ 15 this month"
+          variant="success"
+        />
       </div>
 
-      {/* Key Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <Card className="bg-green-100 border-green-500 border-l-4">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-center mb-2">
-              <CardTitle className="text-lg font-semibold text-green-700">Pollution Prevented</CardTitle>
-              <Info className="h-4 w-4 text-gray-500" />
-            </div>
-            <p className="text-3xl font-bold text-green-700">1,245 kg</p>
-            <p className="text-sm text-gray-600">Vs. Gas Cars: 74% Less</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-blue-100 border-blue-500 border-l-4">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-center mb-2">
-              <CardTitle className="text-lg font-semibold text-blue-700">Electric Vehicle Pollution</CardTitle>
-              <Info className="h-4 w-4 text-gray-500" />
-            </div>
-            <p className="text-3xl font-bold text-blue-700">328 kg</p>
-            <p className="text-sm text-gray-600">From Clean Electricity Sources</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-green-100 border-green-500 border-l-4">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-center mb-2">
-              <CardTitle className="text-lg font-semibold text-green-700">Trees Saved</CardTitle>
-              <Info className="h-4 w-4 text-gray-500" />
-            </div>
-            <p className="text-3xl font-bold text-green-700">15 <span className="text-gray-500 text-xl">vs</span> 58</p>
-            <p className="text-sm text-gray-600">EVs ICE</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* GLEC Compliance Section */}
-      <Card className="mb-6">
+      {/* GLEC Framework Compliance */}
+      <Card>
         <CardHeader>
           <CardTitle>GLEC Framework Compliance Metrics</CardTitle>
+          <CardDescription>Global Logistics Emissions Council Standards</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-            <div>
-              <p className="text-sm text-gray-600">Emissions</p>
-              <p className="font-medium text-blue-600">EV Fleet <span className="text-green-600">0.089</span> kg CO2/km</p>
-              <p className="font-medium text-gray-800">ICE Fleet <span className="text-red-600">0.245</span> kg CO2/km</p>
-              <p className="text-xs text-gray-500">GLEC Standard &lt;0.3 kg CO2/km</p>
+        <CardContent className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="font-medium">Emissions Reduction</span>
+                <span className="text-success">74%</span>
+              </div>
+              <Progress value={74} className="h-2" />
+              <p className="text-xs text-muted-foreground">EV Fleet vs ICE Fleet</p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="font-medium">Energy Efficiency</span>
+                <span className="text-success">89%</span>
+              </div>
+              <Progress value={89} className="h-2" />
+              <p className="text-xs text-muted-foreground">EV: 5.2 km/kWh vs ICE: 12 km/L</p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="font-medium">Emission Intensity</span>
+                <span className="text-success">94%</span>
+              </div>
+              <Progress value={94} className="h-2" />
+              <p className="text-xs text-muted-foreground">Fleet: 0.112 vs Industry: 0.185 kg/km</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 pt-4 border-t">
+            <div className="flex-1">
+              <p className="text-sm font-medium">GLEC Compliance Status</p>
+              <p className="text-xs text-muted-foreground">Overall fleet performance against GLEC standards (&lt;0.5 kg CO₂/km)</p>
             </div>
             <div>
-              <p className="text-sm text-gray-600">Energy Efficiency</p>
-              <p className="font-medium text-blue-600">EV <span className="text-green-600">4.2</span> km/kWh</p>
-              <p className="font-medium text-gray-800">ICE <span className="text-red-600">12.5</span> km/L</p>
-              <p className="text-xs text-gray-500">GLEC Target &gt;3.5 km/kWh (EV)</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Emission Intensity</p>
-              <p className="font-medium text-gray-800">Current Fleet <span className="text-green-600">0.112</span> kg CO2/km</p>
-              <p className="font-medium text-gray-800">Industry Avg <span className="text-blue-600">0.195</span> kg CO2/km</p>
-            </div>
-            <div className="flex flex-col items-center">
-              <p className="text-sm text-gray-600 mb-2">GLEC COMPLIANCE</p>
-              {/* Placeholder for Gauge Chart */}
-              <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-sm font-bold text-green-600">
-                94% Excellent
+              <GaugeChart
+                id="glec-gauge"
+                style={{ width: '150px', height: '150px' }}
+                nrOfLevels={3}
+                arcsLength={[0.33, 0.33, 0.34]}
+                colors={['#032A6C', '#F5CD19', '#4CD137']}
+                percent={0.94}
+                arcWidth={0.3}
+                needleColor="#F5CD19"
+                needleLength={0.8}
+                animate={false}
+              />
+              <div className="text-center">
+                <p className="text-2xl font-bold text-success">94%</p>
+                <p className="text-xs text-muted-foreground">Excellent</p>
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Carbon Emission Comparison Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      {/* Comparative Charts */}
+      <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Carbon Emission Comparison: EV vs ICE</CardTitle>
+            <CardTitle>Carbon Emission Comparison</CardTitle>
+            <CardDescription>EV vs ICE Fleet (kg CO₂e)</CardDescription>
           </CardHeader>
           <CardContent>
-            {/* Placeholder for Bar Chart */}
-            <div className="h-48 bg-gray-100 flex items-center justify-center text-gray-500">
-              Bar Chart Placeholder
-            </div>
-            <div className="flex justify-center mt-2 space-x-4">
-              <span className="flex items-center text-sm"><span className="w-3 h-3 bg-blue-600 rounded-full mr-1"></span>EV</span>
-              <span className="flex items-center text-sm"><span className="w-3 h-3 bg-green-600 rounded-full mr-1"></span>ICE</span>
-            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={emissionComparison}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <RechartsTooltip />
+                <Legend />
+                <Bar dataKey="ICE" fill="#032A6C" name="ICE Emissions" />
+                <Bar dataKey="EV" fill="hsl(var(--success))" name="EV Emissions" />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Trees Saved</CardTitle>
+            <CardDescription>Monthly equivalent trees planted</CardDescription>
           </CardHeader>
           <CardContent>
-            {/* Placeholder for Bar Chart */}
-            <div className="h-48 bg-gray-100 flex items-center justify-center text-gray-500">
-              Bar Chart Placeholder
-            </div>
-            <div className="flex justify-center mt-2 space-x-4">
-              <span className="flex items-center text-sm"><span className="w-3 h-3 bg-blue-600 rounded-full mr-1"></span>EV</span>
-              <span className="flex items-center text-sm"><span className="w-3 h-3 bg-green-600 rounded-full mr-1"></span>ICE</span>
-            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={treesSaved}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="trees" fill="hsl(var(--success))" name="Trees Saved" />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>
 
-      {/* Vehicle Details Table */}
+      {/* Per-Vehicle Emissions Data */}
       <Card>
         <CardHeader>
-          <CardTitle>Vehicle Details</CardTitle>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CardTitle>Per-Vehicle Emissions Data</CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Info className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="w-96">
+                    <div className="space-y-6">
+                      {/* Vehicle Emissions Section */}
+                      <div className="space-y-4">
+                        <h4 className="font-semibold">Vehicle Emissions Ranges</h4>
+                        <div className="grid gap-4">
+                          <div className="flex items-center gap-4">
+                            <div className="h-12 w-12 rounded-full bg-[#032A6C]/20 flex items-center justify-center">
+                              <Leaf className="h-6 w-6 text-[#032A6C]" />
+                            </div>
+                            <div>
+                              <p className="font-medium">ICE Emissions</p>
+                              <p className="text-sm text-muted-foreground">Internal Combustion Engine Vehicles</p>
+                              <p className="text-lg font-bold text-[#032A6C]">16,704 – 36,096g CO₂e</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="h-12 w-12 rounded-full bg-success/20 flex items-center justify-center">
+                              <Leaf className="h-6 w-6 text-success" />
+                            </div>
+                            <div>
+                              <p className="font-medium">EV Emissions</p>
+                              <p className="text-sm text-muted-foreground">Electric Vehicle Fleet</p>
+                              <p className="text-lg font-bold text-success">4,350 – 9,400g CO₂e</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Risk Bands Section */}
+                      <div className="space-y-4 pt-4 border-t">
+                        <h4 className="font-semibold">Emission Risk Bands</h4>
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="h-3 w-3 rounded-full bg-destructive" />
+                              <span>High Risk</span>
+                            </div>
+                            <span className="text-muted-foreground">&gt; 25,000g</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="h-3 w-3 rounded-full bg-secondary" />
+                              <span>Medium</span>
+                            </div>
+                            <span className="text-muted-foreground">10,000-15,000g</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="h-3 w-3 rounded-full bg-success" />
+                              <span>Low</span>
+                            </div>
+                            <span className="text-muted-foreground">&lt; 15,000g</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            <div className="flex gap-2">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search plate number..."
+                  className="pl-8 w-64"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Button variant="outline">
+                <Download className="mr-2 h-4 w-4" />
+                Export CSV
+              </Button>
+            </div>
+          </div>
+          <CardDescription>Detailed emissions breakdown by vehicle</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="mb-4">
-            <p className="font-semibold mb-2">ICE Emissions</p>
-            <div className="flex flex-wrap gap-x-4 text-sm">
-              <span className="text-red-600">&gt; 25,000 g - High</span>
-              <span className="text-orange-500">8,000 g - 15,000 g - Low</span>
-              <span className="text-yellow-600">15,000 g - 25,000 g - Medium</span>
-              <span className="text-green-600">&lt; 8,000 g - Very Low</span>
-            </div>
-          </div>
-          <div className="mb-4">
-            <p className="font-semibold mb-2">EV Emissions</p>
-            <div className="flex flex-wrap gap-x-4 text-sm">
-              <span className="text-red-600">&gt; 15,000 g - High</span>
-              <span className="text-orange-500">7,200 g - 15,000 g - Medium</span>
-              <span className="text-green-600">&lt; 7,200 g - Very Low</span>
-            </div>
-          </div>
           <Table>
-            <TableHead>
+            <TableHeader>
               <TableRow>
-                <TableCell>Plate No.</TableCell>
-                <TableCell>Date</TableCell>
-                <TableCell>Distance Driven</TableCell>
-                <TableCell>ICE Emissions (g)</TableCell>
-                <TableCell>EV Emissions (g)</TableCell>
-                <TableCell>Trees Helped</TableCell>
+                <TableHead>Plate No.</TableHead>
+                <TableHead>Distance (km)</TableHead>
+                <TableHead>ICE CO₂e (g)</TableHead>
+                <TableHead>EV CO₂e (g)</TableHead>
+                <TableHead>Prevented (g)</TableHead>
+                <TableHead>Trees (est.)</TableHead>
+                <TableHead>Risk Band</TableHead>
               </TableRow>
-            </TableHead>
+            </TableHeader>
             <TableBody>
-              <TableRow>
-                <TableCell>EH7152</TableCell>
-                <TableCell>Apr 1, 2025</TableCell>
-                <TableCell>145km</TableCell>
-                <TableCell className="text-red-600">27,840</TableCell>
-                <TableCell className="text-orange-500">7,250</TableCell>
-                <TableCell className="text-green-600">1</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>NH1234</TableCell>
-                <TableCell>Apr 1, 2025</TableCell>
-                <TableCell>188km</TableCell>
-                <TableCell className="text-red-600">36,096</TableCell>
-                <TableCell className="text-green-600">9,400</TableCell>
-                <TableCell className="text-green-600">1</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>EB1283</TableCell>
-                <TableCell>Apr 1, 2025</TableCell>
-                <TableCell>87km</TableCell>
-                <TableCell className="text-orange-500">16,704</TableCell>
-                <TableCell className="text-green-600">4,350</TableCell>
-                <TableCell className="text-green-600">1</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>JK1010</TableCell>
-                <TableCell>Apr 1, 2025</TableCell>
-                <TableCell>96km</TableCell>
-                <TableCell className="text-orange-500">18,432</TableCell>
-                <TableCell className="text-green-600">4,800</TableCell>
-                <TableCell className="text-green-600">1</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>RE4045</TableCell>
-                <TableCell>Apr 1, 2025</TableCell>
-                <TableCell>123km</TableCell>
-                <TableCell className="text-orange-500">23,616</TableCell>
-                <TableCell className="text-green-600">6,150</TableCell>
-                <TableCell className="text-green-600">1</TableCell>
-              </TableRow>
+              {filteredVehicles.map((vehicle) => (
+                <TableRow key={vehicle.plateNo}>
+                  <TableCell className="font-medium">{vehicle.plateNo}</TableCell>
+                  <TableCell>{vehicle.distance}</TableCell>
+                  <TableCell className="text-[#032A6C]">{vehicle.iceCO2.toLocaleString()}</TableCell>
+                  <TableCell className="text-success">{vehicle.evCO2.toLocaleString()}</TableCell>
+                  <TableCell className="font-medium">{vehicle.prevented.toLocaleString()}</TableCell>
+                  <TableCell>{vehicle.trees}</TableCell>
+                  <TableCell>
+                    <Badge variant={getRiskBadgeVariant(vehicle.riskBand)}>
+                      {vehicle.riskBand}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
+
+          {/* Emission Risk Bands Key */}
+          <div className="mt-6 pt-6 border-t">
+            <p className="text-sm font-medium mb-3">Emission Risk Bands</p>
+            <div className="flex gap-6">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-success"></div>
+                <span className="text-sm text-muted-foreground">Low (&lt;10,000 g)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-warning"></div>
+                <span className="text-sm text-muted-foreground">Medium (10,000-15,000 g)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-destructive"></div>
+                <span className="text-sm text-muted-foreground">High (&gt;15,000 g)</span>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
+
+      <DateRangeDialog
+        open={dateRangeOpen}
+        onOpenChange={setDateRangeOpen}
+      />
     </div>
   );
-};
-
-export default CarbonEmissions;
+}

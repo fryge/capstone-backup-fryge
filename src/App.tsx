@@ -36,7 +36,7 @@ const App = () => (
               <Route path="orders" element={<OrderManagement />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="efficiency" element={<EfficiencyReport />} />
-              <Route path="carbon-emissions" element={<CarbonEmissions />} /> {/* Add this line */}
+              <Route path="emissions" element={<CarbonEmissions />} />
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="/forgot-password" element={<ForgotPassword />} />
