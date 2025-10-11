@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Download, Search, Leaf, TrendingDown, Gauge, TreePine, Info } from "lucide-react";
+import { Calendar, Download, Search, Leaf, TrendingDown, Gauge, TreePine, Info, Zap, TrendingUp } from "lucide-react";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -44,9 +44,9 @@ const glecCompliance = [
 export default function CarbonEmissions() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
-  const [dateRange, setDateRange] = useState("Last 30 days");
+  const [dateRange, setDateRange] = useState("Select Date Range");
 
-  const getRiskBadgeVariant = (risk: string) => {
+  const getRiskBadgeVariant = (risk) => {
     switch (risk) {
       case "Low":
         return "default";
@@ -127,57 +127,108 @@ export default function CarbonEmissions() {
           <CardTitle>GLEC Framework Compliance Metrics</CardTitle>
           <CardDescription>Global Logistics Emissions Council Standards</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">Emissions Reduction</span>
-                <span className="text-success">74%</span>
-              </div>
-              <Progress value={74} className="h-2" />
-              <p className="text-xs text-muted-foreground">EV Fleet vs ICE Fleet</p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">Energy Efficiency</span>
-                <span className="text-success">89%</span>
-              </div>
-              <Progress value={89} className="h-2" />
-              <p className="text-xs text-muted-foreground">EV: 5.2 km/kWh vs ICE: 12 km/L</p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="font-medium">Emission Intensity</span>
-                <span className="text-success">94%</span>
-              </div>
-              <Progress value={94} className="h-2" />
-              <p className="text-xs text-muted-foreground">Fleet: 0.112 vs Industry: 0.185 kg/km</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 pt-4 border-t">
-            <div className="flex-1">
-              <p className="text-sm font-medium">GLEC Compliance Status</p>
-              <p className="text-xs text-muted-foreground">Overall fleet performance against GLEC standards (&lt;0.5 kg CO₂/km)</p>
-            </div>
-            <div>
+        <CardContent className="space-y-8">
+          {/* Overall Compliance Gauge - Centered at the top for prominence */}
+          <div className="text-center">
+            <p className="text-base font-semibold mb-1">GLEC Compliance Status</p>
+            <p className="text-sm text-muted-foreground mb-4">Overall fleet performance against GLEC standards (&lt;0.5 kg CO₂/km)</p>
+            <div className="flex justify-center">
               <GaugeChart
                 id="glec-gauge"
-                style={{ width: '150px', height: '150px' }}
+                style={{ width: '250px', height: '150px' }}
                 nrOfLevels={3}
                 arcsLength={[0.33, 0.33, 0.34]}
-                colors={['#032A6C', '#F5CD19', '#4CD137']}
+                colors={['#032A6C', '#F5CD19', '#78C12C']}
                 percent={0.94}
-                arcWidth={0.3}
+                arcWidth={0.25}
                 needleColor="#F5CD19"
-                needleLength={0.8}
-                animate={false}
+                needleLength={0.9}
+                animate={true}
+                animationDuration={1500}
+                hideText={true}
               />
-              <div className="text-center">
-                <p className="text-2xl font-bold text-success">94%</p>
-                <p className="text-xs text-muted-foreground">Excellent</p>
+            </div>
+            <p className="text-4xl font-bold text-success mt-2">94%</p>
+            <p className="text-base font-medium text-success">Excellent</p>
+          </div>
+
+          {/* Divider for separation */}
+          <div className="border-t border-border" />
+
+          {/* Detailed Metrics - Three progress bars in a row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Emissions Reduction Card */}
+            <div className="space-y-3 p-4 rounded-lg bg-white border-2">
+              <div className="flex items-center gap-2 text-sm">
+                <Leaf className="h-4 w-4 text-green-600" />
+                <span className="font-semibold">Emissions</span>
+              </div>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">EV Fleet</span>
+                  <span className="text-sm text-success font-medium">0.089 kg CO₂/km</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-success" style={{ width: '78%' }} />
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">ICE Fleet</span>
+                  <span className="text-sm font-medium">0.245 kg CO₂/km</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full w-3/4 bg-[#032A6C]" />
+                </div>
+                <div className="text-sm text-muted-foreground">GLEC Standard: &lt;0.5 kg CO₂/km</div>
+              </div>
+            </div>
+
+            {/* Energy Efficiency Card */}
+            <div className="space-y-3 p-4 rounded-lg bg-white border-2">
+              <div className="flex items-center gap-2 text-sm">
+                <Zap className="h-4 w-4 text-yellow-500" />
+                <span className="font-semibold">Energy Efficiency</span>
+              </div>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">EV</span>
+                  <span className="text-sm text-success font-medium">4.2 km/kWh</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-success" style={{ width: '83%' }} />
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">ICE</span>
+                  <span className="text-sm font-medium text-[#032A6C]">12.5 km/L</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full w-2/5 bg-[#032A6C]" />
+                </div>
+                <div className="text-sm text-muted-foreground">GLEC Target: &gt;3.5 km/kWh (EV)</div>
+              </div>
+            </div>
+
+            {/* Emission Intensity Card */}
+            <div className="space-y-3 p-4 rounded-lg bg-white border-2">
+              <div className="flex items-center gap-2 text-sm">
+                <TrendingUp className="h-4 w-4 text-blue-600" />
+                <span className="font-semibold">Emission Intensity</span>
+              </div>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Current Fleet</span>
+                  <span className="text-sm text-success font-medium">0.112 kg CO₂/km</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-success" style={{ width: '60%' }} />
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Industry Avg</span>
+                  <span className="text-sm font-medium">0.195 kg CO₂/km</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full w-1/2 bg-gray-300" />
+                </div>
+                <div className="text-sm text-success">Performance vs Industry: 57% Better</div>
               </div>
             </div>
           </div>
@@ -217,7 +268,7 @@ export default function CarbonEmissions() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis />
-                <Tooltip />
+                <RechartsTooltip />
                 <Bar dataKey="trees" fill="hsl(var(--success))" name="Trees Saved" />
               </BarChart>
             </ResponsiveContainer>
@@ -276,11 +327,11 @@ export default function CarbonEmissions() {
                               <span className="h-3 w-3 rounded-full bg-destructive" />
                               <span>High Risk</span>
                             </div>
-                            <span className="text-muted-foreground">&gt; 25,000g</span>
+                            <span className="text-muted-foreground">&gt; 15,000g</span>
                           </div>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="h-3 w-3 rounded-full bg-secondary" />
+                              <span className="h-3 w-3 rounded-full bg-yellow-500" />
                               <span>Medium</span>
                             </div>
                             <span className="text-muted-foreground">10,000-15,000g</span>
@@ -290,7 +341,7 @@ export default function CarbonEmissions() {
                               <span className="h-3 w-3 rounded-full bg-success" />
                               <span>Low</span>
                             </div>
-                            <span className="text-muted-foreground">&lt; 15,000g</span>
+                            <span className="text-muted-foreground">&lt; 10,000g</span>
                           </div>
                         </div>
                       </div>
@@ -311,7 +362,7 @@ export default function CarbonEmissions() {
               </div>
               <Button variant="outline">
                 <Download className="mr-2 h-4 w-4" />
-                Export CSV
+                Export Report
               </Button>
             </div>
           </div>
@@ -350,23 +401,8 @@ export default function CarbonEmissions() {
           </Table>
 
           {/* Emission Risk Bands Key */}
-          <div className="mt-6 pt-6 border-t">
-            <p className="text-sm font-medium mb-3">Emission Risk Bands</p>
-            <div className="flex gap-6">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-success"></div>
-                <span className="text-sm text-muted-foreground">Low (&lt;10,000 g)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-warning"></div>
-                <span className="text-sm text-muted-foreground">Medium (10,000-15,000 g)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-destructive"></div>
-                <span className="text-sm text-muted-foreground">High (&gt;15,000 g)</span>
-              </div>
-            </div>
-          </div>
+          {/* Removed as per user request */}
+
         </CardContent>
       </Card>
 
