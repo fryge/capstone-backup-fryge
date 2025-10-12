@@ -453,10 +453,14 @@ app.get('/api/helpers', async (req, res) => {
 });
 
 // ORDER MANAGEMENT PAGE
-// GET all orders
+// GET all orders (with optional status filter for route planning)
 app.get('/api/orders', async (req, res) => {
   try {
-    const result = await pool.query(`
+    const { status } = req.query;
+    
+    console.log('📋 GET /api/orders - Status filter:', status); // Debug log
+    
+    let query = `
       SELECT 
         id,
         order_code,
@@ -476,12 +480,26 @@ app.get('/api/orders', async (req, res) => {
         longitude,
         load
       FROM orders
-      ORDER BY created_at DESC;
-    `);
+    `;
+    
+    const params = [];
+    
+    // Add status filter if provided (for route planning)
+    if (status) {
+      query += ` WHERE LOWER(status) = LOWER($1)`;
+      params.push(status);
+    }
+    
+    query += ` ORDER BY created_at DESC`;
+    
+    const result = await pool.query(query, params);
+    
+    console.log(`✅ Found ${result.rows.length} orders`); // Debug log
+    
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching orders:", err);
-    res.status(500).json({ error: "Internal server error" });
+    console.error("❌ Error fetching orders:", err);
+    res.status(500).json({ error: "Internal server error", details: err.message });
   }
 });
 
@@ -618,7 +636,30 @@ app.get('/api/routing/health', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-
+// GET all routes
+app.get('/api/routes', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        r.*,
+        va.vehicle_id as assigned_vehicle_id,
+        v.model as vehicle_model,
+        d.name as driver_name,
+        h.name as helper_name
+      FROM routes r
+      LEFT JOIN vehicle_assignments va ON r.id = va.route_id
+      LEFT JOIN vehicles v ON va.vehicle_id = v.id
+      LEFT JOIN drivers d ON v.driver_id = d.id
+      LEFT JOIN helpers h ON v.helper_id = h.id
+      ORDER BY r.created_at DESC
+    `);
+    
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching routes:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 // POST /api/routes/optimize - Optimize delivery routes with DBSCAN clustering
 app.post('/api/routes/optimize', async (req, res) => {
   const client = await pool.connect();

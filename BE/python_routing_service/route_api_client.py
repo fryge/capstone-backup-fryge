@@ -1,155 +1,187 @@
-"""
-API client for fetching route data from OpenRouteService
-"""
-import time
-import json
 import os
-import math
-from typing import Dict, Optional, List, Tuple
-import openrouteservice as ors
+import requests
+from typing import List, Dict, Tuple, Optional
+import logging
+import json
 
+logger = logging.getLogger(__name__)
 
 class RouteAPIClient:
-    """Handles API calls to routing services with caching and rate limiting"""
-    
-    def __init__(self, api_key: str, cache_file: str = "route_cache.json",
-                 requests_per_minute: int = 40):
-        self.ors_client = ors.Client(key=api_key)
-        self.cache_file = cache_file
-        self.route_cache = {}
-        self.requests_per_minute = requests_per_minute
-        self.request_interval = 60.0 / requests_per_minute
-        self.last_request_time = 0.0
-        self.api_request_count = 0
+    def __init__(self):
+        self.api_key = os.getenv('ORS_API_KEY')
+        if not self.api_key:
+            logger.warning("⚠️ ORS_API_KEY not set - API calls will fail")
         
-        self._load_cache()
-    
-    def get_route_segment(self, lat1: float, lon1: float, 
-                          lat2: float, lon2: float) -> Optional[Dict]:
+        self.base_url = "https://api.openrouteservice.org/v2"
+        self.headers = {
+            'Authorization': self.api_key,
+            'Content-Type': 'application/json'
+        }
+        self.cache = {}
+        
+    def get_route(
+        self,
+        start: Tuple[float, float],
+        end: Tuple[float, float],
+        profile: str = 'driving-car'
+    ) -> Optional[Dict]:
         """
-        Get route segment data with caching
+        Get route between two points
         
-        Returns:
-            {
-                'distance': float (km),
-                'duration': float (minutes),
-                'geometry': List[Tuple[lat, lon]]
-            }
+        Args:
+            start: (longitude, latitude) tuple
+            end: (longitude, latitude) tuple
+            profile: ORS profile (driving-car, driving-hgv, etc.)
         """
-        cache_key = f"{lat1:.6f},{lon1:.6f}_{lat2:.6f},{lon2:.6f}"
+        cache_key = f"{start}_{end}_{profile}"
         
-        # Check cache
-        if cache_key in self.route_cache:
-            return self.route_cache[cache_key]
+        if cache_key in self.cache:
+            logger.info(f"✅ Cache hit for route {start} -> {end}")
+            return self.cache[cache_key]
         
-        # Rate limiting
-        self._rate_limit()
+        url = f"{self.base_url}/directions/{profile}"
+        
+        payload = {
+            "coordinates": [list(start), list(end)],
+            "instructions": False
+        }
         
         try:
-            # API call
-            coords = [[lon1, lat1], [lon2, lat2]]
-            route_response = self.ors_client.directions(
-                coordinates=coords,
-                profile='driving-car',
-                format='geojson',
-                geometry='true',
-                instructions=False
-            )
+            logger.info(f"🔍 Fetching route: {start} -> {end}")
+            response = requests.post(url, json=payload, headers=self.headers, timeout=10)
             
-            if route_response and 'features' in route_response:
-                feature = route_response['features'][0]
-                properties = feature['properties']
-                geometry_coords = feature['geometry']['coordinates']
-                
-                # Convert [lon, lat] to [lat, lon]
-                geometry_latlon = [(coord[1], coord[0]) for coord in geometry_coords]
-                
-                segment_data = {
-                    'distance': properties['summary']['distance'] / 1000,  # m to km
-                    'duration': properties['summary']['duration'] / 60,     # s to min
-                    'geometry': geometry_latlon
-                }
-                
-                # Cache result
-                self.route_cache[cache_key] = segment_data
-                self.api_request_count += 1
-                
-                return segment_data
-                
-        except Exception as e:
-            print(f"⚠️ API error: {e}")
-            # Fallback to straight-line distance
-            return self._fallback_route(lat1, lon1, lat2, lon2)
-        
-        return None
+            if response.status_code == 401:
+                logger.error(f"⚠️ API error: 401 - Check your ORS_API_KEY")
+                return None
+            
+            response.raise_for_status()
+            data = response.json()
+            
+            self.cache[cache_key] = data
+            return data
+            
+        except requests.exceptions.RequestException as e:
+            logger.error(f"⚠️ API error: {e}")
+            return None
     
-    def _fallback_route(self, lat1: float, lon1: float, 
-                        lat2: float, lon2: float) -> Dict:
-        """Fallback calculation using haversine distance"""
-        distance_km = self._haversine_distance(lat1, lon1, lat2, lon2)
+    def get_distance_duration(
+        self,
+        start: Tuple[float, float],
+        end: Tuple[float, float],
+        profile: str = 'driving-car'
+    ) -> Tuple[float, float]:
+        """
+        Get distance (km) and duration (minutes) between two points
+        """
+        route = self.get_route(start, end, profile)
         
-        # Apply road distance multiplier (roads aren't straight lines)
-        road_distance = distance_km * 1.3
+        if not route or 'routes' not in route or len(route['routes']) == 0:
+            logger.warning(f"⚠️ No route found, using straight-line distance")
+            # Fallback to straight-line distance
+            from route_calculator import RouteCalculator
+            calc = RouteCalculator()
+            distance = calc.calculate_haversine_distance(start, end)
+            duration = (distance / 40) * 60  # Assume 40 km/h average
+            return distance, duration
         
-        # Assume 40 km/h average speed in city
-        duration_min = (road_distance / 40) * 60
+        segment = route['routes'][0]['summary']
+        distance_km = segment['distance'] / 1000
+        duration_min = segment['duration'] / 60
+        
+        return distance_km, duration_min
+    
+    def get_route_segment(
+        self,
+        start: Tuple[float, float],
+        end: Tuple[float, float],
+        profile: str = 'driving-car'
+    ) -> Dict:
+        """
+        Get a single route segment with geometry, distance, and duration
+        
+        Args:
+            start: (longitude, latitude) tuple
+            end: (longitude, latitude) tuple
+            profile: ORS profile (driving-car, driving-hgv, etc.)
+            
+        Returns:
+            Dict with keys: distance_km, duration_min, geometry
+        """
+        route = self.get_route(start, end, profile)
+        
+        if not route or 'routes' not in route or len(route['routes']) == 0:
+            logger.warning(f"⚠️ No route found for segment {start} -> {end}")
+            # Fallback to straight-line
+            from route_calculator import RouteCalculator
+            calc = RouteCalculator()
+            distance = calc.calculate_haversine_distance(start, end)
+            duration = (distance / 40) * 60  # Assume 40 km/h
+            
+            return {
+                'distance_km': distance,
+                'duration_min': duration,
+                'geometry': [list(start), list(end)]  # Straight line
+            }
+        
+        route_data = route['routes'][0]
+        summary = route_data['summary']
+        geometry = route_data['geometry']['coordinates']
         
         return {
-            'distance': road_distance,
-            'duration': duration_min,
-            'geometry': [(lat1, lon1), (lat2, lon2)]
+            'distance_km': summary['distance'] / 1000,
+            'duration_min': summary['duration'] / 60,
+            'geometry': geometry
         }
     
-    def _haversine_distance(self, lat1: float, lon1: float, 
-                           lat2: float, lon2: float) -> float:
-        """Calculate great-circle distance between two points in km"""
-        R = 6371  # Earth radius in km
+    def get_route_geometry(
+        self,
+        coordinates: List[Tuple[float, float]],
+        profile: str = 'driving-car'
+    ) -> Optional[List[List[float]]]:
+        """
+        Get full route geometry for multiple waypoints
+        """
+        if len(coordinates) < 2:
+            return None
+            
+        url = f"{self.base_url}/directions/{profile}"
         
-        lat1_rad = math.radians(lat1)
-        lat2_rad = math.radians(lat2)
-        delta_lat = math.radians(lat2 - lat1)
-        delta_lon = math.radians(lon2 - lon1)
+        payload = {
+            "coordinates": [list(coord) for coord in coordinates],
+            "instructions": False
+        }
         
-        a = math.sin(delta_lat/2)**2 + \
-            math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(delta_lon/2)**2
-        c = 2 * math.asin(math.sqrt(a))
-        
-        return R * c
-    
-    def _rate_limit(self):
-        """Implement rate limiting"""
-        current_time = time.time()
-        time_since_last = current_time - self.last_request_time
-        
-        if time_since_last < self.request_interval:
-            sleep_time = self.request_interval - time_since_last
-            time.sleep(sleep_time)
-        
-        self.last_request_time = time.time()
-    
-    def _load_cache(self):
-        """Load cached routes from file"""
-        if os.path.exists(self.cache_file):
-            try:
-                with open(self.cache_file, 'r') as f:
-                    self.route_cache = json.load(f)
-                print(f"✅ Loaded {len(self.route_cache)} cached routes")
-            except Exception as e:
-                print(f"⚠️ Cache load error: {e}")
-                self.route_cache = {}
-        else:
-            self.route_cache = {}
-    
-    def save_cache(self):
-        """Save route cache to file"""
         try:
-            if len(self.route_cache) > 10000:
-                items = list(self.route_cache.items())
-                self.route_cache = dict(items[-5000:])
+            logger.info(f"🗺️ Fetching route geometry for {len(coordinates)} waypoints")
+            response = requests.post(url, json=payload, headers=self.headers, timeout=15)
             
-            with open(self.cache_file, 'w') as f:
-                json.dump(self.route_cache, f, separators=(',', ':'))
+            if response.status_code == 401:
+                logger.error(f"⚠️ API error: 401 - Check your ORS_API_KEY")
+                return None
+                
+            response.raise_for_status()
+            data = response.json()
             
-            print(f"✅ Saved {len(self.route_cache)} routes to cache")
-        except Exception as e:
-            print(f"⚠️ Cache save error: {e}")
+            if 'routes' in data and len(data['routes']) > 0:
+                return data['routes'][0]['geometry']['coordinates']
+            
+            return None
+            
+        except requests.exceptions.RequestException as e:
+            logger.error(f"⚠️ API error: {e}")
+            return None
+    
+    def save_cache(self, filepath: str = 'route_cache.json'):
+        """Save cache to file"""
+        with open(filepath, 'w') as f:
+            json.dump(self.cache, f)
+        logger.info(f"✅ Saved {len(self.cache)} routes to cache")
+    
+    def load_cache(self, filepath: str = 'route_cache.json'):
+        """Load cache from file"""
+        try:
+            with open(filepath, 'r') as f:
+                self.cache = json.load(f)
+            logger.info(f"✅ Loaded {len(self.cache)} routes from cache")
+        except FileNotFoundError:
+            logger.info("ℹ️ No cache file found, starting fresh")

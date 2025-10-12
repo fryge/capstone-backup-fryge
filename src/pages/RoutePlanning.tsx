@@ -29,6 +29,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RouteMapView } from "@/components/route-planning/RouteMapView";
+import { RoutePlanningDialog } from "@/components/route-planning/RoutePlanningDialog";
+import { routeService } from "@/services/routeService";
+import { toast } from "sonner";
 
 // Mock route data matching the reference UI
 const routes = [
@@ -147,10 +150,10 @@ export default function RoutePlanning() {
             <Download className="h-4 w-4 mr-2" />
             Export Routes
           </Button>
-          <Button size="sm">
-            <Map className="h-4 w-4 mr-2" />
-            Plan Route
-          </Button>
+          <RoutePlanningDialog onRouteCreated={() => {
+              // Optionally refresh routes list
+              toast.success("Route created! Refresh the page to see updates.");
+            }} />
         </div>
       </div>
 

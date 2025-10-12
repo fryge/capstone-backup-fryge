@@ -1,24 +1,34 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import os
+from dotenv import load_dotenv
 from route_optimizer import RouteOptimizer
 from route_api_client import RouteAPIClient
 from route_data_models import Route, Stop, Depot
 
+load_dotenv()
+
+# Check if API key is set
+if not os.getenv('ORS_API_KEY'):
+    print("⚠️ WARNING: ORS_API_KEY not set in environment variables")
+    print("Please add ORS_API_KEY to your .env file")
+    
 app = Flask(__name__)
 CORS(app)
 
-api_client = RouteAPIClient(
-    api_key=os.getenv('ORS_API_KEY', ''),
-    cache_file="route_cache.json"
-)
+# Initialize API client (gets API key from environment automatically)
+api_client = RouteAPIClient()
 
 depot = Depot(latitude=14.5378, longitude=120.9983, name="Depot")
 optimizer = RouteOptimizer(api_client, depot)
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    return jsonify({'status': 'healthy', 'service': 'routing'})
+    return jsonify({
+        'status': 'healthy', 
+        'service': 'routing',
+        'api_key_configured': bool(os.getenv('ORS_API_KEY'))
+    })
 
 @app.route('/optimize-routes', methods=['POST'])
 def optimize_routes():
@@ -63,7 +73,7 @@ def optimize_routes():
             'total_distance_km': sum(r['total_distance_km'] for r in results),
             'total_duration_minutes': sum(r['total_duration_minutes'] for r in results),
             'total_service_time_minutes': sum(r['total_service_time_minutes'] for r in results),
-            'total_stops': sum(r['number_of_stops'] for r in results),
+            'total_stops': sum(r.get('number_of_stops', 0) for r in results),
             'total_savings_km': sum(r.get('savings_km', 0) for r in results),
             'average_savings_percent': sum(r.get('savings_percent', 0) for r in results) / len(results) if results else 0
         }
@@ -75,7 +85,7 @@ def optimize_routes():
         return jsonify({
             'status': 'success', 
             'routes': results,
-            'summary': summary  # ← Added this
+            'summary': summary
         })
         
     except Exception as e:
@@ -83,4 +93,4 @@ def optimize_routes():
         return jsonify({'status': 'error', 'message': str(e)}), 500
     
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+    app.run(host='0.0.0.0', port=5000, debug=True)
