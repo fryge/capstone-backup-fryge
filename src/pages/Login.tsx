@@ -20,12 +20,15 @@ export default function Login() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
+  // This useEffect is no longer needed and should be removed.
+  /*
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/dashboard", { replace: true });
     }
   }, [isAuthenticated, navigate]);
+  */
 
   // Handle animation for forgot-password return
   useEffect(() => {

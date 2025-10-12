@@ -12,6 +12,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer
 import { Tooltip as RechartsTooltip } from "recharts";
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import GaugeChart from 'react-gauge-chart';
+import CarbonEmissionsExportDialog from "@/components/dialogs/CarbonEmissionsExportDialog";
 
 const emissionComparison = [
   { month: "Jan", ICE: 8500, EV: 2200 },
@@ -63,6 +64,12 @@ export default function CarbonEmissions() {
     vehicle.plateNo.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+
+  const handleExport = () => {
+    setExportDialogOpen(true);
+  };
+
   return (
     <div className="flex-1 space-y-6">
       {/* Header */}
@@ -76,7 +83,7 @@ export default function CarbonEmissions() {
             <Calendar className="mr-2 h-4 w-4" />
             {dateRange}
           </Button>
-          <Button size="sm">
+          <Button size="sm" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" />
             Export Report
           </Button>
@@ -360,10 +367,13 @@ export default function CarbonEmissions() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+              {/* Remove this button */}
+              {/*
               <Button variant="outline">
                 <Download className="mr-2 h-4 w-4" />
                 Export Report
               </Button>
+              */}
             </div>
           </div>
           <CardDescription>Detailed emissions breakdown by vehicle</CardDescription>
@@ -409,6 +419,10 @@ export default function CarbonEmissions() {
       <DateRangeDialog
         open={dateRangeOpen}
         onOpenChange={setDateRangeOpen}
+      />
+      <CarbonEmissionsExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
       />
     </div>
   );

@@ -16,6 +16,7 @@ import EfficiencyReport from "./pages/EfficiencyReport";
 import CarbonEmissions from "./pages/CarbonEmissions"; // Add this line
 import NotFound from "./pages/NotFound";
 import ForgotPassword from "./pages/ForgotPassword";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -28,18 +29,22 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/" element={<Layout />}>
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="routes" element={<RoutePlanning />} />
-              <Route path="vehicles" element={<VehicleManagement />} />
-              <Route path="orders" element={<OrderManagement />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="efficiency" element={<EfficiencyReport />} />
-              <Route path="emissions" element={<CarbonEmissions />} />
-            </Route>
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<Layout />}>
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="routes" element={<RoutePlanning />} />
+                <Route path="vehicles" element={<VehicleManagement />} />
+                <Route path="orders" element={<OrderManagement />} />
+                <Route path="analytics" element={<Analytics />} />
+                <Route path="efficiency" element={<EfficiencyReport />} />
+                <Route path="emissions" element={<CarbonEmissions />} />
+              </Route>
+            </Route>
+
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
