@@ -62,17 +62,23 @@ export function RouteMapView() {
   }, []);
 
   useEffect(() => {
-    if (map && routes.length > 0) {
-      // Fit map to show all routes
-      const bounds = new window.google.maps.LatLngBounds();
-      routes.forEach(route => {
-        if (route.geometry) {
-          route.geometry.forEach(point => {
-            bounds.extend({ lat: point[1], lng: point[0] });
-          });
-        }
-      });
-      map.fitBounds(bounds);
+    if (map) {
+      if (routes.length > 0) {
+        // Fit map to show all routes
+        const bounds = new window.google.maps.LatLngBounds();
+        routes.forEach(route => {
+          if (route.geometry) {
+            route.geometry.forEach(point => {
+              bounds.extend({ lat: point[1], lng: point[0] });
+            });
+          }
+        });
+        map.fitBounds(bounds);
+      } else {
+        // If no routes, center on default location with a default zoom level
+        map.setCenter(defaultCenter);
+        map.setZoom(11); // Adjust this value to get the desired initial zoom level
+      }
     }
   }, [map, routes]);
 
@@ -81,8 +87,10 @@ export function RouteMapView() {
       setLoading(true);
       const data = await routeService.getAllRoutes();
       
-      // Filter routes that have geometry data
-      const routesWithGeometry = data.filter((r: any) => r.geometry && r.geometry.length > 0);
+      // Fix the type checking by properly typing the route data
+      const routesWithGeometry = data.filter((route: OptimizedRoute) => 
+        route.geometry && route.geometry.length > 0
+      );
       setRoutes(routesWithGeometry);
     } catch (error) {
       console.error("Failed to load routes:", error);
@@ -117,17 +125,6 @@ export function RouteMapView() {
         <div className="text-center">
           <p className="text-destructive text-lg">Google Maps API key not configured</p>
           <p className="text-sm text-muted-foreground mt-2">Add VITE_GOOGLE_MAPS_API_KEY to your .env file</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (routes.length === 0) {
-    return (
-      <div className="w-full h-[600px] bg-muted rounded-lg flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-muted-foreground text-lg">No routes to display</p>
-          <p className="text-sm text-muted-foreground mt-2">Create optimized routes to see them on the map</p>
         </div>
       </div>
     );
