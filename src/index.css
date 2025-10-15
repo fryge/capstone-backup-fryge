@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Mober Findings Dashboard Design System */
+
+@layer base {
+  :root {
+    /* Core Colors - Professional Dashboard Theme */
+    --background: 0 0% 98%;
+    --foreground: 216 12% 24%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 216 12% 24%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 12% 24%;
+
+    /* Mober Brand Navy */
+    --primary: 217 91% 21%;   /* Navy #032A6C */
+    --primary-foreground: 0 0% 98%;
+    
+    /* Mober Green */
+    --secondary: 83 59% 47%;  /* Green #78C12C */
+    --secondary-foreground: 0 0% 98%;
+    
+    /* Mober Yellow */
+    --accent: 48 93% 53%;     /* Yellow #FAC10C */
+    --accent-foreground: 217 91% 21%;
+    
+    /* Deep Navy Sidebar */
+    --sidebar-primary: 217 91% 21%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    
+    --muted: 214 32% 95%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Status Colors - Cohesive Semantic Scale */
+    --correlation-high: 142 70% 35%;    /* Muted Green - matches chart-2 */
+    --correlation-medium: 45 85% 45%;   /* Muted Yellow - matches chart-3 */
+    --correlation-low: 0 70% 50%;       /* Muted Red - matches chart-4 */
+    
+    /* Semantic Status Colors - Consistent across dashboard */
+    --success: 142 70% 35%;             /* EV/Positive/Low Traffic - muted green */
+    --success-foreground: 0 0% 98%;
+    
+    --warning: 45 85% 45%;              /* Medium Priority/Medium Traffic - muted yellow */
+    --warning-foreground: 217 91% 21%;
+    
+    --destructive: 0 70% 50%;           /* Negative/High Traffic/High Priority - muted red */
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 217 91% 21%;
+
+    --radius: 0.5rem;
+
+    /* Sidebar Colors */
+    --sidebar-background: 217 91% 21%;
+    --sidebar-foreground: 213 31% 91%;
+    --sidebar-border: 217 76% 18%;
+    --sidebar-ring: 224 76% 48%;
+    --sidebar-accent: 217 76% 26%;
+    --sidebar-accent-foreground: 0 0% 98%;
+
+    /* Chart Colors - Cohesive Semantic Palette */
+    --chart-1: 217 91% 21%;   /* Navy - Primary/ICE vehicles */
+    --chart-2: 142 70% 35%;   /* Muted Green - EV/Positive/Success - darker, less bright */
+    --chart-3: 45 85% 45%;    /* Muted Yellow - Warnings/Medium priority - softer tone */
+    --chart-4: 0 70% 50%;     /* Muted Red - Negative/High priority - less aggressive */
+    --chart-5: 215 16% 47%;   /* Neutral Gray - Neutral metrics */
+    
+    /* Metric Card Accents - Aligned with semantic colors */
+    --metric-positive: 142 70% 35%;     /* Matches success/green */
+    --metric-negative: 0 70% 50%;       /* Matches destructive/red */
+    --metric-neutral: 215 16% 47%;      /* Matches chart-5/gray */
+  }
+
+  .dark {
+    --background: 217 91% 21%;
+    --foreground: 213 31% 91%;
+
+    --card: 217 76% 18%;
+    --card-foreground: 213 31% 91%;
+
+    --popover: 217 76% 18%;
+    --popover-foreground: 213 31% 91%;
+
+    --primary: 224 76% 58%;
+    --primary-foreground: 217 91% 21%;
+
+    --secondary: 217 32% 26%;
+    --secondary-foreground: 213 31% 91%;
+
+    --muted: 217 32% 18%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 32% 26%;
+    --accent-foreground: 213 31% 91%;
+
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 213 31% 91%;
+
+    --border: 217 32% 26%;
+    --input: 217 32% 26%;
+    --ring: 224 76% 58%;
+
+    --sidebar-background: 217 91% 18%;
+    --sidebar-foreground: 213 31% 85%;
+    --sidebar-primary: 224 76% 58%;
+    --sidebar-primary-foreground: 217 91% 18%;
+    --sidebar-accent: 217 76% 22%;
+    --sidebar-accent-foreground: 213 31% 91%;
+    --sidebar-border: 217 76% 15%;
+    --sidebar-ring: 224 76% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

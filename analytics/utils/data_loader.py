@@ -1,0 +1,121 @@
+"""
+Shared utility functions for loading and preprocessing data
+"""
+import pandas as pd
+from pathlib import Path
+
+def load_data():
+    """
+    Load both ICE and EV datasets and return combined dataframe
+    
+    Returns:
+        tuple: (combined_df, ice_df, ev_df)
+    """
+    # File paths
+    ice_file = Path('data/ice_stops_master_updated-2.csv')
+    ev_file = Path('data/ev_stops_master_updated-2.csv')
+    
+    # Load datasets with low_memory=False to avoid dtype warnings
+    ice_data = pd.read_csv(ice_file, low_memory=False)
+    ev_data = pd.read_csv(ev_file, low_memory=False)
+    
+    # Add vehicle type identifier
+    ice_data['vehicle_type'] = 'ICE'
+    ev_data['vehicle_type'] = 'EV'
+    
+    # Combine datasets
+    combined_data = pd.concat([ice_data, ev_data], ignore_index=True)
+    
+    # Preprocess
+    combined_data = preprocess_data(combined_data)
+    ice_data = preprocess_data(ice_data)
+    ev_data = preprocess_data(ev_data)
+    
+    return combined_data, ice_data, ev_data
+
+def preprocess_data(df):
+    """
+    Clean and add derived columns to dataframe
+    
+    Args:
+        df: Raw dataframe from CSV
+        
+    Returns:
+        DataFrame: Processed dataframe with derived metrics
+    """
+    # Filter out starting points (Stop Number = 0 means no actual route segment)
+    df = df[df['Stop Number'] > 0].copy()
+    
+    # Drop rows with missing critical data
+    df = df.dropna(subset=['Energy (kWh)', 'Emissions (kg CO2)', 'Distance(km)'])
+    
+    # Add derived metrics
+    df['energy_per_km'] = df['Energy (kWh)'] / df['Distance(km)'].replace(0, 0.001)
+    df['emissions_per_km'] = df['Emissions (kg CO2)'] / df['Distance(km)'].replace(0, 0.001)
+    df['cost_per_route'] = df['Energy (kWh)'] * 0.15  # PHP 0.15 per kWh
+    
+    # Parse date (format: 3012024 = 30-01-2024)
+    df['date'] = pd.to_datetime(df['date_id'], format='%d%m%Y', errors='coerce')
+    df['month'] = df['date'].dt.to_period('M')
+    df['week'] = df['date'].dt.isocalendar().week
+    
+    # Create route identifier and derived location fields
+    df['route_pair'] = df['City / Municipality'] + ' → ' + df['display_name']
+    df['route_id'] = df['City / Municipality'].astype(str) + '_' + df['display_name'].astype(str) + '_' + df['vehicle_type'].astype(str)
+    df['Origin'] = df['City / Municipality']
+    df['Destination'] = df['display_name']
+    
+    # Add coordinate aliases (Lat/Lon for convenience)
+    df['Lat'] = df['Latitude_new']
+    df['Lon'] = df['Longitude_new']
+    
+    # Add vehicle plate alias
+    df['Vehicle Plate'] = df['vehicle_used']
+    
+    # Categorize slope (FIXED: using correct column name with space)
+    df['slope_category'] = pd.cut(
+        df['Slope (%)'],
+        bins=[-float('inf'), 2, 5, 10, float('inf')],
+        labels=['Flat (0-2%)', 'Gentle (2-5%)', 'Moderate (5-10%)', 'Steep (>10%)']
+    )
+    
+    # Categorize elevation gain (FIXED: using correct column name with space)
+    df['elevation_category'] = pd.cut(
+        df['Elevation Gain (m)'],
+        bins=[-float('inf'), 50, 150, 300, float('inf')],
+        labels=['Low (<50m)', 'Medium (50-150m)', 'High (150-300m)', 'Very High (>300m)']
+    )
+    
+    # Categorize distance
+    df['distance_category'] = pd.cut(
+        df['Distance(km)'],
+        bins=[0, 10, 25, 50, float('inf')],
+        labels=['Short (<10km)', 'Medium (10-25km)', 'Long (25-50km)', 'Very Long (>50km)']
+    )
+    
+    # Rename Road Type for convenience (remove space for easier access)
+    df['Road_Type'] = df['Road Type']
+    
+    # Add aliases for other commonly used columns
+    df['Slope Percent'] = df['Slope (%)']
+    df['Elevation Gain(m)'] = df['Elevation Gain (m)']
+    
+    return df
+
+def safe_json_serialize(obj):
+    """
+    Convert pandas/numpy types to JSON-serializable Python types
+    
+    Args:
+        obj: Value to serialize
+        
+    Returns:
+        JSON-serializable value
+    """
+    if pd.isna(obj):
+        return None
+    if hasattr(obj, 'item'):  # numpy types
+        return obj.item()
+    if isinstance(obj, (pd.Period, pd.Timestamp)):
+        return str(obj)
+    return obj

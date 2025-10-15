@@ -1,0 +1,148 @@
+"""
+Route Analysis Tab Analytics
+Computes route performance metrics and MCDA scoring
+"""
+import sys
+from pathlib import Path
+import json
+import numpy as np
+
+# Add parent directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from utils.data_loader import load_data, safe_json_serialize
+
+def calculate_mcda_score(routes, weights):
+    """Calculate Multi-Criteria Decision Analysis score"""
+    # Normalize metrics to 0-1 scale (lower is better for energy/emissions/time)
+    energy_min, energy_max = routes['Energy (kWh)'].min(), routes['Energy (kWh)'].max()
+    emissions_min, emissions_max = routes['Emissions (kg CO2)'].min(), routes['Emissions (kg CO2)'].max()
+    time_min, time_max = routes['Duration (min)'].min(), routes['Duration (min)'].max()
+    
+    routes['normalized_energy'] = (energy_max - routes['Energy (kWh)']) / (energy_max - energy_min) if energy_max > energy_min else 0.5
+    routes['normalized_emissions'] = (emissions_max - routes['Emissions (kg CO2)']) / (emissions_max - emissions_min) if emissions_max > emissions_min else 0.5
+    routes['normalized_time'] = (time_max - routes['Duration (min)']) / (time_max - time_min) if time_max > time_min else 0.5
+    
+    # Calculate MCDA score
+    routes['mcda_score'] = (
+        weights['energy'] * routes['normalized_energy'] +
+        weights['emissions'] * routes['normalized_emissions'] +
+        weights['time'] * routes['normalized_time']
+    )
+    
+    return routes
+
+def generate():
+    """Generate route analysis analytics"""
+    combined_data, ice_data, ev_data = load_data()
+    
+    # 1. Summary Statistics
+    total_routes = len(combined_data['route_id'].unique())
+    avg_distance = float(combined_data['Distance(km)'].mean())
+    avg_elevation = float(combined_data['Elevation Gain(m)'].mean())
+    avg_duration = float(combined_data['Duration (min)'].mean())
+    
+    # 2. Route Ranking with MCDA Scenarios
+    # Aggregate by route_id
+    route_aggregates = combined_data.groupby('route_id').agg({
+        'Distance(km)': 'sum',
+        'Energy (kWh)': 'sum',
+        'Emissions (kg CO2)': 'sum',
+        'Duration (min)': 'sum',
+        'Elevation Gain(m)': 'sum',
+        'vehicle_type': 'first',
+        'Origin': 'first',
+        'Destination': 'first'
+    }).reset_index()
+    
+    # Calculate energy per km for efficiency ranking
+    route_aggregates['energy_per_km'] = route_aggregates['Energy (kWh)'] / route_aggregates['Distance(km)']
+    
+    # MCDA Scenarios
+    scenarios = {
+        'eco_friendly': {'energy': 0.2, 'emissions': 0.7, 'time': 0.1},
+        'balanced': {'energy': 0.33, 'emissions': 0.34, 'time': 0.33},
+        'time_critical': {'energy': 0.1, 'emissions': 0.2, 'time': 0.7}
+    }
+    
+    route_rankings = {}
+    for scenario_name, weights in scenarios.items():
+        scored_routes = calculate_mcda_score(route_aggregates.copy(), weights)
+        top_routes = scored_routes.nlargest(10, 'mcda_score')
+        
+        route_rankings[scenario_name] = []
+        for _, route in top_routes.iterrows():
+            route_rankings[scenario_name].append({
+                'route_id': route['route_id'],
+                'origin': route['Origin'],
+                'destination': route['Destination'],
+                'vehicle_type': route['vehicle_type'],
+                'distance': float(route['Distance(km)']),
+                'energy': float(route['Energy (kWh)']),
+                'emissions': float(route['Emissions (kg CO2)']),
+                'duration': float(route['Duration (min)']),
+                'energy_per_km': float(route['energy_per_km']),
+                'mcda_score': float(route['mcda_score'])
+            })
+    
+    # 3. Most Traveled Routes (by frequency)
+    route_frequency = combined_data.groupby(['Origin', 'Destination']).size().reset_index(name='frequency')
+    most_traveled = route_frequency.nlargest(10, 'frequency')
+    
+    most_traveled_routes = []
+    for _, route in most_traveled.iterrows():
+        route_data = combined_data[(combined_data['Origin'] == route['Origin']) & 
+                                    (combined_data['Destination'] == route['Destination'])]
+        most_traveled_routes.append({
+            'origin': route['Origin'],
+            'destination': route['Destination'],
+            'frequency': int(route['frequency']),
+            'avg_energy': float(route_data['Energy (kWh)'].mean()),
+            'avg_distance': float(route_data['Distance(km)'].mean())
+        })
+    
+    # 4. Heatmap Data (route density by coordinates)
+    # Sample coordinates to reduce data size (every 10th point)
+    sampled_coords = combined_data[['Lat', 'Lon']].iloc[::10]
+    heatmap_data = sampled_coords.groupby(['Lat', 'Lon']).size().reset_index(name='density')
+    
+    heatmap_points = []
+    for _, point in heatmap_data.iterrows():
+        heatmap_points.append({
+            'lat': float(point['Lat']),
+            'lon': float(point['Lon']),
+            'intensity': int(point['density'])
+        })
+    
+    # 5. Routing Factor Importance (correlation with energy)
+    correlations = {
+        'distance': float(combined_data['Distance(km)'].corr(combined_data['Energy (kWh)'])),
+        'elevation_gain': float(combined_data['Elevation Gain(m)'].corr(combined_data['Energy (kWh)'])),
+        'slope': float(combined_data['Slope Percent'].corr(combined_data['Energy (kWh)'])),
+        'duration': float(combined_data['Duration (min)'].corr(combined_data['Energy (kWh)']))
+    }
+    
+    # Compile results
+    analytics = {
+        'summary': {
+            'total_routes': total_routes,
+            'avg_distance': avg_distance,
+            'avg_elevation': avg_elevation,
+            'avg_duration': avg_duration
+        },
+        'route_rankings': route_rankings,
+        'most_traveled_routes': most_traveled_routes,
+        'heatmap_data': heatmap_points[:1000],  # Limit to 1000 points for performance
+        'routing_factor_importance': correlations
+    }
+    
+    # Save to output directory
+    output_path = Path(__file__).parent.parent / 'output' / 'route_analysis_analytics.json'
+    with open(output_path, 'w') as f:
+        json.dump(analytics, f, indent=2, default=safe_json_serialize)
+    
+    return analytics
+
+if __name__ == "__main__":
+    generate()
+    print("✓ route_analysis_analytics.json generated")

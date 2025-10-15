@@ -1,0 +1,24 @@
+# Data files (too large for git)
+data/*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+venv/
+env/
+ENV/
+
+# Output files (will be copied to public/)
+output/*.json
+output/*.pkl
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

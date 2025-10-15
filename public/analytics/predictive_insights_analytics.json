@@ -1,0 +1,97 @@
+{
+  "feature_importance": [
+    {
+      "name": "Distance",
+      "impact": 99.61234591998324,
+      "correlation": 0.9961234591998325,
+      "category": "Route"
+    },
+    {
+      "name": "Duration",
+      "impact": 98.59865070793397,
+      "correlation": 0.9859865070793398,
+      "category": "External"
+    },
+    {
+      "name": "Elevation Gain",
+      "impact": 37.535334539413086,
+      "correlation": 0.37535334539413084,
+      "category": "Route"
+    },
+    {
+      "name": "Slope",
+      "impact": 0.6284843247838485,
+      "correlation": 0.006284843247838485,
+      "category": "Route"
+    }
+  ],
+  "prediction_models": {
+    "ice": {
+      "intercept": -0.015442636361466366,
+      "coefficients": {
+        "distance": 0.3616072961303311,
+        "elevation": -0.0004703093681255047,
+        "slope": 0.0014495868684210724
+      },
+      "metrics": {
+        "r2_score": 0.9955689336433899,
+        "mean_absolute_error": 0.1354095447826706
+      }
+    },
+    "ev": {
+      "intercept": 0.0585282477251865,
+      "coefficients": {
+        "distance": 0.2801465294592484,
+        "elevation": 0.0033393559832826146,
+        "slope": -0.021266480220134047
+      },
+      "metrics": {
+        "r2_score": 0.9893782885187358,
+        "mean_absolute_error": 0.23934904623392406
+      }
+    },
+    "combined": {
+      "intercept": 0.10666271238895808,
+      "coefficients": {
+        "distance": 0.29037800751620696,
+        "elevation": 0.0050831779186747555,
+        "slope": -0.017666831341796543
+      },
+      "metrics": {
+        "r2_score": 0.997864903253275,
+        "mean_absolute_error": 0.30812968281109876
+      }
+    }
+  },
+  "scenarios": {
+    "current": {
+      "name": "Current Fleet",
+      "avg_energy": 2.6438136516892587,
+      "avg_emissions": 0.9359833769123146,
+      "avg_distance": 7.870138718777954,
+      "avg_duration": 16.60716300832588
+    },
+    "optimized": {
+      "name": "Optimized Routes",
+      "avg_energy": 1.7552664334862387,
+      "avg_emissions": 0.571402362385321,
+      "avg_distance": 6.5932897935779815,
+      "avg_duration": 12.289965596330273,
+      "improvement_percent": 33.60854187417047
+    },
+    "worst_case": {
+      "name": "Worst Case Routes",
+      "avg_energy": 3.380713183938118,
+      "avg_emissions": 1.1020690478898874,
+      "avg_distance": 8.011878170856559,
+      "avg_duration": 22.523228301672162
+    }
+  },
+  "model_summary": {
+    "total_data_points": 87198,
+    "ice_data_points": 45525,
+    "ev_data_points": 41673,
+    "features_analyzed": 4,
+    "prediction_accuracy": 99.7864903253275
+  }
+}
