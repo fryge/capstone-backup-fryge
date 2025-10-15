@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,57 @@ export default function Dashboard() {
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  // ✅ State for Active Routes metrics
+  const [activeRoutes, setActiveRoutes] = useState({
+    today: 0,
+    yesterday: 0,
+    percentage_change: 0
+  });
+
+  // ✅ Fetch metrics from backend
+  useEffect(() => {
+    const fetchActiveRoutes = async () => {
+      try {
+        const res = await axios.get("http://localhost:3001/api/metrics/active-routes");
+        setActiveRoutes(res.data);
+      } catch (err) {
+        console.error("Error fetching active routes metrics:", err);
+      }
+    };
+
+    fetchActiveRoutes();
+
+    // Optional: auto-refresh every 30 seconds
+    const interval = setInterval(fetchActiveRoutes, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // ✅ State for Pending Orders metrics
+const [pendingOrders, setPendingOrders] = useState({
+  today: 0,
+  yesterday: 0,
+  percentage_change: 0
+});
+
+// ✅ Fetch pending orders metrics
+useEffect(() => {
+  const fetchPendingOrders = async () => {
+    try {
+      const res = await axios.get("http://localhost:3001/api/metrics/pending-orders");
+      setPendingOrders(res.data);
+    } catch (err) {
+      console.error("Error fetching pending orders metrics:", err);
+    }
+  };
+
+  fetchPendingOrders();
+
+  // Auto-refresh every 30 seconds (real-time feel)
+  const interval = setInterval(fetchPendingOrders, 30000);
+  return () => clearInterval(interval);
+}, []);
+
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
@@ -62,24 +114,27 @@ export default function Dashboard() {
 
       {/* Key Stats */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* ✅ Active Routes Card (Dynamic) */}
         <StatCard
           title="Active Routes"
-          value="18"
-          subtitle="3 from yesterday"
+          value={activeRoutes.today}
+          subtitle={`${activeRoutes.yesterday} from yesterday`}
           icon={<Route className="h-6 w-6" />}
-          variant="success"
-          trend="up"
-          trendValue="+16.7%"
+          variant={activeRoutes.percentage_change >= 0 ? "success" : "destructive"}
+          trend={activeRoutes.percentage_change >= 0 ? "up" : "down"}
+          trendValue={`${activeRoutes.percentage_change >= 0 ? "+" : ""}${activeRoutes.percentage_change}%`}
         />
+
         <StatCard
           title="Pending Orders"
-          value="156"
-          subtitle="To be routed"
+          value={pendingOrders.today}
+          subtitle={`${pendingOrders.yesterday} from yesterday`}
           icon={<Package className="h-6 w-6" />}
-          variant="default"
-          trend="up"
-          trendValue="+12.5%"
+          variant={pendingOrders.percentage_change >= 0 ? "warning" : "success"}
+          trend={pendingOrders.percentage_change >= 0 ? "up" : "down"}
+          trendValue={`${pendingOrders.percentage_change >= 0 ? "+" : ""}${pendingOrders.percentage_change}%`}
         />
+
         <StatCard
           title="Route Efficiency"
           value="94.2%"
@@ -153,7 +208,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {[
+              {[ // static example
                 { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City", progress: 75 },
                 { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City", progress: 0 },
                 { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City", progress: 45 },
@@ -186,7 +241,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Recent Activity & Alerts */}
+      {/* Alerts and Performance */}
       <div className="grid gap-6 md:grid-cols-3">
         {/* Quick Actions */}
         <Card>
@@ -241,7 +296,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Performance Summary */}
+        {/* Performance */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -283,7 +338,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Dialogs */}
+      {/* Dialog */}
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );

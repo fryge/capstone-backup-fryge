@@ -6,11 +6,6 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-const {
-  optimizeRoutesWithPython,
-  checkPythonServiceHealth
-} = require('./services/routingService');
-
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -33,7 +28,76 @@ pool.connect((err, client, release) => {
   }
 });
 
-// Routes
+// Route DAHSBORD
+// ==================== ACTIVE ROUTES METRICS ====================
+
+app.get('/api/metrics/active-routes', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      WITH current_day AS (
+        SELECT COUNT(*) AS count_today
+        FROM routes
+        WHERE is_active = TRUE
+          AND (created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
+      ),
+      previous_day AS (
+        SELECT COUNT(*) AS count_yesterday
+        FROM routes
+        WHERE is_active = TRUE
+          AND (created_at AT TIME ZONE 'Asia/Manila')::date = ((CURRENT_TIMESTAMP - INTERVAL '1 day') AT TIME ZONE 'Asia/Manila')::date
+      )
+      SELECT 
+        c.count_today::INT AS today,
+        p.count_yesterday::INT AS yesterday,
+        CASE 
+          WHEN p.count_yesterday = 0 THEN 0
+          ELSE ROUND(((c.count_today - p.count_yesterday)::DECIMAL / p.count_yesterday) * 100, 2)
+        END AS percentage_change
+      FROM current_day c, previous_day p;
+    `);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error("Error fetching active routes metrics:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+app.get('/api/metrics/pending-orders', async (req, res) => {
+  try {
+    const result = await pool.query(`
+      WITH current_day AS (
+        SELECT COUNT(*) AS count_today
+        FROM orders
+        WHERE status = 'pending'
+          AND (created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
+      ),
+      previous_day AS (
+        SELECT COUNT(*) AS count_yesterday
+        FROM orders
+        WHERE status = 'pending'
+          AND (created_at AT TIME ZONE 'Asia/Manila')::date = ((CURRENT_TIMESTAMP - INTERVAL '1 day') AT TIME ZONE 'Asia/Manila')::date
+      )
+      SELECT 
+        c.count_today::INT AS today,
+        p.count_yesterday::INT AS yesterday,
+        CASE 
+          WHEN p.count_yesterday = 0 THEN 0
+          ELSE ROUND(((c.count_today - p.count_yesterday)::DECIMAL / p.count_yesterday) * 100, 2)
+        END AS percentage_change
+      FROM current_day c, previous_day p;
+    `);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error("Error fetching pending orders metrics:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+
+
+
 
 // GET all vehicles
 app.get('/api/vehicles', async (req, res) => {
@@ -91,7 +155,7 @@ app.get('/api/vehicles', async (req, res) => {
       type: row.vehicle_type,
       model: row.model,
       capacity: row.capacity,
-      batteryLevel: row.battery_level,
+      batteryCapacity: row.battery_capacity,
       status: row.status,
       driver: row.driver_name || 'Unassigned',
       helper: row.helper_name || 'Unassigned',
@@ -141,7 +205,7 @@ app.get('/api/vehicles/:id', async (req, res) => {
       type: vehicle.vehicle_type,
       model: vehicle.model,
       capacity: vehicle.capacity,
-      batteryLevel: vehicle.battery_level,
+      batteryCapacity: vehicle.battery_capacity,
       status: vehicle.status,
       driver: {
         name: vehicle.driver_name,
@@ -179,7 +243,7 @@ app.post('/api/vehicles', async (req, res) => {
       type,
       model,
       capacity,
-      batteryLevel = 100,
+      batteryCapacity,
       status = 'Active',
       driverName,
       helperName,
@@ -248,7 +312,7 @@ app.post('/api/vehicles', async (req, res) => {
     const vehicleQuery = `
       INSERT INTO vehicles (
         vehicle_id, registration, vehicle_type, model, capacity, 
-        battery_level, status, driver_id, helper_id, current_location,
+        battery_capacity, status, driver_id, helper_id, current_location,
         total_distance, efficiency, is_available, last_maintenance
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       RETURNING *
@@ -256,7 +320,7 @@ app.post('/api/vehicles', async (req, res) => {
     
     const vehicleValues = [
       vehicleId, registration, type, model, capacity,
-      batteryLevel, status, driverId, helperId, location,
+      batteryCapacity, status, driverId, helperId, location,
       '0 km', efficiency, true, new Date().toISOString().split('T')[0]
     ];
     
@@ -272,7 +336,7 @@ app.post('/api/vehicles', async (req, res) => {
       type: newVehicle.vehicle_type,
       model: newVehicle.model,
       capacity: newVehicle.capacity,
-      batteryLevel: newVehicle.battery_level,
+      batteryCapacity: newVehicle.battery_capacity,
       status: newVehicle.status,
       driver: driverName || 'Unassigned',
       helper: helperName || 'Unassigned',
@@ -323,7 +387,7 @@ app.put('/api/vehicles/:id', async (req, res) => {
       type: 'vehicle_type',
       model: 'model',
       capacity: 'capacity',
-      batteryLevel: 'battery_level',
+      batteryCapacity: 'battery_capacity',
       status: 'status',
       location: 'current_location',
       efficiency: 'efficiency',
@@ -372,7 +436,7 @@ app.put('/api/vehicles/:id', async (req, res) => {
       type: updatedVehicle.vehicle_type,
       model: updatedVehicle.model,
       capacity: updatedVehicle.capacity,
-      batteryLevel: updatedVehicle.battery_level,
+      batteryCapacity: updatedVehicle.battery_capacity,
       status: updatedVehicle.status,
       location: updatedVehicle.current_location,
       lastMaintenance: updatedVehicle.last_maintenance,
@@ -418,8 +482,8 @@ app.get('/api/fleet/stats', async (req, res) => {
       SELECT 
         COUNT(*) as total_fleet,
         COUNT(CASE WHEN status = 'Active' THEN 1 END) as active_vehicles,
-        ROUND(AVG(battery_level), 0) as avg_battery,
-        COUNT(CASE WHEN battery_level < 30 OR status = 'Maintenance' THEN 1 END) as alerts
+        ROUND(AVG(battery_capacity), 0) as avg_battery,
+        COUNT(CASE WHEN battery_capacity < 30 OR status = 'Maintenance' THEN 1 END) as alerts
       FROM vehicles
     `);
     
@@ -453,14 +517,10 @@ app.get('/api/helpers', async (req, res) => {
 });
 
 // ORDER MANAGEMENT PAGE
-// GET all orders (with optional status filter for route planning)
+// GET all orders
 app.get('/api/orders', async (req, res) => {
   try {
-    const { status } = req.query;
-    
-    console.log('📋 GET /api/orders - Status filter:', status); // Debug log
-    
-    let query = `
+    const result = await pool.query(`
       SELECT 
         id,
         order_code,
@@ -480,26 +540,12 @@ app.get('/api/orders', async (req, res) => {
         longitude,
         load
       FROM orders
-    `;
-    
-    const params = [];
-    
-    // Add status filter if provided (for route planning)
-    if (status) {
-      query += ` WHERE LOWER(status) = LOWER($1)`;
-      params.push(status);
-    }
-    
-    query += ` ORDER BY created_at DESC`;
-    
-    const result = await pool.query(query, params);
-    
-    console.log(`✅ Found ${result.rows.length} orders`); // Debug log
-    
+      ORDER BY created_at DESC;
+    `);
     res.json(result.rows);
   } catch (err) {
-    console.error("❌ Error fetching orders:", err);
-    res.status(500).json({ error: "Internal server error", details: err.message });
+    console.error("Error fetching orders:", err);
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
@@ -545,7 +591,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-////clustering
+////clusterinf
 const { DBSCAN } = require('density-clustering');
 
 // DBSCAN grouping function
@@ -581,343 +627,6 @@ function groupOrdersWithDBSCAN(orders, epsilonKm = 5, minPoints = 1) {
   
   return groups;
 }
-
-// Helper: Assign vehicles to clusters
-function assignVehiclesToClusters(clusterGroups, vehicles) {
-  const assignments = [];
-  
-  const sortedClusters = clusterGroups
-    .map((orders, index) => ({ orders, index }))
-    .sort((a, b) => b.orders.length - a.orders.length);
-  
-  let vehicleIndex = 0;
-  
-  for (const cluster of sortedClusters) {
-    if (vehicleIndex >= vehicles.length) {
-      console.warn(`⚠️ Not enough vehicles. Skipping cluster with ${cluster.orders.length} orders`);
-      continue;
-    }
-    
-    const totalLoad = cluster.orders.reduce((sum, order) => {
-      return sum + (parseFloat(order.weight_kg) || 0);
-    }, 0);
-    
-    const vehicle = vehicles[vehicleIndex];
-    const vehicleCapacity = parseFloat(vehicle.capacity) || 1000;
-    
-    if (totalLoad > vehicleCapacity) {
-      console.warn(`⚠️ Cluster load (${totalLoad}kg) exceeds ${vehicle.vehicle_id} capacity (${vehicleCapacity}kg)`);
-    }
-    
-    assignments.push({
-      vehicle_id: vehicle.vehicle_id,
-      vehicle_model: vehicle.model,
-      driver_name: vehicle.driver_name,
-      helper_name: vehicle.helper_name,
-      orders: cluster.orders,
-      total_load_kg: totalLoad,
-      vehicle_capacity_kg: vehicleCapacity
-    });
-    
-    vehicleIndex++;
-  }
-  
-  return assignments;
-}
-
-app.get('/api/routing/health', async (req, res) => {
-  try {
-    const isHealthy = await checkPythonServiceHealth();
-    res.json({
-      python_service: isHealthy ? 'healthy' : 'unavailable',
-      node_service: 'healthy'
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-// GET all routes
-app.get('/api/routes', async (req, res) => {
-  try {
-    const result = await pool.query(`
-      SELECT 
-        r.*,
-        va.vehicle_id as assigned_vehicle_id,
-        v.model as vehicle_model,
-        d.name as driver_name,
-        h.name as helper_name
-      FROM routes r
-      LEFT JOIN vehicle_assignments va ON r.id = va.route_id
-      LEFT JOIN vehicles v ON va.vehicle_id = v.id
-      LEFT JOIN drivers d ON v.driver_id = d.id
-      LEFT JOIN helpers h ON v.helper_id = h.id
-      ORDER BY r.created_at DESC
-    `);
-    
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Error fetching routes:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-// POST /api/routes/optimize - Optimize delivery routes with DBSCAN clustering
-app.post('/api/routes/optimize', async (req, res) => {
-  const client = await pool.connect();
-  
-  try {
-    await client.query('BEGIN');
-    
-    const { 
-      orders, 
-      vehicle_ids, 
-      depot,
-      epsilonKm = 5,
-      minPoints = 1
-    } = req.body;
-    
-    // Validate input
-    if (!orders || !Array.isArray(orders) || orders.length === 0) {
-      return res.status(400).json({ error: 'No orders provided' });
-    }
-    
-    console.log(`\n${'='.repeat(70)}`);
-    console.log(`ROUTE OPTIMIZATION REQUEST`);
-    console.log(`${'='.repeat(70)}`);
-    console.log(`Orders: ${orders.length}`);
-    console.log(`DBSCAN params: epsilon=${epsilonKm}km, minPoints=${minPoints}`);
-    
-    // Step 1: Get available vehicles
-    let availableVehicles;
-    
-    if (vehicle_ids && vehicle_ids.length > 0) {
-      const vehicleQuery = await client.query(`
-        SELECT 
-          v.*,
-          d.name as driver_name,
-          h.name as helper_name
-        FROM vehicles v
-        LEFT JOIN drivers d ON v.driver_id = d.id
-        LEFT JOIN helpers h ON v.helper_id = h.id
-        WHERE v.vehicle_id = ANY($1) 
-          AND v.is_available = true 
-          AND LOWER(v.status) = 'active'
-      `, [vehicle_ids]);
-      
-      availableVehicles = vehicleQuery.rows;
-    } else {
-      const vehicleQuery = await client.query(`
-        SELECT 
-          v.*,
-          d.name as driver_name,
-          h.name as helper_name
-        FROM vehicles v
-        LEFT JOIN drivers d ON v.driver_id = d.id
-        LEFT JOIN helpers h ON v.helper_id = h.id
-        WHERE v.is_available = true 
-          AND LOWER(v.status) = 'active'
-        ORDER BY v.vehicle_id
-        LIMIT 20
-      `);
-      
-      availableVehicles = vehicleQuery.rows;
-    }
-    
-    if (availableVehicles.length === 0) {
-      return res.status(400).json({ 
-        error: 'No available vehicles found',
-        details: 'Please ensure vehicles are marked as available and have Active status'
-      });
-    }
-    
-    console.log(`✅ Found ${availableVehicles.length} available vehicles`);
-    
-    // Step 2: Run DBSCAN clustering
-    const clusterGroups = groupOrdersWithDBSCAN(orders, epsilonKm, minPoints);
-    console.log(`✅ DBSCAN created ${clusterGroups.length} groups`);
-    
-    // Step 3: Assign vehicles to clusters
-    const clustersWithVehicles = assignVehiclesToClusters(clusterGroups, availableVehicles);
-    
-    if (clustersWithVehicles.length === 0) {
-      return res.status(400).json({
-        error: 'No valid clusters created',
-        details: 'Try adjusting DBSCAN parameters (epsilonKm, minPoints)'
-      });
-    }
-    
-    console.log(`✅ Assigned ${clustersWithVehicles.length} clusters to vehicles`);
-    
-    // Step 4: Format clusters for Python routing service
-    const formattedClusters = clustersWithVehicles.map((cluster, index) => ({
-      cluster_id: index,
-      vehicle_id: cluster.vehicle_id,
-      vehicle_model: cluster.vehicle_model,
-      driver_name: cluster.driver_name,
-      stops: cluster.orders.map((order, stopIndex) => ({
-        stop_number: stopIndex + 1,
-        latitude: parseFloat(order.latitude),
-        longitude: parseFloat(order.longitude),
-        service_time_minutes: parseInt(order.service_time_minutes || 15),
-        address: order.address || order.customer_address || '',
-        order_id: order.id || order.order_id
-      }))
-    }));
-    
-    // Step 5: Call Python routing service
-    const depotCoords = depot || {
-      latitude: 14.5378,
-      longitude: 120.9983,
-      name: 'Mober Pasay HQ'
-    };
-    
-    const optimizationResult = await optimizeRoutesWithPython(
-      formattedClusters, 
-      depotCoords
-    );
-    
-    console.log(`✅ Received ${optimizationResult.routes.length} optimized routes`);
-    
-   // Step 6: Save optimized routes to YOUR database schema
-const savedRoutes = [];
-
-for (const route of optimizationResult.routes) {
-  // Get first and last stop for start/end locations
-  const firstStop = route.segments?.[0]?.from || depotCoords.name;
-  const lastStop = route.segments?.[route.segments.length - 1]?.to || depotCoords.name;
-  
-  // Create waypoints array in PostgreSQL format
-  const waypointsArray = route.segments?.map(seg => seg.to) || [];
-  
-  // Insert route using YOUR schema
-  const routeResult = await client.query(`
-    INSERT INTO routes (
-      route_name,
-      start_location,
-      end_location,
-      waypoints,
-      distance_km,
-      estimated_duration,
-      route_type,
-      is_active,
-      created_at,
-      updated_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
-    RETURNING id
-  `, [
-    `Route ${route.vehicle_id} - ${new Date().toLocaleDateString()}`,
-    firstStop,
-    lastStop,
-    waypointsArray,
-    route.total_distance_km,
-    Math.round(route.total_duration_minutes),
-    'delivery',
-    true
-  ]);
-  
-  const routeId = routeResult.rows[0].id;
-  
-  // Find vehicle's internal numeric ID
-  const vehicleInfo = availableVehicles.find(v => v.vehicle_id === route.vehicle_id);
-  
-  if (!vehicleInfo) {
-    console.warn(`⚠️ Vehicle ${route.vehicle_id} not found, skipping assignment`);
-    continue;
-  }
-  
-  // Create vehicle assignment using internal vehicle.id (integer)
-  await client.query(`
-    INSERT INTO vehicle_assignments (
-      vehicle_id,
-      route_id,
-      assigned_date,
-      start_time,
-      status,
-      notes,
-      created_at,
-      updated_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-  `, [
-    vehicleInfo.id,  // ← Changed: Use internal numeric ID, not vehicle_id string
-    routeId,
-    new Date().toISOString().split('T')[0],
-    new Date().toISOString(),
-    'assigned',
-    `Optimized route - Saved ${route.savings_km?.toFixed(2) || 0} km (${route.savings_percent?.toFixed(1) || 0}%)`
-  ]);
-  
-  // Update vehicle status using vehicle_id (string)
-  await client.query(`
-    UPDATE vehicles 
-    SET is_available = false, 
-        status = 'On Route',
-        updated_at = NOW()
-    WHERE vehicle_id = $1
-  `, [route.vehicle_id]);
-  
-  savedRoutes.push({
-    route_id: routeId,
-    vehicle_id: route.vehicle_id,
-    vehicle_internal_id: vehicleInfo.id,  // Added for reference
-    vehicle_model: vehicleInfo?.model,
-    driver_name: vehicleInfo?.driver_name,
-    helper_name: vehicleInfo?.helper_name,
-    route_name: `Route ${route.vehicle_id} - ${new Date().toLocaleDateString()}`,
-    start_location: firstStop,
-    end_location: lastStop,
-    distance_km: route.total_distance_km,
-    estimated_duration: route.total_duration_minutes,
-    waypoints: waypointsArray,
-    segments: route.segments,
-    geometry: route.geometry,
-    savings_km: route.savings_km || 0,
-    savings_percent: route.savings_percent || 0
-  });
-}
-    
-    await client.query('COMMIT');
-    
-    console.log(`\n✅ OPTIMIZATION COMPLETE`);
-    console.log(`   Routes saved: ${savedRoutes.length}`);
-    console.log(`   Total distance: ${optimizationResult.summary.total_distance_km} km`);
-    console.log(`${'='.repeat(70)}\n`);
-    
-    res.json({
-      success: true,
-      message: `${savedRoutes.length} routes optimized and saved`,
-      clustering: {
-        method: 'DBSCAN',
-        epsilon_km: epsilonKm,
-        min_points: minPoints,
-        clusters_created: clusterGroups.length,
-        vehicles_used: savedRoutes.length
-      },
-      routes: savedRoutes,
-      summary: optimizationResult.summary
-    });
-    
-  } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('❌ Route optimization error:', error);
-    
-    let errorMessage = 'Route optimization failed';
-    let errorDetails = error.message;
-    
-    if (error.code === 'ECONNREFUSED') {
-      errorMessage = 'Python routing service is not running';
-      errorDetails = 'Please start: cd python_routing_service && python app.py';
-    } else if (error.response?.status === 500) {
-      errorMessage = 'Python routing service error';
-      errorDetails = error.response.data?.message || 'Internal routing error';
-    }
-    
-    res.status(500).json({ 
-      error: errorMessage,
-      details: errorDetails
-    });
-  } finally {
-    client.release();
-  }
-});
 
 // Helper function to get next route group ID
 // FIXED Helper function to get next route group ID
