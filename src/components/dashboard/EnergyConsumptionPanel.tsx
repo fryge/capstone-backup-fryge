@@ -45,7 +45,7 @@ const energyBySlopeCategoryData = [
 ];
 
 export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilter?: string }) {
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch energy analysis analytics data
