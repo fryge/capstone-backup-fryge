@@ -46,7 +46,6 @@ def run_analytics_scripts():
         ('carbon_emissions_analytics', 'Carbon Emissions Tab'),
         ('route_analysis_analytics', 'Route Analysis Tab'),
         ('energy_analysis_analytics', 'Energy Analysis Tab'),
-        ('predictive_insights_analytics', 'Predictive Insights Tab'),
         ('optimization_findings_analytics', 'Optimization Findings Tab'),
         ('machine_learning', 'Machine Learning Models'),
     ]

@@ -86,24 +86,26 @@ export function PredictiveInsightsPanel() {
     <div className="p-4 text-center">Loading predictive insights...</div>
   ) : (
     <>
-      {analyticsData && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {analyticsData ? (
+        <>
+          {analyticsData && analyticsData.feature_importance && analyticsData.feature_importance.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
             title="Strongest Correlation"
-            value={analyticsData?.feature_importance[0]?.correlation?.toFixed(2) || "N/A"}
-            subtitle={`${analyticsData?.feature_importance[0]?.name} → Energy`}
+            value={analyticsData.feature_importance[0]?.correlation?.toFixed(2) || "N/A"}
+            subtitle={`${analyticsData.feature_importance[0]?.name} → Energy`}
             changeType="positive"
             icon={TrendingUp}
             tooltip={
               <div className="space-y-2">
                 <p className="font-semibold text-sm">Top Variable Correlations:</p>
                 <div className="space-y-1 text-xs">
-                  {analyticsData?.feature_importance
-                    ?.slice(0, 3)
+                  {analyticsData.feature_importance
+                    .slice(0, 3)
                     .map((item: any, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name} ↔ Energy:</span>
-                        <span className="font-mono text-success">{item.correlation.toFixed(2)}</span>
+                        <span className="font-mono text-success">{item.correlation?.toFixed(2)}</span>
                       </div>
                     ))}
                 </div>
@@ -115,7 +117,7 @@ export function PredictiveInsightsPanel() {
           />
           <MetricCard
             title="Key Predictors"
-            value={analyticsData?.feature_importance?.filter((item: any) => item.correlation >= 0.7).length || 0}
+            value={analyticsData.feature_importance.filter((item: any) => item.correlation >= 0.7).length || 0}
             subtitle="High correlation (≥0.7)"
             changeType="neutral"
             icon={Activity}
@@ -123,13 +125,13 @@ export function PredictiveInsightsPanel() {
               <div className="space-y-2">
                 <p className="font-semibold text-sm">Key Predictive Variables:</p>
                 <div className="space-y-2 text-xs">
-                  {analyticsData?.feature_importance
-                    ?.filter((item: any) => item.correlation >= 0.7)
+                  {analyticsData.feature_importance
+                    .filter((item: any) => item.correlation >= 0.7)
                     .map((item: any, index: number) => (
                       <div key={index}>
                         <div className="flex justify-between mb-1">
                           <span>{item.name}</span>
-                          <span className="font-mono">{item.correlation.toFixed(2)}</span>
+                          <span className="font-mono">{item.correlation?.toFixed(2)}</span>
                         </div>
                         <div className="w-full bg-secondary/20 rounded-full h-2">
                           <div
@@ -146,8 +148,8 @@ export function PredictiveInsightsPanel() {
           <MetricCard
             title="Model Weight"
             value={`${(
-              analyticsData?.feature_importance
-                ?.slice(0, 3)
+              analyticsData.feature_importance
+                .slice(0, 3)
                 .reduce((sum: number, item: any) => sum + item.impact, 0) / 100
             ).toFixed(0)}%`}
             subtitle="Top 3 variables"
@@ -157,18 +159,18 @@ export function PredictiveInsightsPanel() {
               <div className="space-y-2">
                 <p className="font-semibold text-sm">Model Weight Distribution:</p>
                 <div className="space-y-2 text-xs">
-                  {analyticsData?.feature_importance
-                    ?.slice(0, 3)
+                  {analyticsData.feature_importance
+                    .slice(0, 3)
                     .map((item: any, index: number) => (
                       <div key={index}>
                         <div className="flex justify-between mb-1">
                           <span>{item.name}</span>
-                          <span className="font-mono">{item.impact.toFixed(0)}%</span>
+                          <span className="font-mono">{item.impact?.toFixed(0)}%</span>
                         </div>
                         <div className="w-full bg-secondary/20 rounded-full h-2">
                           <div
                             className="w-[35%] bg-primary h-2 rounded-full"
-                            style={{ width: `${item.impact.toFixed(0)}%` }}
+                            style={{ width: `${item.impact?.toFixed(0)}%` }}
                           ></div>
                         </div>
                       </div>
@@ -182,7 +184,7 @@ export function PredictiveInsightsPanel() {
           />
           <MetricCard
             title="Low Impact Vars"
-            value={analyticsData?.feature_importance?.filter((item: any) => item.correlation < 0.4).length || 0}
+            value={analyticsData.feature_importance.filter((item: any) => item.correlation < 0.4).length || 0}
             subtitle="Weak correlation (<0.4)"
             changeType="neutral"
             icon={TrendingDown}
@@ -190,12 +192,12 @@ export function PredictiveInsightsPanel() {
               <div className="space-y-2">
                 <p className="font-semibold text-sm">Low Impact Variables:</p>
                 <div className="space-y-1 text-xs">
-                  {analyticsData?.feature_importance
-                    ?.filter((item: any) => item.correlation < 0.4)
+                  {analyticsData.feature_importance
+                    .filter((item: any) => item.correlation < 0.4)
                     .map((item: any, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name}:</span>
-                        <span className="font-mono text-muted-foreground">{item.correlation.toFixed(2)}</span>
+                        <span className="font-mono text-muted-foreground">{item.correlation?.toFixed(2)}</span>
                       </div>
                     ))}
                 </div>
@@ -205,7 +207,10 @@ export function PredictiveInsightsPanel() {
               </div>
             }
           />
-
+        </div>
+      ) : (
+        <div className="text-center text-muted-foreground py-8">
+          <p>No predictive insights data available. Please ensure analytics are run.</p>
         </div>
       )}
 
@@ -216,33 +221,35 @@ export function PredictiveInsightsPanel() {
       <EnergyPredictionCalculator />
 
       {/* Key Predictive Insights */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Key Predictive Insights</CardTitle>
-          <CardDescription>
-            Critical findings from correlation analysis of your route data
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {analyticsData?.key_insights?.map((insight, index) => (
-            <div key={index} className={`p-4 ${insight.type === 'positive' ? 'bg-success/10 border border-success/20' : insight.type === 'neutral' ? 'bg-warning/10 border border-warning/20' : 'bg-primary/10 border border-primary/20'} rounded-lg`}>
-              <h4 className={`font-semibold text-sm ${insight.type === 'positive' ? 'text-success' : insight.type === 'neutral' ? 'text-warning' : 'text-primary'} mb-2`}>
-                {insight.title}
-              </h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                {insight.description}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {insight.badges.map((badge, badgeIndex) => (
-                  <Badge key={badgeIndex} className={`${badge.type === 'positive' ? 'bg-success/20 text-success border-success/30' : badge.type === 'neutral' ? 'bg-warning/20 text-warning border-warning/30' : 'bg-primary/20 text-primary border-primary/30'}`}>
-                    {badge.text}
-                  </Badge>
-                ))}
+      {analyticsData?.key_insights && analyticsData.key_insights.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Key Predictive Insights</CardTitle>
+            <CardDescription>
+              Critical findings from correlation analysis of your route data
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {analyticsData.key_insights.map((insight, index) => (
+              <div key={index} className={`p-4 ${insight.type === 'positive' ? 'bg-success/10 border border-success/20' : insight.type === 'neutral' ? 'bg-warning/10 border border-warning/20' : 'bg-primary/10 border border-primary/20'} rounded-lg`}>
+                <h4 className={`font-semibold text-sm ${insight.type === 'positive' ? 'text-success' : insight.type === 'neutral' ? 'text-warning' : 'text-primary'} mb-2`}>
+                  {insight.title}
+                </h4>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {insight.description}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {insight.badges.map((badge, badgeIndex) => (
+                    <Badge key={badgeIndex} className={`${badge.type === 'positive' ? 'bg-success/20 text-success border-success/30' : badge.type === 'neutral' ? 'bg-warning/20 text-warning border-warning/30' : 'bg-primary/20 text-primary border-primary/30'}`}>
+                      {badge.text}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* PHASE 3: Enhanced Correlation Matrix with Statistical Validation */}
       <Card>
@@ -613,6 +620,12 @@ export function PredictiveInsightsPanel() {
       <ScenarioComparison />
       
       <ParameterSensitivity />
+        </>
+      ) : (
+        <div className="text-center text-muted-foreground py-8">
+          <p>No predictive insights data available. Please ensure analytics are run.</p>
+        </div>
+      )}
     </>
   );
 }
