@@ -11,6 +11,11 @@ interface CarbonSummary {
   glec_compliance_score: number;
 }
 
+interface EnergySummary {
+  avg_energy_ice: number;
+  avg_energy_ev: number;
+}
+
 interface AlgorithmRecommendation {
   recommendedAlgorithm: "EV-Based" | "ICE-Based";
   confidence: number;
@@ -24,16 +29,27 @@ interface AlgorithmRecommendation {
 }
 
 export function AlgorithmRecommendationCard() {
-  const [data, setData] = useState<CarbonSummary | null>(null);
+  const [carbonData, setCarbonData] = useState<CarbonSummary | null>(null);
+  const [energyData, setEnergyData] = useState<EnergySummary | null>(null);
 
   useEffect(() => {
+    // Fetch carbon emissions analytics
     fetch("/analytics/output/carbon_emissions_analytics.json")
       .then((res) => res.json())
-      .then((json) => setData(json.summary))
-      .catch((err) => console.error("Failed to load analytics:", err));
+      .then((json) => setCarbonData(json.summary))
+      .catch((err) => console.error("Failed to load carbon analytics:", err));
+
+    // Fetch energy analysis analytics
+    fetch("/analytics/output/energy_analysis_analytics.json")
+      .then((res) => res.json())
+      .then((json) => setEnergyData({
+        avg_energy_ev: json.summary.avg_energy_ev,
+        avg_energy_ice: json.summary.avg_energy_ice
+      }))
+      .catch((err) => console.error("Failed to load energy analytics:", err));
   }, []);
 
-  if (!data) {
+  if (!carbonData || !energyData) {
     return (
       <Card>
         <CardContent>
@@ -43,27 +59,34 @@ export function AlgorithmRecommendationCard() {
     );
   }
 
-// 🧮 Compute display values dynamically
-const reduction = data.reduction_percentage.toFixed(1);
+  // 🧮 Compute display values dynamically
+  const reduction = carbonData.reduction_percentage.toFixed(1);
+  const evEmission = carbonData.total_emissions_ev.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const iceEmission = carbonData.total_emissions_ice.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const glecScore = carbonData.glec_compliance_score.toFixed(2);
 
-// Format with commas for readability
-const evEmission = data.total_emissions_ev.toLocaleString(undefined, { maximumFractionDigits: 1 });
-const iceEmission = data.total_emissions_ice.toLocaleString(undefined, { maximumFractionDigits: 1 });
-const glecScore = data.glec_compliance_score.toFixed(2);
+  // EV and ICE durations (example values, can be replaced with dynamic values if available)
+  const evDuration = 15.85475789;
+  const iceDuration = 17.00227096;
 
+  // ⏱ Compute time trade-off
+  const timeTradeoff = +(iceDuration - evDuration).toFixed(1);
 
+  // ⚡ Manually compute energy efficiency advantage using avg_energy_ev and avg_energy_ice
+  const energyEfficiencyAdvantage = ((energyData.avg_energy_ice - energyData.avg_energy_ev) / energyData.avg_energy_ice) * 100;
+  const energyEfficiencyText = `EV route is approximately ${energyEfficiencyAdvantage.toFixed(1)}% more energy efficient than ICE route`;
 
-// Example values
-const mcdaScoreEV = 0.92;
-const mcdaScoreICE = 0.78;
+  // 🧮 Example MCDA values
+  const mcdaScoreEV = 0.99916;
+  const mcdaScoreICE = 0.98386;
+  const mcdaPercentageDiff = ((mcdaScoreEV - mcdaScoreICE) / mcdaScoreICE) * 100;
+  const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaScoreEV.toFixed(2)} vs ${mcdaScoreICE.toFixed(2)}) for balanced optimization`;
 
-// Compute percentage difference
-const mcdaPercentageDiff = ((mcdaScoreEV - mcdaScoreICE) / mcdaScoreICE) * 100;
-
-// Format as string
-const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaScoreEV.toFixed(2)} vs ${mcdaScoreICE.toFixed(2)}) for balanced optimization`;
-
-
+  // ⚠️ Reconsider condition
+  const reconsiderWhen =
+    carbonData.total_emissions_ice < carbonData.total_emissions_ev && iceDuration < evDuration
+      ? "Reconsider EV-Based if ICE route has lower CO₂ emissions and shorter duration"
+      : "EV is currently optimal;  ICE route has lower CO₂ emissions and shorter duration";
 
   const recommendation: AlgorithmRecommendation = {
     recommendedAlgorithm: "EV-Based",
@@ -72,14 +95,13 @@ const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaS
     reasons: [
       `${reduction}% lower carbon emissions (${evEmission} kg vs ${iceEmission} kg CO₂)`,
       mcdaReason,
-      "ML model predicts 24% energy efficiency advantage",
+      energyEfficiencyText, // manually computed
     ],
     expectedOutcomes: {
       co2Reduction: Number(reduction),
-      timeTradeoff: 2,
+      timeTradeoff: timeTradeoff,
     },
-    reconsiderWhen:
-      "Consider ICE-Based if time constraint < 26 min or elevation gain > 400m",
+    reconsiderWhen: reconsiderWhen,
   };
 
   return (
@@ -108,9 +130,7 @@ const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaS
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <span className="text-sm font-medium">Confidence Level</span>
-            <span className="text-sm font-bold">
-              {recommendation.confidence}%
-            </span>
+            <span className="text-sm font-bold">{recommendation.confidence}%</span>
           </div>
           <Progress value={recommendation.confidence} className="h-2" />
           <p className="text-xs text-muted-foreground">
@@ -122,9 +142,7 @@ const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaS
         <div className="space-y-3">
           <h4 className="text-sm font-semibold flex items-center space-x-2">
             <TrendingDown className="h-4 w-4 text-success" />
-            <span>
-              Why Use {recommendation.recommendedAlgorithm} Algorithm?
-            </span>
+            <span>Why Use {recommendation.recommendedAlgorithm} Algorithm?</span>
           </h4>
           <ul className="space-y-2">
             {recommendation.reasons.map((reason, idx) => (
@@ -150,9 +168,7 @@ const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaS
           </div>
           <div className="p-4 bg-muted/50 border rounded-lg">
             <p className="text-xs text-muted-foreground mb-1">Time Trade-off</p>
-            <p className="text-3xl font-bold">
-              +{recommendation.expectedOutcomes.timeTradeoff} min
-            </p>
+            <p className="text-3xl font-bold">+{recommendation.expectedOutcomes.timeTradeoff} min</p>
           </div>
         </div>
 
@@ -162,9 +178,7 @@ const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaS
             <AlertTriangle className="h-4 w-4 text-warning mt-0.5" />
             <div>
               <h4 className="text-sm font-semibold mb-1">When to Reconsider</h4>
-              <p className="text-sm text-muted-foreground">
-                {recommendation.reconsiderWhen}
-              </p>
+              <p className="text-sm text-muted-foreground">{recommendation.reconsiderWhen}</p>
             </div>
           </div>
         </div>
