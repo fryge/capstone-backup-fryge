@@ -17,7 +17,7 @@ interface AlgorithmRecommendation {
 
 const mockRecommendation: AlgorithmRecommendation = {
   recommendedAlgorithm: "EV-Based",
-  confidence: 87,
+  confidence: 79,
   optimizationBasis: "Based on carbon reduction optimization",
   reasons: [
     "32% lower carbon emissions (12.5 kg vs 18.5 kg CO₂)",
@@ -62,7 +62,7 @@ export function AlgorithmRecommendationCard() {
           </div>
           <Progress value={recommendation.confidence} className="h-2" />
           <p className="text-xs text-muted-foreground">
-            Based on MCDA score gap, ML model accuracy (R²=0.87), and route characteristics
+            Based on ML model accuracy (R²=0.79)
           </p>
         </div>
 

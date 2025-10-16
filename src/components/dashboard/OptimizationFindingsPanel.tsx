@@ -116,14 +116,7 @@ export function OptimizationFindingsPanel() {
                     <Badge className="bg-success text-success-foreground">EV</Badge>
                   </td>
                 </tr>
-                <tr className="hover:bg-muted/50">
-                  <td className="py-3 px-4 font-medium">Risk Level</td>
-                  <td className="text-center py-3 px-4">{evBest.risk}</td>
-                  <td className="text-center py-3 px-4">{iceBest.risk}</td>
-                  <td className="text-center py-3 px-4">
-                    <Badge variant="secondary">Tie</Badge>
-                  </td>
-                </tr>
+
               </tbody>
             </table>
           </div>
