@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Mountain, TrendingUp, Navigation, MapPin, Gauge } from "lucide-react";
+import { Mountain, TrendingUp, MapPin, Gauge } from "lucide-react";
 
 interface RoutingFactor {
   name: string;
@@ -27,43 +26,47 @@ const mockPrescription: RoutingFactorPrescription = {
   algorithm: "EV-Based",
   factors: [
     {
-      name: "Elevation Gain",
-      icon: <Mountain className="h-4 w-4" />,
-      priority: 1,
-      recommendedWeight: 35,
-      mlCorrelation: 0.82,
-      configurationAdvice: "Minimize total elevation gain; prioritize routes with <200m cumulative climb",
-    },
-    {
-      name: "Slope Percentage",
-      icon: <TrendingUp className="h-4 w-4" />,
-      priority: 2,
-      recommendedWeight: 25,
-      mlCorrelation: 0.76,
-      configurationAdvice: "Avoid road segments with slopes >8%; use gentler inclines even if longer",
-    },
-    {
-      name: "Road Type",
-      icon: <Navigation className="h-4 w-4" />,
-      priority: 3,
-      recommendedWeight: 20,
-      mlCorrelation: 0.52,
-      configurationAdvice: "Prioritize highways and major roads for energy efficiency; avoid urban stop-and-go",
-    },
-    {
-      name: "Distance",
+      name: "Distance (km)",
       icon: <MapPin className="h-4 w-4" />,
+      priority: 1,
+      recommendedWeight: 88,
+      mlCorrelation: 1.0,
+      configurationAdvice:
+        "Minimize total route distance; this has the dominant impact on EV energy consumption.",
+    },
+    {
+      name: "Elevation Gain (m)",
+      icon: <Mountain className="h-4 w-4" />,
+      priority: 2,
+      recommendedWeight: 9,
+      mlCorrelation: 0.10,
+      configurationAdvice:
+        "Prefer routes with minimal uphill climb; elevation gain moderately increases energy demand.",
+    },
+    {
+      name: "Elevation Loss (m)",
+      icon: <TrendingUp className="h-4 w-4" />,
+      priority: 3,
+      recommendedWeight: 2,
+      mlCorrelation: 0.02,
+      configurationAdvice:
+        "Mild downhill sections help energy recovery, but extreme descents cause regenerative inefficiencies.",
+    },
+    {
+      name: "Slope (%)",
+      icon: <Gauge className="h-4 w-4" />,
       priority: 4,
-      recommendedWeight: 20,
-      mlCorrelation: 0.68,
-      configurationAdvice: "Use as secondary optimization metric; accept +10% distance if elevation savings justify",
+      recommendedWeight: 1,
+      mlCorrelation: 0.01,
+      configurationAdvice:
+        "Gentle slopes improve efficiency slightly; steep slopes increase instantaneous power usage.",
     },
   ],
   totalOptimizationPotential: 28,
   configurationSummary: {
-    primaryFocus: "Elevation & Slope Management",
-    secondaryFocus: "Road Type Selection",
-    minimize: "Stop-and-go traffic patterns",
+    primaryFocus: "Distance Optimization",
+    secondaryFocus: "Elevation and Gradient Management",
+    minimize: "Steep inclines and extended climbs",
   },
 };
 
@@ -81,6 +84,7 @@ export function RoutingFactorPrescriptionPanel() {
           ML-recommended configuration for {prescription.algorithm} routing algorithm
         </CardDescription>
       </CardHeader>
+
       <CardContent className="space-y-6">
         {/* Configuration Summary */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -98,20 +102,8 @@ export function RoutingFactorPrescriptionPanel() {
           </div>
         </div>
 
-        {/* Optimization Potential */}
-        <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium">Total Optimization Potential</span>
-            <Badge className="bg-primary text-primary-foreground">
-              +{prescription.totalOptimizationPotential}% efficiency
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Expected improvement by following ML-prescribed factor configuration
-          </p>
-        </div>
 
-        {/* Priority-Ranked Factors - Simplified */}
+        {/* Priority-Ranked Routing Factors */}
         <div className="space-y-3">
           <h4 className="font-semibold text-sm">Priority-Ranked Routing Factors</h4>
           <div className="space-y-2">

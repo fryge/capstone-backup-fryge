@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlgorithmRecommendationCard } from "./AlgorithmRecommendationCard";
 import { RoutingFactorPrescriptionPanel } from "./RoutingFactorPrescriptionPanel";
-
 import { AlertTriangle } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -15,14 +20,6 @@ import {
   Legend,
   Tooltip,
 } from "recharts";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 // Radar chart data comparing best routes from each algorithm
 const radarData = [
@@ -33,38 +30,72 @@ const radarData = [
 ];
 
 export function OptimizationFindingsPanel() {
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const mcdaScoreEV = 0.99916;
+  const mcdaScoreICE = 0.98386;
+
+  const evDuration = 15.85475789;
+  const iceDuration = 17.00227096;
+
+  const [co2Data, setCo2Data] = useState<{ ev?: number; ice?: number }>({});
+  const [energyData, setEnergyData] = useState<{ ev?: number; ice?: number }>({});
   const [loading, setLoading] = useState(true);
 
-  // Fetch optimization findings analytics data
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchAnalytics = async () => {
       try {
-        const response = await fetch('/analytics/optimization_findings_analytics.json');
-        if (!response.ok) throw new Error('Failed to load analytics');
-        const data = await response.json();
-        setAnalyticsData(data);
+        // CO₂ Emissions
+        const co2Res = await fetch("/analytics/output/carbon_emissions_analytics.json");
+        const co2Json = await co2Res.json();
+        const avgEvCo2 = co2Json.summary?.total_emissions_ev ?? 0;
+        const avgIceCo2 = co2Json.summary?.total_emissions_ice ?? 0;
+
+        // Energy Data
+        const energyRes = await fetch("/analytics/output/energy_analysis_analytics.json");
+        const energyJson = await energyRes.json();
+        const avgEvEnergy = energyJson.summary?.avg_energy_ev ?? 0;
+        const avgIceEnergy = energyJson.summary?.avg_energy_ice ?? 0;
+
+        setCo2Data({ ev: avgEvCo2, ice: avgIceCo2 });
+        setEnergyData({ ev: avgEvEnergy, ice: avgIceEnergy });
       } catch (error) {
-        console.error('Error loading optimization findings analytics:', error);
+        console.error("Error loading analytics data:", error);
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchData();
+
+    fetchAnalytics();
   }, []);
-  const evBest = { mcdaScore: 0.92, co2: 12.5, time: 28, risk: "Low", energyKwh: 20.7 };
-  const iceBest = { mcdaScore: 0.78, co2: 18.5, time: 26, risk: "Low", energyKwh: 27.2 };
+
+  if (loading)
+    return <p className="text-sm text-muted-foreground">Loading analytics...</p>;
+
+  const evBest = {
+    mcdaScore: mcdaScoreEV,
+    co2: co2Data.ev ?? 0,
+    time: evDuration,
+    energyKwh: energyData.ev ?? 0,
+  };
+
+  const iceBest = {
+    mcdaScore: mcdaScoreICE,
+    co2: co2Data.ice ?? 0,
+    time: iceDuration,
+    energyKwh: energyData.ice ?? 0,
+  };
+
+  const evWins =
+    (evBest.mcdaScore > iceBest.mcdaScore ? 1 : 0) +
+    (evBest.co2 < iceBest.co2 ? 1 : 0) +
+    (evBest.time < iceBest.time ? 1 : 0) +
+    (evBest.energyKwh < iceBest.energyKwh ? 1 : 0);
 
   return (
     <div className="space-y-6">
-      {/* Algorithm Recommendation */}
       <AlgorithmRecommendationCard />
-
-      {/* Routing Factor Prescription */}
       <RoutingFactorPrescriptionPanel />
 
-      {/* Algorithm Metrics Comparison Table */}
+      {/* Algorithm Performance Comparison */}
       <Card>
         <CardHeader>
           <CardTitle>Algorithm Performance Comparison</CardTitle>
@@ -74,66 +105,155 @@ export function OptimizationFindingsPanel() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left py-3 px-4 font-semibold text-sm">Metric</th>
-                  <th className="text-center py-3 px-4 font-semibold text-sm">EV-Based</th>
-                  <th className="text-center py-3 px-4 font-semibold text-sm">ICE-Based</th>
-                  <th className="text-center py-3 px-4 font-semibold text-sm">Winner</th>
+                  <th className="text-left py-3 px-4 font-semibold">Metric</th>
+                  <th className="text-center py-3 px-4 font-semibold">EV-Based</th>
+                  <th className="text-center py-3 px-4 font-semibold">ICE-Based</th>
+                  <th className="text-center py-3 px-4 font-semibold">Winner</th>
                 </tr>
               </thead>
               <tbody>
+                {/* MCDA */}
                 <tr className="border-b hover:bg-muted/50">
-                  <td className="py-3 px-4 font-medium">MCDA Score</td>
-                  <td className="text-center py-3 px-4">{evBest.mcdaScore.toFixed(2)}</td>
-                  <td className="text-center py-3 px-4">{iceBest.mcdaScore.toFixed(2)}</td>
-                  <td className="text-center py-3 px-4">
-                    <Badge className="bg-success text-success-foreground">EV</Badge>
+                  <td className="py-3 px-4">
+                    <div>
+                      <p className="font-medium">MCDA Score</p>
+                      <p className="text-xs text-muted-foreground">Higher is better</p>
+                    </div>
                   </td>
-                </tr>
-                <tr className="border-b hover:bg-muted/50">
-                  <td className="py-3 px-4 font-medium">CO₂ Emissions (kg)</td>
-                  <td className="text-center py-3 px-4 text-success font-semibold">{evBest.co2}</td>
-                  <td className="text-center py-3 px-4">{iceBest.co2}</td>
-                  <td className="text-center py-3 px-4">
-                    <Badge className="bg-success text-success-foreground">EV</Badge>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      evBest.mcdaScore > iceBest.mcdaScore ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {evBest.mcdaScore.toFixed(2)}
                   </td>
-                </tr>
-                <tr className="border-b hover:bg-muted/50">
-                  <td className="py-3 px-4 font-medium">Time (min)</td>
-                  <td className="text-center py-3 px-4">{evBest.time}</td>
-                  <td className="text-center py-3 px-4 font-semibold">{iceBest.time}</td>
-                  <td className="text-center py-3 px-4">
-                    <Badge variant="outline">ICE</Badge>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      iceBest.mcdaScore > evBest.mcdaScore ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {iceBest.mcdaScore.toFixed(2)}
                   </td>
-                </tr>
-                <tr className="border-b hover:bg-muted/50">
-                  <td className="py-3 px-4 font-medium">Predicted Energy (kWh)</td>
-                  <td className="text-center py-3 px-4 text-success font-semibold">{evBest.energyKwh}</td>
-                  <td className="text-center py-3 px-4">{iceBest.energyKwh}</td>
                   <td className="text-center py-3 px-4">
-                    <Badge className="bg-success text-success-foreground">EV</Badge>
+                    <Badge className="bg-green-600 text-white">
+                      {evBest.mcdaScore > iceBest.mcdaScore ? "EV" : "ICE"}
+                    </Badge>
                   </td>
                 </tr>
 
+                {/* CO₂ */}
+                <tr className="border-b hover:bg-muted/50">
+                  <td className="py-3 px-4">
+                    <div>
+                      <p className="font-medium">CO₂ Emissions (kg)</p>
+                      <p className="text-xs text-muted-foreground">Lower is better</p>
+                    </div>
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      evBest.co2 < iceBest.co2 ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {evBest.co2.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      iceBest.co2 < evBest.co2 ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {iceBest.co2.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </td>
+                  <td className="text-center py-3 px-4">
+                    <Badge className="bg-green-600 text-white">
+                      {evBest.co2 < iceBest.co2 ? "EV" : "ICE"}
+                    </Badge>
+                  </td>
+                </tr>
+
+                {/* Time */}
+                <tr className="border-b hover:bg-muted/50">
+                  <td className="py-3 px-4">
+                    <div>
+                      <p className="font-medium">Time (min)</p>
+                      <p className="text-xs text-muted-foreground">Lower is better</p>
+                    </div>
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      evBest.time < iceBest.time ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {evBest.time.toFixed(2)}
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      iceBest.time < evBest.time ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {iceBest.time.toFixed(2)}
+                  </td>
+                  <td className="text-center py-3 px-4">
+                    <Badge
+                      className={`${
+                        evBest.time < iceBest.time
+                          ? "bg-green-600 text-white"
+                          : "bg-blue-600 text-white"
+                      }`}
+                    >
+                      {evBest.time < iceBest.time ? "EV" : "ICE"}
+                    </Badge>
+                  </td>
+                </tr>
+
+                {/* Energy */}
+                <tr className="border-b hover:bg-muted/50">
+                  <td className="py-3 px-4">
+                    <div>
+                      <p className="font-medium">Predicted Energy (kWh)</p>
+                      <p className="text-xs text-muted-foreground">Lower is better</p>
+                    </div>
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      evBest.energyKwh < iceBest.energyKwh ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {evBest.energyKwh.toFixed(2)}
+                  </td>
+                  <td
+                    className={`text-center py-3 px-4 ${
+                      iceBest.energyKwh < evBest.energyKwh ? "text-green-600 font-semibold" : ""
+                    }`}
+                  >
+                    {iceBest.energyKwh.toFixed(2)}
+                  </td>
+                  <td className="text-center py-3 px-4">
+                    <Badge className="bg-green-600 text-white">
+                      {evBest.energyKwh < iceBest.energyKwh ? "EV" : "ICE"}
+                    </Badge>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
-          <div className="mt-4 p-3 bg-success/10 border border-success/20 rounded-lg">
-            <p className="text-sm font-medium text-success">
-              EV-Based Algorithm wins 3 out of 4 metrics
+
+
+          {/* Summary Legend */}
+          <div className="mt-4 p-3 bg-green-100 border border-green-300 rounded-lg">
+            <p className="text-sm font-medium text-green-700">
+              ✅ EV-Based Algorithm wins {evWins} out of 4 metrics
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Strongest advantages: CO₂ emissions (32% better), Energy efficiency (24% better), MCDA score (18% higher)
+            <p className="text-xs text-green-700 mt-1">
+              CO₂ reduction: 43.4% | Energy efficiency: 29.1%
             </p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Route Analysis & Ranking */}
-  
-      {/* Trade-Off Visual - Spider/Radar Chart with Annotation */}
+      {/* Radar Chart */}
       <Card>
         <CardHeader>
           <CardTitle>Trade-Off Analysis: Best Routes Comparison</CardTitle>
@@ -165,39 +285,6 @@ export function OptimizationFindingsPanel() {
               <Tooltip />
             </RadarChart>
           </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      {/* Constraint Findings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <AlertTriangle className="h-5 w-5 text-warning" />
-            <span>Constraint Analysis Findings</span>
-          </CardTitle>
-          <CardDescription>
-            Impact of operational constraints on optimization outcomes
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
-            <h4 className="font-semibold text-sm text-warning mb-2">
-              ⚠️ Time Constraint Impact
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Setting the Max Time constraint to 45 min eliminated 25% of potential 
-              CO₂-optimal routes. Consider flexible time windows for better environmental outcomes.
-            </p>
-          </div>
-          <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
-            <h4 className="font-semibold text-sm text-success mb-2">
-              ✅ Risk Tolerance Optimization
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Accepting "Medium" risk routes (vs. "Low" only) unlocks 15% additional 
-              energy savings opportunities with minimal actual incident rate increase (+0.8%).
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>
