@@ -6,6 +6,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 import sys
+import pandas as pd
 sys.path.append(str(Path(__file__).parent.parent))
 
 from utils.data_loader import load_data, safe_json_serialize
@@ -73,6 +74,91 @@ def generate():
         .round(3)
     )
     
+    # ===== TOP PREDICTIVE DRIVERS =====
+    # Identify potential predictive drivers and their correlation with Energy (kWh)
+    predictive_drivers = []
+
+    # Numerical features correlation
+    numerical_features = [
+        'Distance(km)',
+        'Duration (min)',
+        'Speed (km/h)',
+        'Slope (%)',
+        'Elevation Gain (m)'
+    ]
+    for feature in numerical_features:
+        if feature in combined_data.columns and combined_data[feature].dtype in ['int64', 'float64']:
+            correlation = combined_data['Energy (kWh)'].corr(combined_data[feature])
+            if not pd.isna(correlation):
+                predictive_drivers.append({
+                    "driver": feature,
+                    "type": "numerical",
+                    "impact": round(float(correlation), 3) # Using correlation as impact score
+                })
+
+    # Categorical features impact (using mean energy consumption per category)
+    categorical_features = [
+        'Road_Type',
+        'time_of_day',
+        'vehicle_type',
+        'slope_category',
+        'elevation_category',
+        'distance_category'
+    ]
+    for feature in categorical_features:
+        if feature in combined_data.columns:
+            # Calculate mean energy for each category and find the range
+            mean_energy_by_category = combined_data.groupby(feature)['Energy (kWh)'].mean()
+            if not mean_energy_by_category.empty:
+                impact_range = mean_energy_by_category.max() - mean_energy_by_category.min()
+                predictive_drivers.append({
+                    "driver": feature,
+                    "type": "categorical",
+                    "impact": round(float(impact_range), 3), # Using range of mean energy as impact score
+                    "details": mean_energy_by_category.round(2).to_dict()
+                })
+
+    # Sort drivers by absolute impact for ranking
+    predictive_drivers_sorted = sorted(predictive_drivers, key=lambda x: abs(x['impact']), reverse=True)
+
+    # ===== ALGORITHM PERFORMANCE =====
+    # Compare average energy efficiency for EV and ICE algorithms
+    # Assuming 'algorithm' is implicitly tied to 'vehicle_type' for now
+    # Further refinement would require a specific 'algorithm' column if different algorithms are used for same vehicle type
+    avg_energy_efficiency_ev = ev_data['energy_per_km'].mean()
+    avg_energy_efficiency_ice = ice_data['energy_per_km'].mean()
+
+    algorithm_performance = {
+        "ev_algorithm_efficiency": round(float(avg_energy_efficiency_ev), 3),
+        "ice_algorithm_efficiency": round(float(avg_energy_efficiency_ice), 3),
+        "efficiency_difference": round(float(avg_energy_efficiency_ice - avg_energy_efficiency_ev), 3)
+    }
+
+    # ===== VEHICLE TYPE ANALYSIS =====
+    # Analyze energy efficiency patterns by vehicle type and relevant factors
+    vehicle_type_analysis = {}
+    for v_type in combined_data['vehicle_type'].unique():
+        v_type_data = combined_data[combined_data['vehicle_type'] == v_type]
+        vehicle_type_analysis[v_type] = {
+            "average_energy_per_km": round(float(v_type_data['energy_per_km'].mean()), 3),
+            "average_distance_km": round(float(v_type_data['Distance(km)'].mean()), 2),
+            "average_duration_min": round(float(v_type_data['Duration (min)'].mean()), 2),
+            "total_routes": int(len(v_type_data))
+        }
+        # Add top categorical impacts for this vehicle type
+        type_specific_impacts = []
+        for feature in ['Road_Type', 'time_of_day', 'slope_category', 'distance_category']:
+            if feature in v_type_data.columns:
+                mean_energy_by_category = v_type_data.groupby(feature)['Energy (kWh)'].mean()
+                if not mean_energy_by_category.empty:
+                    impact_range = mean_energy_by_category.max() - mean_energy_by_category.min()
+                    type_specific_impacts.append({
+                        "driver": feature,
+                        "impact": round(float(impact_range), 3),
+                        "details": mean_energy_by_category.round(2).to_dict()
+                    })
+        vehicle_type_analysis[v_type]["top_impact_factors"] = sorted(type_specific_impacts, key=lambda x: abs(x['impact']), reverse=True)
+
     # ===== BUILD OUTPUT =====
     output = {
         "generated_at": datetime.now().isoformat(),
@@ -89,10 +175,7 @@ def generate():
             "fleet_avg_efficiency_ev": round(float(fleet_avg_efficiency_ev), 3),
             "fleet_avg_efficiency_ice": round(float(fleet_avg_efficiency_ice), 3),
             "total_distance_km": round(float(total_distance_traveled), 2),
-            "avg_distance_per_route": round(float(avg_distance_per_route), 2),
-            "top_finding": f"EVs show {energy_savings_pct:.1f}% energy savings compared to ICE vehicles.",
-            "key_challenge": f"ICE vehicles contribute {total_emissions_ice / 1000:.1f} tons of CO2 emissions.",
-            "priority_action": "Focus on EV adoption and optimizing routes for ICE vehicles to reduce emissions."
+            "avg_distance_per_route": round(float(avg_distance_per_route), 2)
         },
         "kpis": {
             "most_efficient_route": {
@@ -125,7 +208,10 @@ def generate():
         },
         "vehicle_comparison": vehicle_comparison.to_dict(orient='records'),
         "monthly_trend": monthly_avg.to_dict(orient='records'),
-        "top_efficient_routes": top_efficient_routes.to_dict(orient='records')
+        "top_efficient_routes": top_efficient_routes.to_dict(orient='records'),
+        "top_predictive_drivers": predictive_drivers_sorted,
+        "algorithm_performance": algorithm_performance,
+        "vehicle_type_analysis": vehicle_type_analysis
     }
     
     # Write to output
