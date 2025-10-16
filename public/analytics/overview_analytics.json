@@ -1,5 +1,5 @@
 {
-  "generated_at": "2025-10-16T23:49:37.757058",
+  "generated_at": "2025-10-16T19:25:48.471727",
   "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
   "executive_summary": {
     "total_routes": 87198,
@@ -13,10 +13,7 @@
     "fleet_avg_efficiency_ev": 0.319,
     "fleet_avg_efficiency_ice": 0.379,
     "total_distance_km": 686260.36,
-    "avg_distance_per_route": 7.87,
-    "top_finding": "EVs show 29.1% energy savings compared to ICE vehicles.",
-    "key_challenge": "ICE vehicles contribute 52.1 tons of CO2 emissions.",
-    "priority_action": "Focus on EV adoption and optimizing routes for ICE vehicles to reduce emissions."
+    "avg_distance_per_route": 7.87
   },
   "kpis": {
     "most_efficient_route": {

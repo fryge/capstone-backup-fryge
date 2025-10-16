@@ -2,7 +2,7 @@
   "algorithm_comparison": {
     "ice": {
       "vehicle_type": "ICE",
-      "avg_energy_per_km": 0.37911080839704064,
+      "avg_energy_per_km": 0.3791108083970406,
       "avg_emissions_per_km": 0.13049374548506826,
       "avg_cost_per_route": 0.4606917314662273,
       "total_routes": 19324,
@@ -21,8 +21,8 @@
     "ev": {
       "vehicle_type": "EV",
       "avg_energy_per_km": 0.31913309373892623,
-      "avg_emissions_per_km": 0.10372039977405824,
-      "avg_cost_per_route": 0.32652552839968324,
+      "avg_emissions_per_km": 0.10372039977405821,
+      "avg_cost_per_route": 0.3265255283996832,
       "total_routes": 17664,
       "avg_efficiency": 3.2439979767343012,
       "best_conditions": [
@@ -63,7 +63,7 @@
         "factor": "Elevation Gain",
         "importance": "High",
         "recommendation": "Minimize uphill segments; EVs are sensitive to elevation changes",
-        "impact_score": 0.7680952559646003
+        "impact_score": 0.7680952559646004
       },
       {
         "factor": "Regenerative Braking",
@@ -82,23 +82,23 @@
   "sensitivity_analysis": [
     {
       "factor": "Distance",
-      "energy_increase_high": 11.378894254587157,
+      "energy_increase_high": 11.378894254587154,
       "energy_decrease_low": 0.1303995756880734,
-      "sensitivity_percent": 425.4647324221161,
+      "sensitivity_percent": 425.46473242211607,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Elevation Gain",
       "energy_increase_high": 9.816489245585876,
-      "energy_decrease_low": 0.9066038347069596,
-      "sensitivity_percent": 337.0088283334933,
+      "energy_decrease_low": 0.9066038347069597,
+      "sensitivity_percent": 337.0088283334934,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Slope",
-      "energy_increase_high": 2.141507225894689,
+      "energy_increase_high": 2.1415072258946894,
       "energy_decrease_low": 1.753025553135389,
-      "sensitivity_percent": 14.693988455316445,
+      "sensitivity_percent": 14.693988455316465,
       "recommendation": "Moderate factor"
     }
   ],
