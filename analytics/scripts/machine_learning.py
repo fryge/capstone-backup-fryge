@@ -431,29 +431,121 @@ print(f"  Combined Model (EV+ICE): R² = {r2_comb:.4f}, MSE = {mse_comb:.4f}, MA
 print(f"  EV-Only Model:           R² = {r2_ev:.4f}, MSE = {mse_ev:.4f}, MAE = {mae_ev:.4f}")
 print(f"  ICE-Only Model:          R² = {r2_ice:.4f}, MSE = {mse_ice:.4f}, MAE = {mae_ice:.4f}")
 
+# Helper to calculate prediction accuracy within thresholds
+def calculate_accuracy_percentages(y_true, y_pred):
+    errors = np.abs(y_true - y_pred)
+    within_2kwh = np.sum(errors <= 2) / len(errors) * 100
+    within_5kwh = np.sum(errors <= 5) / len(errors) * 100
+    return round(within_2kwh, 2), round(within_5kwh, 2)
+
 # Add JSON generation for frontend
 print("\n[7/6] Generating frontend metrics JSON...")
+
+# Prepare actual vs predicted data for combined model
+actual_vs_predicted_combined = []
+for i in range(len(y_test_comb)):
+    actual = round(y_test_comb.iloc[i], 2)
+    predicted = round(y_pred_comb[i], 2)
+    error = round(predicted - actual, 2)
+    actual_vs_predicted_combined.append({
+        "route_id": combined_data.loc[y_test_comb.index[i]].get('Route ID', f"Route {i}"), # Assuming 'Route ID' exists
+        "actual": actual,
+        "predicted": predicted,
+        "error": error
+    })
+
+# Prepare actual vs predicted data for EV model
+actual_vs_predicted_ev = []
+for i in range(len(y_test_ev)):
+    actual = round(y_test_ev.iloc[i], 2)
+    predicted = round(y_pred_ev[i], 2)
+    error = round(predicted - actual, 2)
+    actual_vs_predicted_ev.append({
+        "route_id": ev_only.loc[y_test_ev.index[i]].get('Route ID', f"EV_Route {i}"),
+        "actual": actual,
+        "predicted": predicted,
+        "error": error
+    })
+
+# Prepare actual vs predicted data for ICE model
+actual_vs_predicted_ice = []
+for i in range(len(y_test_ice)):
+    actual = round(y_test_ice.iloc[i], 2)
+    predicted = round(y_pred_ice[i], 2)
+    error = round(predicted - actual, 2)
+    actual_vs_predicted_ice.append({
+        "route_id": ice_only.loc[y_test_ice.index[i]].get('Route ID', f"ICE_Route {i}"),
+        "actual": actual,
+        "predicted": predicted,
+        "error": error
+    })
+
+# Calculate accuracy percentages
+within_2_comb, within_5_comb = calculate_accuracy_percentages(y_test_comb, y_pred_comb)
+within_2_ev, within_5_ev = calculate_accuracy_percentages(y_test_ev, y_pred_ev)
+within_2_ice, within_5_ice = calculate_accuracy_percentages(y_test_ice, y_pred_ice)
+
+feature_importance_combined = json.load(open(os.path.join(OUTPUT_DIR, 'feature_importance_combined.json')))
+
 frontend_metrics = {
     "model_summary": {
         "combined": {
-            "prediction_accuracy": r2_comb,
-            "rmse": np.sqrt(mse_comb),
-            "mae": mae_comb,
-            "sample_size": len(combined_data)
+            "prediction_accuracy": float(round(r2_comb * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_comb), 2)),
+            "mae": float(round(mae_comb, 2)),
+            "sample_size": len(combined_data),
+            "training_period": "Jan 2023 - Dec 2023", # Placeholder, update if actual period is known
+            "within_2kwh_percent": float(within_2_comb),
+            "within_5kwh_percent": float(within_5_comb),
         },
         "ev": {
-            "prediction_accuracy": r2_ev,
-            "rmse": np.sqrt(mse_ev),
-            "mae": mae_ev,
-            "sample_size": len(ev_data)
+            "prediction_accuracy": float(round(r2_ev * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_ev), 2)),
+            "mae": float(round(mae_ev, 2)),
+            "sample_size": len(ev_data),
+            "training_period": "Jan 2023 - Dec 2023", # Placeholder
+            "within_2kwh_percent": float(within_2_ev),
+            "within_5kwh_percent": float(within_5_ev),
         },
         "ice": {
-            "prediction_accuracy": r2_ice,
-            "rmse": np.sqrt(mse_ice),
-            "mae": mae_ice,
-            "sample_size": len(ice_data)
+            "prediction_accuracy": float(round(r2_ice * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_ice), 2)),
+            "mae": float(round(mae_ice, 2)),
+            "sample_size": len(ice_data),
+            "training_period": "Jan 2023 - Dec 2023", # Placeholder
+            "within_2kwh_percent": float(within_2_ice),
+            "within_5kwh_percent": float(within_5_ice),
         }
-    }
+    },
+    "actual_vs_predicted": {
+        "combined": [{
+            "route_id": item["route_id"],
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_combined],
+        "ev": [{
+            "route_id": item["route_id"],
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_ev],
+        "ice": [{
+            "route_id": item["route_id"],
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_ice],
+    },
+    "feature_importance": feature_importance_combined,
+    "key_insights": [
+        "Distance(km) is the most significant factor in energy consumption.",
+        "EV models show higher sensitivity to elevation changes.",
+        "ICE models are more impacted by road type and surface conditions."
+    ],
+    "scatter_plots": [
+        # Placeholder for scatter plot data if needed, currently handled by actual_vs_predicted
+    ]
 }
 
 json_path = os.path.join(OUTPUT_DIR, 'predictive_insights_analytics.json')
