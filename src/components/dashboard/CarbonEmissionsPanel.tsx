@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { MetricCard } from "./MetricCard";
 
 interface CarbonEmissionsPanelProps {
-  vehicleFilter?: string;
+  algorithmFilter?: string;
 }
 
 // Constants for calculations
@@ -33,13 +33,33 @@ const GLEC_STANDARD_KG_CO2_PER_KM = 0.231; // Philippines baseline for ICE
 const GRID_EMISSIONS_FACTOR_KG_CO2_PER_KWH = 0.7; // Philippines grid factor
 const KG_CO2_PER_TREE_ANNUAL = 22; // Annual CO2 absorption per tree
 
-export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsPanelProps) {
+interface CarbonAnalyticsData {
+  summary: {
+    total_emissions_combined: number;
+    pollution_prevented_kg: number;
+    emissions_intensity_combined: number;
+    glec_compliance_score: number;
+  };
+  monthly_trend: Array<{
+    month: string;
+    vehicle_type: string;
+    emissions: number;
+  }>;
+  vehicle_comparison: Array<{
+    vehicle_plate: string;
+    total_distance: number;
+    vehicle_type: string;
+    total_emissions: number;
+  }>;
+}
+
+export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissionsPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortField, setSortField] = useState<string>("");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [viewMode, setViewMode] = useState<"absolute" | "intensity">("absolute");
   const [baseline, setBaseline] = useState("industry");
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [analyticsData, setAnalyticsData] = useState<CarbonAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch carbon emissions analytics data
@@ -68,15 +88,47 @@ export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsP
   const glecCompliance = analyticsData?.summary?.glec_compliance_score || 0;
 
   // Derived data for charts and tables
-  const monthlyEmissionsData = analyticsData?.monthly_trend?.map((item: any) => ({
-    month: item.month,
-    evCO2: item.vehicle_type === 'EV' ? item.emissions : 0,
-    iceCO2: item.vehicle_type === 'ICE' ? item.emissions : 0,
-    evTrees: item.vehicle_type === 'EV' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
-    iceTrees: item.vehicle_type === 'ICE' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
-  })) || [];
+  const filteredMonthlyTrend = useMemo(() => {
+    if (!analyticsData?.monthly_trend) return [];
+    if (algorithmFilter === "all") return analyticsData.monthly_trend;
+    return analyticsData.monthly_trend.filter(item => item.vehicle_type.toLowerCase() === algorithmFilter);
+  }, [analyticsData?.monthly_trend, algorithmFilter]);
 
-  const vehicleTableData = analyticsData?.vehicle_comparison?.map((item: any) => {
+  const monthlyEmissionsData = useMemo(() => {
+    if (!filteredMonthlyTrend) return [];
+
+    const groupedData = filteredMonthlyTrend.reduce((acc, item) => {
+      const existingMonth = acc.find(data => data.month === item.month);
+      if (existingMonth) {
+        if (item.vehicle_type === 'EV') {
+          existingMonth.evCO2 += item.emissions;
+          existingMonth.evTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
+        } else if (item.vehicle_type === 'ICE') {
+          existingMonth.iceCO2 += item.emissions;
+          existingMonth.iceTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
+        }
+      } else {
+        acc.push({
+          month: item.month,
+          evCO2: item.vehicle_type === 'EV' ? item.emissions : 0,
+          iceCO2: item.vehicle_type === 'ICE' ? item.emissions : 0,
+          evTrees: item.vehicle_type === 'EV' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+          iceTrees: item.vehicle_type === 'ICE' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+        });
+      }
+      return acc;
+    }, [] as Array<{ month: string; evCO2: number; iceCO2: number; evTrees: number; iceTrees: number }>);
+
+    return groupedData;
+  }, [filteredMonthlyTrend]);
+
+  const filteredVehicleComparison = useMemo(() => {
+    if (!analyticsData?.vehicle_comparison) return [];
+    if (algorithmFilter === "all") return analyticsData.vehicle_comparison;
+    return analyticsData.vehicle_comparison.filter(item => item.vehicle_type.toLowerCase() === algorithmFilter);
+  }, [analyticsData?.vehicle_comparison, algorithmFilter]);
+
+  const vehicleTableData = filteredVehicleComparison.map((item: { vehicle_plate: string; total_distance: number; vehicle_type: string; total_emissions: number }) => {
     const iceEmissions = item.vehicle_type === 'ICE' ? item.total_emissions : 0;
     const evEmissions = item.vehicle_type === 'EV' ? item.total_emissions : 0;
     const prevented = iceEmissions - evEmissions; // Simplified, actual calculation might be more complex

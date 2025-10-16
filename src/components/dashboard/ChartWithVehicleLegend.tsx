@@ -21,26 +21,26 @@ interface ChartWithVehicleLegendProps {
   title?: string;
   height?: number;
   dataKey?: string;
-  vehicleFilter?: string;
+  algorithmFilter?: string;
 }
 
 export function ChartWithVehicleLegend({ 
   data, 
   height = 300,
-  vehicleFilter = "all"
+  algorithmFilter = "ev"
 }: ChartWithVehicleLegendProps) {
   // Filter data based on vehicle type
   const processedData = data.map(item => {
-    if (vehicleFilter === "ev") {
+    if (algorithmFilter === "ev") {
       return { ...item, ice: 0 };
-    } else if (vehicleFilter === "ice") {
+    } else if (algorithmFilter === "ice") {
       return { ...item, ev: 0 };
     }
     return item; // Show both EV and ICE for "all"
   });
 
   // Show legend only when "all" vehicles are selected
-  const showLegend = vehicleFilter === "all";
+  const showLegend = algorithmFilter === "all";
   
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -61,7 +61,7 @@ export function ChartWithVehicleLegend({
             }
           />
         )}
-        {(vehicleFilter === "all" || vehicleFilter === "ev") && (
+        {(algorithmFilter === "all" || algorithmFilter === "ev") && (
           <Bar 
             dataKey="ev" 
             fill="hsl(var(--chart-2))" 
@@ -69,7 +69,7 @@ export function ChartWithVehicleLegend({
             radius={[2, 2, 0, 0]}
           />
         )}
-        {(vehicleFilter === "all" || vehicleFilter === "ice") && (
+        {(algorithmFilter === "all" || algorithmFilter === "ice") && (
           <Bar 
             dataKey="ice" 
             fill="hsl(var(--chart-1))" 

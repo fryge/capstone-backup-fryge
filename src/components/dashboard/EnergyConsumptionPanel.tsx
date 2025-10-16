@@ -45,8 +45,29 @@ const energyBySlopeCategoryData = [
   { category: "Steep (10%+)", energyUse: 61.4, segmentCount: 28 },
 ];
 
-export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilter?: string }) {
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+interface EnergyAnalyticsData {
+  summary: {
+    avg_energy_ev: number;
+    avg_energy_ice: number;
+    total_energy_ev: number;
+    total_energy_ice: number;
+    energy_efficiency_improvement: number;
+    high_consumption_routes_percentage: number;
+    high_consumption_routes_percentage_ice: number;
+  };
+  insights: {
+    high_impact_finding: string;
+    traffic_analysis: string;
+    optimization_recommendation: string;
+  };
+  energy_by_distance: Array<{ category: string; ev_energy: number; ice_energy: number }>;
+  energy_by_elevation: Array<{ elevation_category: string; ev_energy: number; ice_energy: number }>;
+  energy_by_road_type: Array<{ road_type: string; ev_energy: number; ice_energy: number }>;
+  energy_by_slope: Array<{ slope_category: string; ev_energy: number; ice_energy: number }>;
+}
+
+export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFilter?: string }) {
+  const [analyticsData, setAnalyticsData] = useState<EnergyAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch energy analysis analytics data
@@ -156,12 +177,12 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardHeader>
           <CardContent>
             <ChartWithVehicleLegend
-              data={analyticsData?.energy_by_distance?.map(item => ({
+              data={analyticsData?.energy_by_distance?.map((item: { category: string; ev_energy: number; ice_energy: number }) => ({
                 category: item.category,
                 ev: item.ev_energy,
                 ice: item.ice_energy,
               })) || []}
-              vehicleFilter={vehicleFilter}
+              algorithmFilter={algorithmFilter}
             />
           </CardContent>
         </Card>
@@ -176,12 +197,12 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardHeader>
           <CardContent>
             <ChartWithVehicleLegend
-              data={analyticsData?.energy_by_elevation?.map((item: any) => ({
+              data={analyticsData?.energy_by_elevation?.map((item: { elevation_category: string; ev_energy: number; ice_energy: number }) => ({
                 category: item.elevation_category,
                 ev: item.ev_energy,
                 ice: item.ice_energy,
               })) || []}
-              vehicleFilter={vehicleFilter}
+              algorithmFilter={algorithmFilter}
             />
           </CardContent>
         </Card>
@@ -196,12 +217,12 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardHeader>
           <CardContent>
             <ChartWithVehicleLegend
-              data={analyticsData?.energy_by_road_type?.map(item => ({
+              data={analyticsData?.energy_by_road_type?.map((item: { road_type: string; ev_energy: number; ice_energy: number }) => ({
                 category: item.road_type,
                 ev: item.ev_energy,
                 ice: item.ice_energy,
               })) || []}
-              vehicleFilter={vehicleFilter}
+              algorithmFilter={algorithmFilter}
             />
           </CardContent>
         </Card>
@@ -216,7 +237,7 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={analyticsData?.energy_by_slope?.map((item: any) => ({
+              <LineChart data={analyticsData?.energy_by_slope?.map((item: { slope_category: string; ev_energy: number; ice_energy: number }) => ({
                 category: item.slope_category,
                 ev_energy: item.ev_energy,
                 ice_energy: item.ice_energy,

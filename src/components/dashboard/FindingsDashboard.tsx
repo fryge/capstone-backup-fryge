@@ -21,9 +21,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 interface FiltersState {
-  dateRange: string;
   algorithm: string;
-  vehicleType: string;
 }
 
 interface FindingsDashboardProps {
@@ -34,9 +32,7 @@ interface FindingsDashboardProps {
 export function FindingsDashboard({ activeTab = "overview", onTabChange }: FindingsDashboardProps) {
   const [localActiveTab, setLocalActiveTab] = useState(activeTab);
   const [filters, setFilters] = useState<FiltersState>({
-    dateRange: "last-7-days",
     algorithm: "all",
-    vehicleType: "all",
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
 interface OverviewData {
@@ -124,9 +120,11 @@ interface OverviewData {
       </div>
 
       {/* Filters */}
-      <DashboardFilters 
-        onFiltersChange={handleFiltersChange}
-      />
+      {localActiveTab !== "optimization" && (
+        <DashboardFilters 
+          onFiltersChange={handleFiltersChange}
+        />
+      )}
 
       {/* Main Dashboard Content */}
       <Tabs value={localActiveTab} onValueChange={handleTabChange} className="space-y-4 sm:space-y-6">
@@ -319,17 +317,17 @@ interface OverviewData {
 
         {/* Carbon Emissions Tab */}
         <TabsContent value="emissions">
-          <CarbonEmissionsPanel vehicleFilter={filters.vehicleType} />
+          <CarbonEmissionsPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
         {/* Route Analysis Tab */}
         <TabsContent value="route-analysis">
-          <RouteAnalysisPanel vehicleFilter={filters.vehicleType} />
+          <RouteAnalysisPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
         {/* Energy Analysis Tab */}
         <TabsContent value="energy">
-          <EnergyConsumptionPanel vehicleFilter={filters.vehicleType} />
+          <EnergyConsumptionPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
         {/* Predictive Insights Tab */}
