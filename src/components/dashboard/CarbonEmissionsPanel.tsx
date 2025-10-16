@@ -36,9 +36,19 @@ const KG_CO2_PER_TREE_ANNUAL = 22; // Annual CO2 absorption per tree
 interface CarbonAnalyticsData {
   summary: {
     total_emissions_combined: number;
+    total_emissions_ev: number;
+    total_emissions_ice: number;
     pollution_prevented_kg: number;
+    reduction_percentage: number;
     emissions_intensity_combined: number;
+    emissions_intensity_ev: number;
+    emissions_intensity_ice: number;
+    glec_compliance_score_ev: number;
+    glec_compliance_score_ice: number;
+    glec_compliance_score_all: number;
     glec_compliance_score: number;
+    pollution_prevented_ev_contextual: number;
+    pollution_prevented_ice_contextual: number;
   };
   monthly_trend: Array<{
     month: string;
@@ -81,11 +91,35 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   }, []);
 
   // Calculate totals from analytics data or use defaults
-  const totalCO2e = analyticsData?.summary?.total_emissions_combined || 0;
+  const totalCO2e = useMemo(() => {
+    if (!analyticsData?.summary) return 0;
+    if (algorithmFilter === "ev") return analyticsData.summary.total_emissions_ev;
+    if (algorithmFilter === "ice") return analyticsData.summary.total_emissions_ice;
+    return analyticsData.summary.total_emissions_combined;
+  }, [analyticsData, algorithmFilter]);
   const pollutionPrevented = analyticsData?.summary?.pollution_prevented_kg || 0;
-  const emissionsIntensity = analyticsData?.summary?.emissions_intensity_combined || 0;
+  const pollutionPreventedEvContextual = analyticsData?.summary?.pollution_prevented_ev_contextual || 0;
+  const pollutionPreventedIceContextual = analyticsData?.summary?.pollution_prevented_ice_contextual || 0;
+  const reductionPercentage = analyticsData?.summary?.reduction_percentage || 0;
+  const emissionsIntensity = (() => {
+    if (algorithmFilter === "ev") {
+      return analyticsData?.summary?.emissions_intensity_ev || 0;
+    } else if (algorithmFilter === "ice") {
+      return analyticsData?.summary?.emissions_intensity_ice || 0;
+    } else {
+      return analyticsData?.summary?.emissions_intensity_combined || 0;
+    }
+  })();
   const industryAvgIntensity = GLEC_STANDARD_KG_CO2_PER_KM; // Using GLEC standard as industry average
-  const glecCompliance = analyticsData?.summary?.glec_compliance_score || 0;
+  const glecCompliance = (() => {
+    if (algorithmFilter === "ev") {
+      return analyticsData?.summary?.glec_compliance_score_ev || 0;
+    } else if (algorithmFilter === "ice") {
+      return analyticsData?.summary?.glec_compliance_score_ice || 0;
+    } else {
+      return analyticsData?.summary?.glec_compliance_score_all || 0;
+    }
+  })();
 
   // Derived data for charts and tables
   const filteredMonthlyTrend = useMemo(() => {
@@ -153,9 +187,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   }) || [];
 
   const getComplianceLabel = (score: number) => {
-    if (score >= 90) return { label: "Excellent", color: "text-success" };
-    if (score >= 75) return { label: "Good", color: "text-success" };
-    if (score >= 60) return { label: "Fair", color: "text-warning" };
+    if (score >= 60) return { label: "Excellent", color: "text-success" };
+    if (score >= 40) return { label: "Good", color: "text-success" };
+    if (score >= 20) return { label: "Fair", color: "text-warning" };
     return { label: "Poor", color: "text-destructive" };
   };
 
@@ -213,18 +247,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       <div className="space-y-6">
         {/* Controls */}
         <div className="flex flex-wrap gap-4 p-4 bg-muted/30 rounded-lg border">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="baseline" className="text-sm font-medium">Baseline:</Label>
-            <Select value={baseline} onValueChange={setBaseline}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="industry">Industry Avg</SelectItem>
-                <SelectItem value="fleet">Your ICE Fleet</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Removed Dynamically displayed Baseline text */}
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="flex items-center gap-2 text-xs text-muted-foreground cursor-help">
@@ -251,7 +274,15 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               </div>
             </TooltipTrigger>
             <TooltipContent>
-              <p>EV CO₂e (grid-adjusted): Σ(kWh × grid emissions factor).</p>
+              {(() => {
+                if (algorithmFilter === "ev") {
+                  return <p>Total CO₂e for Electric Vehicles (EVs):<br />Calculated as the sum of energy consumption (kWh)<br />multiplied by the Grid Emissions Factor (0.7 kg CO₂e/kWh).</p>;
+                } else if (algorithmFilter === "ice") {
+                  return <p>Total CO₂e for Internal Combustion Engine (ICE) Vehicles:<br />Represents the direct CO₂e emissions from your ICE fleet.</p>;
+                } else {
+                  return <p>Total CO₂e for All Vehicles:<br />Represents the combined CO₂e emissions from both<br />Electric Vehicles (EVs) and Internal Combustion Engine (ICE)<br />vehicles in your fleet.</p>;
+                }
+              })()}
             </TooltipContent>
           </Tooltip>
 
@@ -260,14 +291,38 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <div className="h-full">
                 <MetricCard
                   title="Pollution Prevented"
-                  value={`${pollutionPrevented.toLocaleString()} kg`}
-                  subtitle="vs. Gas Cars: 74% Less"
+                  value={(() => {
+                    if (algorithmFilter === "ev") {
+                      return `${pollutionPreventedEvContextual.toLocaleString()} kg`;
+                    } else if (algorithmFilter === "ice") {
+                      return `${pollutionPreventedIceContextual.toLocaleString()} kg`;
+                    } else {
+                      return `${pollutionPrevented.toLocaleString()} kg`;
+                    }
+                  })()}
+                  subtitle={(() => {
+                    if (algorithmFilter === "ev") {
+                      return `EV baseline: ${GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂e/km`;
+                    } else if (algorithmFilter === "ice") {
+                      return `ICE baseline: ${emissionsIntensity.toFixed(3)} kg CO₂e/km`;
+                    } else {
+                      return `vs. Gas Cars: ${reductionPercentage.toFixed(0)}% Less`;
+                    }
+                  })()}
                   icon={TrendingDown}
                 />
               </div>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Pollution Prevented: ICE baseline − EV actual (never below 0).</p>
+              {(() => {
+                if (algorithmFilter === "ev") {
+                  return <p>Pollution Prevented: Emissions saved by EV fleet compared to equivalent ICE vehicle travel (using Industry Avg baseline).</p>;
+                } else if (algorithmFilter === "ice") {
+                  return <p>Pollution Prevented: Potential emissions saved if ICE fleet travel was completed by equivalent EV vehicles (using Your ICE Fleet baseline).</p>;
+                } else {
+                  return <p>Pollution Prevented: ICE baseline − EV actual (never below 0).</p>;
+                }
+              })()}
             </TooltipContent>
           </Tooltip>
 
@@ -276,16 +331,26 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <div className="h-full">
                 <MetricCard
                   title="Emissions Intensity"
-                  value={`${emissionsIntensity} kg CO₂e/km`}
-                  subtitle={`Current vs Industry: ${Math.round((1 - emissionsIntensity/industryAvgIntensity) * 100)}% better`}
-                  icon={Gauge}
-                  change="-8.3% vs industry avg"
-                  changeType="positive"
+                  value={`${emissionsIntensity.toFixed(3)} kg CO₂e/km`}
+                  change={`${
+                    emissionsIntensity < industryAvgIntensity ? "Current vs Industry: " : ""
+                  }${Math.round(
+                    (1 - emissionsIntensity / industryAvgIntensity) * 100
+                  )}% better`}
+                  subChangeType={emissionsIntensity < industryAvgIntensity ? "positive" : "negative"}
                 />
               </div>
             </TooltipTrigger>
-            <TooltipContent>
-              <p>Emissions Intensity: Total CO₂e ÷ Total km.</p>
+            <TooltipContent className="w-80">
+              {(() => {
+                if (algorithmFilter === "ev") {
+                  return <p>CO₂e emissions per km for Electric Vehicles.</p>;
+                } else if (algorithmFilter === "ice") {
+                  return <p>CO₂e emissions per km for Internal Combustion Engine vehicles.</p>;
+                } else {
+                  return <p>Average CO₂e emissions per km for the entire fleet (EV and ICE).</p>;
+                }
+              })()}
             </TooltipContent>
           </Tooltip>
 
@@ -294,16 +359,23 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <div className="h-full">
                 <MetricCard
                   title="GLEC Compliance"
-                  value={`${glecCompliance}%`}
+                  value={`${glecCompliance.toFixed(3)}%`}
                   subtitle={complianceInfo.label}
                   icon={FileText}
-                  change="Excellent rating"
                   changeType="positive"
                 />
               </div>
             </TooltipTrigger>
             <TooltipContent>
-              <p>GLEC Framework compliance based on emissions reporting standards.</p>
+              {(() => {
+                if (algorithmFilter === "ev") {
+                  return <p>GLEC Framework compliance based on emissions reporting standards for Electric Vehicles (EV).</p>;
+                } else if (algorithmFilter === "ice") {
+                  return <p>GLEC Framework compliance based on emissions reporting standards for Internal Combustion Engine (ICE) vehicles.</p>;
+                } else {
+                  return <p>GLEC Framework compliance based on emissions reporting standards for the entire fleet (EV and ICE).</p>;
+                }
+              })()}
             </TooltipContent>
           </Tooltip>
         </div>
@@ -336,14 +408,14 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">EV Average:</span>
                           <span className="text-sm font-medium">0.089 kg CO₂/km</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">ICE Average:</span>
-                          <span className="text-sm font-medium">0.245 kg CO₂/km</span>
-                        </div>
-                        <div className="flex justify-between items-center pt-1 border-t">
-                          <span className="text-xs text-muted-foreground">GLEC Standard:</span>
-                          <span className="text-sm font-medium text-success">&lt; 0.5 kg CO₂/km</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-xs text-muted-foreground">ICE Average:</span>
+                  <span className="text-sm font-medium">0.245 kg CO₂/km</span>
+                </div>
+                <div className="flex justify-between items-center pt-1 border-t">
+                  <span className="text-xs text-muted-foreground">GLEC Standard:</span>
+                  <span className="text-sm font-medium text-success">&lt; {GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂/km</span>
                         </div>
                       </div>
                     </div>
@@ -387,7 +459,19 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                       <div className="space-y-2">
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">Current:</span>
-                          <span className="text-sm font-medium">{emissionsIntensity.toFixed(3)} kg CO₂/km</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium cursor-help underline decoration-dotted">{emissionsIntensity.toFixed(3)} kg CO₂/km</span>
+                            </TooltipTrigger>
+                            <TooltipContent className="w-80">
+                              <div className="space-y-2">
+                                <h4 className="font-semibold">Your Fleet's Current ICE Emissions Intensity</h4>
+                                <p className="text-sm text-muted-foreground">
+                                  This value represents your fleet's actual average CO₂e emissions per kilometer for Internal Combustion Engine (ICE) vehicles, calculated by dividing the total ICE CO₂e emissions by the total distance traveled by your ICE fleet over the selected period.
+                                </p>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">Industry Avg:</span>
@@ -436,7 +520,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                     needleBaseColor="#475569"
                     style={{ width: '100%', maxWidth: '300px', margin: '0 auto' }}
                   />
-                  <div className="text-5xl font-bold text-success mt-2">{glecCompliance}%</div>
+                  <div className="text-5xl font-bold text-success mt-2">{glecCompliance.toFixed(3)}%</div>
                   <div className="inline-block px-4 py-2 mt-3 rounded-full bg-success/20 text-success text-lg font-bold">
                     {complianceInfo.label}
                   </div>

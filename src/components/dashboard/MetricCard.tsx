@@ -10,7 +10,9 @@ interface MetricCardProps {
   value: string;
   change?: string;
   changeType?: "positive" | "negative" | "neutral";
-  icon: LucideIcon;
+  subChange?: string;
+  subChangeType?: "positive" | "negative" | "neutral";
+  icon?: LucideIcon;
   subtitle?: string;
   colorAccent?: string;
   tooltip?: ReactNode;
@@ -22,6 +24,8 @@ export function MetricCard({
   value,
   change,
   changeType = "neutral",
+  subChange,
+  subChangeType = "neutral",
   icon: Icon,
   subtitle,
   colorAccent = "border-l-primary",
@@ -56,6 +60,11 @@ export function MetricCard({
                 {change}
               </p>
             )}
+            {subChange && (
+              <p className={cn("text-xs font-medium", getChangeColor(subChangeType))}>
+                {subChange}
+              </p>
+            )}
             {badgeText && (
               <Badge variant="outline" className="mt-2 text-xs">
                 {badgeText}
@@ -63,7 +72,7 @@ export function MetricCard({
             )}
           </div>
           <div className="h-8 w-8 text-muted-foreground flex-shrink-0">
-            <Icon className="h-full w-full" />
+            {Icon && <Icon className="h-full w-full" />}
           </div>
         </div>
       </CardContent>
