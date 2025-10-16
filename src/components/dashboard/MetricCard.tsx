@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
 
 interface MetricCardProps {
   title: string;
@@ -13,6 +14,7 @@ interface MetricCardProps {
   subtitle?: string;
   colorAccent?: string;
   tooltip?: ReactNode;
+  badgeText?: string;
 }
 
 export function MetricCard({
@@ -24,6 +26,7 @@ export function MetricCard({
   subtitle,
   colorAccent = "border-l-primary",
   tooltip,
+  badgeText,
 }: MetricCardProps) {
   const getChangeColor = (type: string) => {
     switch (type) {
@@ -52,6 +55,11 @@ export function MetricCard({
               <p className={cn("text-xs font-medium", getChangeColor(changeType))}>
                 {change}
               </p>
+            )}
+            {badgeText && (
+              <Badge variant="outline" className="mt-2 text-xs">
+                {badgeText}
+              </Badge>
             )}
           </div>
           <div className="h-8 w-8 text-muted-foreground flex-shrink-0">

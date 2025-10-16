@@ -127,7 +127,7 @@ def generate():
     }
     
     # Save to output directory
-    output_path = Path(__file__).parent.parent / 'output' / 'carbon_emissions_analytics.json'
+    output_path = Path(__file__).parent.parent.parent / 'public' / 'analytics' / 'carbon_emissions_analytics.json'
     with open(output_path, 'w') as f:
         json.dump(analytics, f, indent=2, default=safe_json_serialize)
     

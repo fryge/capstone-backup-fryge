@@ -28,34 +28,10 @@ interface CarbonEmissionsPanelProps {
   vehicleFilter?: string;
 }
 
-// Mock data for demonstration
-const monthlyEmissionsData = [
-  { month: "Jan", evCO2: 10, iceCO2: 40, evTrees: 5, iceTrees: 20 },
-  { month: "Feb", evCO2: 9, iceCO2: 38, evTrees: 5, iceTrees: 19 },
-  { month: "Mar", evCO2: 8, iceCO2: 35, evTrees: 5, iceTrees: 19 },
-  { month: "Apr", evCO2: 7, iceCO2: 33, evTrees: 6, iceTrees: 21 },
-];
-
-// Aggregated vehicle data (per dataset, not per day)
-// Updated with Philippines standards: 0.231 kg CO₂e/km baseline, 0.7 kg CO₂e/kWh grid factor
-// Formula: Pollution Prevented = (Distance × 0.231) - (Energy_kWh × 0.7)
-const vehicleData = [
-  { plate: "EH7152", distance: 1450, iceCO2: 334950, evCO2: 101500, prevented: 233450, trees: 11, riskBand: "Low" },
-  { plate: "NH1234", distance: 1880, iceCO2: 434280, evCO2: 131600, prevented: 302680, trees: 14, riskBand: "Medium" },
-  { plate: "EB1283", distance: 870, iceCO2: 200970, evCO2: 60900, prevented: 140070, trees: 6, riskBand: "Low" },
-  { plate: "AD1230", distance: 1140, iceCO2: 263340, evCO2: 79800, prevented: 183540, trees: 8, riskBand: "Medium" },
-  { plate: "JK1010", distance: 960, iceCO2: 221760, evCO2: 67200, prevented: 154560, trees: 7, riskBand: "Low" },
-  { plate: "RE4045", distance: 1230, iceCO2: 284130, evCO2: 86100, prevented: 198030, trees: 9, riskBand: "High" },
-];
-
-const getRiskColor = (risk: string) => {
-  switch (risk.toLowerCase()) {
-    case "high": return "text-destructive";
-    case "medium": return "text-warning";
-    case "low": return "text-success";
-    default: return "text-muted-foreground";
-  }
-};
+// Constants for calculations
+const GLEC_STANDARD_KG_CO2_PER_KM = 0.231; // Philippines baseline for ICE
+const GRID_EMISSIONS_FACTOR_KG_CO2_PER_KWH = 0.7; // Philippines grid factor
+const KG_CO2_PER_TREE_ANNUAL = 22; // Annual CO2 absorption per tree
 
 export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsPanelProps) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -85,11 +61,44 @@ export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsP
   }, []);
 
   // Calculate totals from analytics data or use defaults
-  const totalCO2e = analyticsData?.summary?.total_emissions_ev || 1739;
-  const pollutionPrevented = analyticsData?.summary?.emissions_prevented || 1512;
-  const emissionsIntensity = analyticsData?.summary?.emissions_intensity || 0.112;
-  const industryAvgIntensity = 0.231;
-  const glecCompliance = analyticsData?.glec_compliance?.overall_score || 94;
+  const totalCO2e = analyticsData?.summary?.total_emissions_combined || 0;
+  const pollutionPrevented = analyticsData?.summary?.pollution_prevented_kg || 0;
+  const emissionsIntensity = analyticsData?.summary?.emissions_intensity_combined || 0;
+  const industryAvgIntensity = GLEC_STANDARD_KG_CO2_PER_KM; // Using GLEC standard as industry average
+  const glecCompliance = analyticsData?.summary?.glec_compliance_score || 0;
+
+  // Derived data for charts and tables
+  const monthlyEmissionsData = analyticsData?.monthly_trend?.map((item: any) => ({
+    month: item.month,
+    evCO2: item.vehicle_type === 'EV' ? item.emissions : 0,
+    iceCO2: item.vehicle_type === 'ICE' ? item.emissions : 0,
+    evTrees: item.vehicle_type === 'EV' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+    iceTrees: item.vehicle_type === 'ICE' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+  })) || [];
+
+  const vehicleTableData = analyticsData?.vehicle_comparison?.map((item: any) => {
+    const iceEmissions = item.vehicle_type === 'ICE' ? item.total_emissions : 0;
+    const evEmissions = item.vehicle_type === 'EV' ? item.total_emissions : 0;
+    const prevented = iceEmissions - evEmissions; // Simplified, actual calculation might be more complex
+    const trees = Math.round(prevented / KG_CO2_PER_TREE_ANNUAL);
+
+    let riskBand = "Low";
+    if (item.total_emissions > 25000) { // Example threshold, adjust as needed
+      riskBand = "High";
+    } else if (item.total_emissions > 15000) {
+      riskBand = "Medium";
+    }
+
+    return {
+      plate: item.vehicle_plate,
+      distance: item.total_distance,
+      iceCO2: iceEmissions,
+      evCO2: evEmissions,
+      prevented: prevented,
+      trees: trees,
+      riskBand: riskBand,
+    };
+  }) || [];
 
   const getComplianceLabel = (score: number) => {
     if (score >= 90) return { label: "Excellent", color: "text-success" };
@@ -98,10 +107,23 @@ export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsP
     return { label: "Poor", color: "text-destructive" };
   };
 
+  const getRiskColor = (riskBand: string) => {
+    switch (riskBand) {
+      case "Low":
+        return "bg-green-100 text-green-800";
+      case "Medium":
+        return "bg-yellow-100 text-yellow-800";
+      case "High":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
   const complianceInfo = getComplianceLabel(glecCompliance);
 
   // Filter and sort vehicle data
-  const filteredData = vehicleData
+  const filteredData = vehicleTableData
     .filter(vehicle => 
       vehicle.plate.toLowerCase().includes(searchTerm.toLowerCase())
     )
@@ -635,7 +657,7 @@ export function CarbonEmissionsPanel({ vehicleFilter = "all" }: CarbonEmissionsP
             
             <div className="flex items-center justify-between mt-4">
               <div className="text-sm text-muted-foreground">
-                Showing {filteredData.length} of {vehicleData.length} vehicles
+                Showing {filteredData.length} of {vehicleTableData.length} vehicles
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" disabled>

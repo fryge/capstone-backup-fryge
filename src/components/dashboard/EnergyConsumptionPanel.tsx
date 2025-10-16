@@ -13,6 +13,7 @@ import {
   Tooltip,
   LineChart,
   Line,
+  Legend,
 } from "recharts";
 
 // Mock data aligned with PostgreSQL dataset structure
@@ -45,7 +46,7 @@ const energyBySlopeCategoryData = [
 ];
 
 export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilter?: string }) {
-  const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch energy analysis analytics data
@@ -71,32 +72,32 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Avg Energy Use"
-          value="35.2 kWh"
-          change={vehicleFilter === "ev" ? "+8.3% vs ICE" : "-7.7% vs EV"}
-          changeType={vehicleFilter === "ev" ? "negative" : "positive"}
+          value={analyticsData?.summary?.avg_energy_ev?.toFixed(1) + " kWh" || "N/A"}
+          change={analyticsData?.summary ? `${(((analyticsData.summary.avg_energy_ice - analyticsData.summary.avg_energy_ev) / analyticsData.summary.avg_energy_ev) * 100).toFixed(1)}% vs EV` : "N/A"}
+          changeType={analyticsData?.summary && analyticsData.summary.avg_energy_ice > analyticsData.summary.avg_energy_ev ? "positive" : "negative"}
           icon={Battery}
         />
         <MetricCard
           title="Peak Consumption"
-          value="68.4 kWh"
+          value={analyticsData?.summary?.total_energy_ev?.toFixed(1) + " kWh" || "N/A"}
           subtitle="Mountain routes"
-          change={vehicleFilter === "ev" ? "+15.2% vs ICE" : "-13.2% vs EV"}
-          changeType="negative"
+          change={analyticsData?.summary ? `${(((analyticsData.summary.total_energy_ice - analyticsData.summary.total_energy_ev) / analyticsData.summary.total_energy_ev) * 100).toFixed(1)}% vs EV` : "N/A"}
+          changeType={analyticsData?.summary && analyticsData.summary.total_energy_ice > analyticsData.summary.total_energy_ev ? "positive" : "negative"}
           icon={Zap}
         />
         <MetricCard
           title="Efficiency Score"
-          value="74.8%"
-          change={vehicleFilter === "ev" ? "+5.1% vs ICE" : "-4.9% vs EV"}
-          changeType={vehicleFilter === "ev" ? "positive" : "negative"}
+          value={analyticsData?.summary?.energy_efficiency_improvement?.toFixed(1) + "%" || "N/A"}
+          change={analyticsData?.summary ? `${analyticsData.summary.energy_efficiency_improvement > 0 ? "+" : ""}${analyticsData.summary.energy_efficiency_improvement.toFixed(1)}% vs EV` : "N/A"}
+          changeType={analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement > 0 ? "positive" : "negative"}
           icon={TrendingUp}
         />
         <MetricCard
           title="High Consumption Routes"
-          value="23%"
+          value={analyticsData?.summary?.high_consumption_routes_percentage?.toFixed(0) + "%" || "N/A"}
           subtitle="Above 50 kWh"
-          change={vehicleFilter === "ev" ? "+3.2% vs ICE" : "-3.0% vs EV"}
-          changeType="negative"
+          change={analyticsData?.summary ? `${(((analyticsData.summary.high_consumption_routes_percentage - analyticsData.summary.high_consumption_routes_percentage_ice) / analyticsData.summary.high_consumption_routes_percentage_ice) * 100).toFixed(1)}% vs EV` : "N/A"}
+          changeType={analyticsData?.summary && analyticsData.summary.high_consumption_routes_percentage < analyticsData.summary.high_consumption_routes_percentage_ice ? "positive" : "negative"}
           icon={AlertTriangle}
         />
       </div>
@@ -110,33 +111,36 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-            <h4 className="font-semibold text-sm text-destructive mb-2">
-              🔥 High Impact Finding
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Short hilly routes consume 18% more energy than long flat routes. 
-              Terrain elevation has a greater impact than distance on energy consumption.
-            </p>
-          </div>
-          <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
-            <h4 className="font-semibold text-sm text-warning mb-2">
-              📊 Traffic Analysis
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Rush hour traffic increases energy consumption by up to 45%. 
-              Time-based routing could save significant energy.
-            </p>
-          </div>
-          <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-            <h4 className="font-semibold text-sm text-primary mb-2">
-              💡 Optimization Recommendation
-            </h4>
-            <p className="text-sm text-muted-foreground">
-              Priority should be given to optimizing mountain and hilly routes, 
-              where energy savings of 25-35% are achievable through better routing.
-            </p>
-          </div>
+          {analyticsData?.insights?.high_impact_finding && (
+            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-destructive mb-2">
+                🔥 High Impact Finding
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData.insights.high_impact_finding}
+              </p>
+            </div>
+          )}
+          {analyticsData?.insights?.traffic_analysis && (
+            <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-warning mb-2">
+                📊 Traffic Analysis
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData.insights.traffic_analysis}
+              </p>
+            </div>
+          )}
+          {analyticsData?.insights?.optimization_recommendation && (
+            <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-primary mb-2">
+                💡 Optimization Recommendation
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData.insights.optimization_recommendation}
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -151,7 +155,14 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartWithVehicleLegend data={energyBySegmentDistanceData} vehicleFilter={vehicleFilter} />
+            <ChartWithVehicleLegend
+              data={analyticsData?.energy_by_distance?.map(item => ({
+                category: item.category,
+                ev: item.ev_energy,
+                ice: item.ice_energy,
+              })) || []}
+              vehicleFilter={vehicleFilter}
+            />
           </CardContent>
         </Card>
 
@@ -164,7 +175,14 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartWithVehicleLegend data={energyByElevationData} vehicleFilter={vehicleFilter} />
+            <ChartWithVehicleLegend
+              data={analyticsData?.energy_by_elevation?.map((item: any) => ({
+                category: item.elevation_category,
+                ev: item.ev_energy,
+                ice: item.ice_energy,
+              })) || []}
+              vehicleFilter={vehicleFilter}
+            />
           </CardContent>
         </Card>
 
@@ -177,7 +195,14 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartWithVehicleLegend data={energyByRoadSurfaceData} vehicleFilter={vehicleFilter} />
+            <ChartWithVehicleLegend
+              data={analyticsData?.energy_by_road_type?.map(item => ({
+                category: item.road_type,
+                ev: item.ev_energy,
+                ice: item.ice_energy,
+              })) || []}
+              vehicleFilter={vehicleFilter}
+            />
           </CardContent>
         </Card>
 
@@ -191,23 +216,18 @@ export function EnergyConsumptionPanel({ vehicleFilter = "all" }: { vehicleFilte
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={energyBySlopeCategoryData}>
+              <LineChart data={analyticsData?.energy_by_slope?.map((item: any) => ({
+                category: item.slope_category,
+                ev_energy: item.ev_energy,
+                ice_energy: item.ice_energy,
+              })) || []}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="category" />
-                <YAxis label={{ value: 'Energy (kWh)', angle: -90, position: 'insideLeft' }} />
-                <Tooltip 
-                  formatter={(value, name) => [
-                    name === 'energyUse' ? `${value} kWh` : value,
-                    name === 'energyUse' ? 'Avg Energy' : 'Segments'
-                  ]}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="energyUse" 
-                  stroke="hsl(var(--chart-1))" 
-                  strokeWidth={3}
-                  name="energyUse"
-                />
+                <YAxis />
+                <Tooltip formatter={(value, name) => [`${value} kWh`, name === 'ev_energy' ? 'Electric Vehicle' : 'ICE Vehicle']}/>
+                <Legend formatter={(value) => value === 'ev_energy' ? 'Electric Vehicle' : 'ICE Vehicle'}/>
+                <Line type="monotone" dataKey="ev_energy" stroke="hsl(var(--chart-2))" name="ev_energy" />
+                <Line type="monotone" dataKey="ice_energy" stroke="hsl(var(--chart-1))" name="ice_energy" />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>

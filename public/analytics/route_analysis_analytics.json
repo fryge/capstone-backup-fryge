@@ -2,374 +2,374 @@
   "summary": {
     "total_routes": 36988,
     "avg_distance": 7.870138718777954,
-    "avg_elevation": 50.108582880341295,
-    "avg_duration": 16.60716300832588
+    "avg_elevation": 50.1085828803413,
+    "avg_duration": 16.607163008325877
   },
   "route_rankings": {
     "eco_friendly": [
       {
-        "route_id": "Antipolo City_17 Orion St, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "17 Orion St, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.001,
+        "energy": 0.0002,
+        "emissions": 0.0001,
         "duration": 0.0,
-        "energy_per_km": NaN,
+        "energy_per_km": 0.2,
         "mcda_score": 0.9999999999999999
       },
       {
-        "route_id": "Antipolo City_5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.002,
+        "energy": 0.0005,
+        "emissions": 0.0002,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.25,
+        "mcda_score": 0.9999999739507174
       },
       {
-        "route_id": "Antipolo City_Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_2909 Vasquez St, Manila, Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "2909 Vasquez St, Manila, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.005,
+        "energy": 0.0015,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999998937046612
       },
       {
-        "route_id": "Antipolo City_Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0016,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.26666666666666666,
+        "mcda_score": 0.9999998916064534
       },
       {
-        "route_id": "Antipolo City_Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Bacoor_CXH8+2MX, Bacoor, Cavite, Philippines_EV",
+        "origin": "Bacoor",
+        "destination": "CXH8+2MX, Bacoor, Cavite, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0018,
+        "emissions": 0.0006,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999998676553786
       },
       {
-        "route_id": "Antipolo City_H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Pasay City_G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines_EV",
+        "origin": "Pasay City",
+        "destination": "G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.009,
+        "energy": 0.0022,
+        "emissions": 0.0007,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.24444444444444446,
+        "mcda_score": 0.9999998395078881
       },
       {
-        "route_id": "Antipolo City_J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "route_id": "Taguig_G3F8+77F, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "G3F8+77F, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.007,
+        "energy": 0.0018,
+        "emissions": 0.0006,
+        "duration": 0.1,
+        "energy_per_km": 0.2571428571428571,
+        "mcda_score": 0.9999996664384185
       },
       {
-        "route_id": "Antipolo City_J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_12 28th St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "12 28th St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.012,
+        "energy": 0.004,
+        "emissions": 0.0014,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "energy_per_km": 0.3333333333333333,
+        "mcda_score": 0.9999996634575329
       },
       {
-        "route_id": "Antipolo City_J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "route_id": "Pasig_H38R+83Q, Sandoval Ave, Pasig, Metro Manila, Philippines_EV",
+        "origin": "Pasig",
+        "destination": "H38R+83Q, Sandoval Ave, Pasig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.015,
+        "energy": 0.0049,
+        "emissions": 0.0016,
+        "duration": 0.1,
+        "energy_per_km": 0.32666666666666666,
+        "mcda_score": 0.9999994038473838
       },
       {
-        "route_id": "Antipolo City_Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 0.9999999999999999
+        "route_id": "Quezon City_58 Rd 13, Quezon City, Metro Manila, Philippines_EV",
+        "origin": "Quezon City",
+        "destination": "58 Rd 13, Quezon City, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.019,
+        "energy": 0.0065,
+        "emissions": 0.0021,
+        "duration": 0.1,
+        "energy_per_km": 0.34210526315789475,
+        "mcda_score": 0.9999992715027624
       }
     ],
     "balanced": [
       {
-        "route_id": "Antipolo City_17 Orion St, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "17 Orion St, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.001,
+        "energy": 0.0002,
+        "emissions": 0.0001,
         "duration": 0.0,
-        "energy_per_km": NaN,
+        "energy_per_km": 0.2,
         "mcda_score": 1.0
       },
       {
-        "route_id": "Antipolo City_5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.002,
+        "energy": 0.0005,
+        "emissions": 0.0002,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.25,
+        "mcda_score": 0.9999999800187509
       },
       {
-        "route_id": "Antipolo City_Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_2909 Vasquez St, Manila, Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "2909 Vasquez St, Manila, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.005,
+        "energy": 0.0015,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999999166129603
       },
       {
-        "route_id": "Antipolo City_Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0016,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.26666666666666666,
+        "mcda_score": 0.9999999131509172
       },
       {
-        "route_id": "Antipolo City_Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Bacoor_CXH8+2MX, Bacoor, Cavite, Philippines_EV",
+        "origin": "Bacoor",
+        "destination": "CXH8+2MX, Bacoor, Cavite, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0018,
+        "emissions": 0.0006,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999998966317112
       },
       {
-        "route_id": "Antipolo City_H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Pasay City_G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines_EV",
+        "origin": "Pasay City",
+        "destination": "G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.009,
+        "energy": 0.0022,
+        "emissions": 0.0007,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.24444444444444446,
+        "mcda_score": 0.999999873188419
       },
       {
-        "route_id": "Antipolo City_J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_12 28th St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "12 28th St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.012,
+        "energy": 0.004,
+        "emissions": 0.0014,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3333333333333333,
+        "mcda_score": 0.9999997437058037
       },
       {
-        "route_id": "Antipolo City_J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "route_id": "Taguig_G3F8+77F, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "G3F8+77F, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.007,
+        "energy": 0.0018,
+        "emissions": 0.0006,
+        "duration": 0.1,
+        "energy_per_km": 0.2571428571428571,
+        "mcda_score": 0.9999992326157425
       },
       {
-        "route_id": "Antipolo City_J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "route_id": "Pasig_H38R+83Q, Sandoval Ave, Pasig, Metro Manila, Philippines_EV",
+        "origin": "Pasig",
+        "destination": "H38R+83Q, Sandoval Ave, Pasig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.015,
+        "energy": 0.0049,
+        "emissions": 0.0016,
+        "duration": 0.1,
+        "energy_per_km": 0.32666666666666666,
+        "mcda_score": 0.9999990293412075
       },
       {
-        "route_id": "Antipolo City_Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
-        "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "route_id": "Quezon City_58 Rd 13, Quezon City, Metro Manila, Philippines_EV",
+        "origin": "Quezon City",
+        "destination": "58 Rd 13, Quezon City, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.019,
+        "energy": 0.0065,
+        "emissions": 0.0021,
+        "duration": 0.1,
+        "energy_per_km": 0.34210526315789475,
+        "mcda_score": 0.9999989259729187
       }
     ],
     "time_critical": [
       {
-        "route_id": "Antipolo City_17 Orion St, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "17 Orion St, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "1042 Lacson Ave . Sampaloc, 479-247, Manila, 1008 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.001,
+        "energy": 0.0002,
+        "emissions": 0.0001,
         "duration": 0.0,
-        "energy_per_km": NaN,
+        "energy_per_km": 0.2,
         "mcda_score": 1.0
       },
       {
-        "route_id": "Antipolo City_5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "5 Maya-Maya Heights, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "Intramuros Drive, 864 Anda St, Sampaloc, Manila, 1002 Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.002,
+        "energy": 0.0005,
+        "emissions": 0.0002,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.25,
+        "mcda_score": 0.9999999912084998
       },
       {
-        "route_id": "Antipolo City_Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Manila_2909 Vasquez St, Manila, Metro Manila, Philippines_EV",
+        "origin": "Manila",
+        "destination": "2909 Vasquez St, Manila, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.005,
+        "energy": 0.0015,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999999637848955
       },
       {
-        "route_id": "Antipolo City_Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Cogeo village, 19b Rd 25, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "Lot 4C, Lot 4a Pearl St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0016,
+        "emissions": 0.0005,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.26666666666666666,
+        "mcda_score": 0.9999999627357916
       },
       {
-        "route_id": "Antipolo City_Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Bacoor_CXH8+2MX, Bacoor, Cavite, Philippines_EV",
+        "origin": "Bacoor",
+        "destination": "CXH8+2MX, Bacoor, Cavite, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.006,
+        "energy": 0.0018,
+        "emissions": 0.0006,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3,
+        "mcda_score": 0.9999999549933953
       },
       {
-        "route_id": "Antipolo City_H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "H5VM+V93, Bondoc Farm, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Pasay City_G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines_EV",
+        "origin": "Pasay City",
+        "destination": "G2F7+G76, Newport Blvd, Pasay City, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.009,
+        "energy": 0.0022,
+        "emissions": 0.0007,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.24444444444444446,
+        "mcda_score": 0.9999999451527912
       },
       {
-        "route_id": "Antipolo City_J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines",
-        "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "route_id": "Taguig_12 28th St, Taguig, Metro Manila, Philippines_EV",
+        "origin": "Taguig",
+        "destination": "12 28th St, Taguig, Metro Manila, Philippines",
+        "vehicle_type": "EV",
+        "distance": 0.012,
+        "energy": 0.004,
+        "emissions": 0.0014,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 0.3333333333333333,
+        "mcda_score": 0.9999998867596022
       },
       {
-        "route_id": "Antipolo City_J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J58M+RQJ, National Housing Authority Ave, Antipolo City, 1870 Rizal, Philippines",
+        "route_id": "Taguig_No. 8 Pearl St, Taguig, Metro Manila, Philippines_ICE",
+        "origin": "Taguig",
+        "destination": "No. 8 Pearl St, Taguig, Metro Manila, Philippines",
         "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "distance": 0.006,
+        "energy": 0.0511,
+        "emissions": 0.0008,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 8.516666666666666,
+        "mcda_score": 0.9999994264967713
       },
       {
-        "route_id": "Antipolo City_J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "J5HJ+XFM, Antipolo City, 1870 Rizal, Philippines",
+        "route_id": "Bacoor_CXH8+2MX, Bacoor, Cavite, Philippines_ICE",
+        "origin": "Bacoor",
+        "destination": "CXH8+2MX, Bacoor, Cavite, Philippines",
         "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "distance": 0.006,
+        "energy": 0.0513,
+        "emissions": 0.0009,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 8.549999999999999,
+        "mcda_score": 0.9999994187543751
       },
       {
-        "route_id": "Antipolo City_Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines_ICE",
-        "origin": "Antipolo City",
-        "destination": "Saarland Village, 2 Barangay, Antipolo City, 1870 Rizal, Philippines",
+        "route_id": "General Trias_B2 L18 REDFERN 8, LANCASTER NEW, General Trias, 4107 Cavite, Philippines_ICE",
+        "origin": "General Trias",
+        "destination": "B2 L18 REDFERN 8, LANCASTER NEW, General Trias, 4107 Cavite, Philippines",
         "vehicle_type": "ICE",
-        "distance": 0.0,
-        "energy": 0.0,
-        "emissions": 0.0,
+        "distance": 0.008,
+        "energy": 0.0516,
+        "emissions": 0.0011,
         "duration": 0.0,
-        "energy_per_km": NaN,
-        "mcda_score": 1.0
+        "energy_per_km": 6.45,
+        "mcda_score": 0.9999994043186866
       }
     ]
   },
@@ -5450,7 +5450,145 @@
   "routing_factor_importance": {
     "distance": 0.9961234591998325,
     "elevation_gain": 0.37535334539413084,
-    "slope": 0.006284843247838485,
-    "duration": 0.9859865070793398
+    "slope": 0.006284843247838487,
+    "duration": 0.9859865070793399
+  },
+  "route_distribution": [
+    {
+      "range": "0-5km",
+      "count": 49637
+    },
+    {
+      "range": "5-10km",
+      "count": 16157
+    },
+    {
+      "range": "10-20km",
+      "count": 13906
+    },
+    {
+      "range": "20-50km",
+      "count": 6469
+    },
+    {
+      "range": "50km+",
+      "count": 1029
+    }
+  ],
+  "elevation_energy": [
+    {
+      "steepness_category": "Level",
+      "avg_elevation_gain": 51.82201786784754,
+      "avg_energy": 2.8813521338928316
+    },
+    {
+      "steepness_category": "Moderate",
+      "avg_elevation_gain": 25.838431508631906,
+      "avg_energy": 1.8401950030363496
+    },
+    {
+      "steepness_category": "Steep",
+      "avg_elevation_gain": 58.08734451957593,
+      "avg_energy": 2.517738212705568
+    }
+  ],
+  "time_distance": [
+    {
+      "distance_range": "0-5km",
+      "avg_duration": 6.006438745290811
+    },
+    {
+      "distance_range": "5-10km",
+      "avg_duration": 16.610453673330444
+    },
+    {
+      "distance_range": "10-20km",
+      "avg_duration": 29.162368761685606
+    },
+    {
+      "distance_range": "20-50km",
+      "avg_duration": 52.09630545679394
+    },
+    {
+      "distance_range": "50km+",
+      "avg_duration": 135.132944606414
+    }
+  ],
+  "top_routes": [
+    {
+      "origin": "Pasay City",
+      "destination": "2838 P. Zamora St, Pasay City, 1303 Metro Manila, Philippines",
+      "frequency": 3479,
+      "avg_energy": 3.38831793618856,
+      "avg_distance": 9.798327967806841
+    },
+    {
+      "origin": "Mandaluyong City",
+      "destination": "Sugi Kai Garden Residences, 721 M. Vicente St, Mandaluyong City, Metro Manila, Philippines",
+      "frequency": 471,
+      "avg_energy": 1.6160925690021233,
+      "avg_distance": 4.800269639065816
+    },
+    {
+      "origin": "Pasig",
+      "destination": "W Capitol Dr, Pasig, Metro Manila, Philippines",
+      "frequency": 329,
+      "avg_energy": 1.9180556231003039,
+      "avg_distance": 5.631702127659574
+    },
+    {
+      "origin": "Manila",
+      "destination": "I / II, Tondo, Manila, Metro Manila, Philippines",
+      "frequency": 197,
+      "avg_energy": 1.8056324873096443,
+      "avg_distance": 5.462192893401014
+    },
+    {
+      "origin": "Taguig",
+      "destination": "9th Ave, corner 28th St, Taguig, 1634 Metro Manila, Philippines",
+      "frequency": 195,
+      "avg_energy": 1.1059651282051282,
+      "avg_distance": 3.190512820512821
+    },
+    {
+      "origin": "Taguig",
+      "destination": "Acacia Ave, Taguig, 1633 Metro Manila, Philippines",
+      "frequency": 193,
+      "avg_energy": 1.7490129533678758,
+      "avg_distance": 5.122989637305699
+    },
+    {
+      "origin": "Makati",
+      "destination": "7248 Malugay, Street, Makati, 1203 Kalakhang Maynila, Philippines",
+      "frequency": 185,
+      "avg_energy": 1.1515367567567567,
+      "avg_distance": 3.384627027027027
+    },
+    {
+      "origin": "Taguig",
+      "destination": "ARCA South, Nexus St, Taguig, 1630 Metro Manila, Philippines",
+      "frequency": 184,
+      "avg_energy": 2.1148364130434785,
+      "avg_distance": 6.253380434782609
+    },
+    {
+      "origin": "Quezon City",
+      "destination": "91 Rosa Alvero, Quezon City, 1108 Kalakhang Maynila, Philippines",
+      "frequency": 174,
+      "avg_energy": 1.4124057471264369,
+      "avg_distance": 4.136505747126437
+    },
+    {
+      "origin": "Makati",
+      "destination": "7257 Malugay, Makati, 1203 Kalakhang Maynila, Philippines",
+      "frequency": 168,
+      "avg_energy": 0.8221684523809524,
+      "avg_distance": 2.411833333333333
+    }
+  ],
+  "key_insights": {
+    "primary_finding": "Routes show significant variation in energy consumption based on elevation changes.",
+    "optimization_opportunity": "Optimizing routes to minimize elevation gain could reduce energy usage by up to 15%.",
+    "traffic_impact": "High traffic density areas correlate with increased travel times and emissions."
   }
 }

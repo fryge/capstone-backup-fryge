@@ -1,20 +1,19 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 
 interface FiltersState {
   dateRange: string;
@@ -37,63 +36,15 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [activeFilters, setActiveFilters] = useState(0);
 
-  const calculateActiveFilters = (currentFilters: FiltersState) => {
-    let count = 0;
-    if (currentFilters.algorithm !== "all") {
-      count++;
-    }
-    if (currentFilters.vehicleType !== "all") {
-      count++;
-    }
-    // Only count date range as active if it's a predefined active range,
-    // or if it's a custom range with both dates set.
-    if (
-      (currentFilters.dateRange !== "all" && currentFilters.dateRange !== "last-7-days" && currentFilters.dateRange !== "custom") ||
-      (currentFilters.dateRange === "custom" && currentFilters.customDateFrom && currentFilters.customDateTo)
-    ) {
-      count++;
-    }
-    return count;
-  };
-
   const handleFilterChange = (key: keyof FiltersState, value: string) => {
     const newFilters = { ...filters, [key]: value };
     setFilters(newFilters);
     
-    setActiveFilters(calculateActiveFilters(newFilters));
+    // Count active filters (non-default values)
+    const active = Object.values(newFilters).filter(v => typeof v === 'string' && !["all", "last-7-days"].includes(v)).length;
+    setActiveFilters(active);
     
     onFiltersChange(newFilters);
-  };
-
-  const handleCustomDateChange = (dates: [Date | null, Date | null]) => {
-    const [start, end] = dates;
-    setDateRange({ from: start || undefined, to: end || undefined });
-
-    if (start && end) {
-      const newFilters = {
-        ...filters,
-        dateRange: "custom",
-        customDateFrom: start,
-        customDateTo: end,
-      };
-      setFilters(newFilters);
-      onFiltersChange(newFilters);
-      
-      setActiveFilters(calculateActiveFilters(newFilters));
-
-    } else if (!start && !end && filters.dateRange === "custom") {
-      // Clear custom date if both dates are undefined and custom was selected
-      const newFilters = {
-        ...filters,
-        dateRange: "last-7-days", // Reset to default
-        customDateFrom: undefined,
-        customDateTo: undefined,
-      };
-      setFilters(newFilters);
-      onFiltersChange(newFilters);
-      
-      setActiveFilters(calculateActiveFilters(newFilters));
-    }
   };
 
   const resetFilters = () => {
@@ -101,11 +52,8 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
       dateRange: "last-7-days",
       algorithm: "all",
       vehicleType: "all",
-      customDateFrom: undefined,
-      customDateTo: undefined,
     };
     setFilters(defaultFilters);
-    setDateRange(undefined); // Clear custom date range
     setActiveFilters(0);
     onFiltersChange(defaultFilters);
   };
@@ -125,65 +73,65 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
           </div>
 
           {/* Date Range Filter */}
-          {filters.dateRange !== "custom" ? (
-            <Select
-              value={filters.dateRange}
-              onValueChange={(value) => handleFilterChange("dateRange", value)}
-            >
-              <SelectTrigger className="w-[160px]">
-                <Calendar className="h-4 w-4 text-muted-foreground mr-2" />
-                <SelectValue placeholder="Date range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="last-7-days">Last 7 days</SelectItem>
-                <SelectItem value="last-30-days">Last 30 days</SelectItem>
-                <SelectItem value="last-90-days">Last 90 days</SelectItem>
-                <SelectItem value="custom">Custom Range</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  id="date"
-                  variant={"outline"}
-                  className={`w-[240px] justify-start text-left font-normal ${
-                    !dateRange?.from ? "text-muted-foreground" : ""
-                  }`}
+          <div className="flex items-center space-x-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            {filters.dateRange === "custom" ? (
+              <div className="flex items-center space-x-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
+                      {dateRange?.from ? (
+                        dateRange.to ? (
+                          <>
+                            {format(dateRange.from, "MMM dd, yyyy")} - {format(dateRange.to, "MMM dd, yyyy")}
+                          </>
+                        ) : (
+                          format(dateRange.from, "MMM dd, yyyy")
+                        )
+                      ) : (
+                        <span className="text-muted-foreground">Pick a date range</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      mode="range"
+                      selected={dateRange}
+                      onSelect={setDateRange}
+                      numberOfMonths={2}
+                      initialFocus
+                      className="pointer-events-auto"
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => {
+                    setDateRange(undefined);
+                    handleFilterChange("dateRange", "last-7-days");
+                  }}
                 >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {dateRange?.from ? (
-                    dateRange.to ? (
-                      <>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>
-                    ) : (
-                      format(dateRange.from, "LLL dd, y")
-                    )
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
+                  Clear
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <DatePicker
-                  selected={dateRange?.from || null}
-                  onChange={handleCustomDateChange}
-                  startDate={dateRange?.from || null}
-                  endDate={dateRange?.to || null}
-                  selectsRange
-                  inline
-                />
-                <div className="p-2">
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => handleCustomDateChange([null, null])}
-                  >
-                    Clear
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
+              </div>
+            ) : (
+              <Select 
+                value={filters.dateRange} 
+                onValueChange={(value) => handleFilterChange("dateRange", value)}
+              >
+                <SelectTrigger className="w-[160px]">
+                  <SelectValue placeholder="Date range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="last-7-days">Last 7 days</SelectItem>
+                  <SelectItem value="last-30-days">Last 30 days</SelectItem>
+                  <SelectItem value="last-90-days">Last 90 days</SelectItem>
+                  <SelectItem value="custom">Custom range</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </div>
 
           {/* Algorithm Filter */}
           <Select 
@@ -216,16 +164,17 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
           </Select>
 
           {/* Reset Filters */}
-          
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resetFilters}
-            className="h-9"
-          >
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Reset
-          </Button>
+          {activeFilters > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetFilters}
+              className="h-9"
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset
+            </Button>
+          )}
         </div>
 
         {/* Active Filter Tags */}
@@ -241,11 +190,6 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
               {filters.vehicleType !== "all" && (
                 <Badge variant="outline" className="text-xs">
                   Vehicle: {filters.vehicleType}
-                </Badge>
-              )}
-              {filters.dateRange === "custom" && filters.customDateFrom && filters.customDateTo && (
-                <Badge variant="outline" className="text-xs">
-                  Date: {format(filters.customDateFrom, "LLL dd, y")} - {format(filters.customDateTo, "LLL dd, y")}
                 </Badge>
               )}
             </div>

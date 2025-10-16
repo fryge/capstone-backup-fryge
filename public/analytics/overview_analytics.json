@@ -1,5 +1,5 @@
 {
-  "generated_at": "2025-10-15T16:40:55.120365",
+  "generated_at": "2025-10-16T19:08:52.155748",
   "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
   "executive_summary": {
     "total_routes": 87198,
@@ -13,7 +13,10 @@
     "fleet_avg_efficiency_ev": 0.319,
     "fleet_avg_efficiency_ice": 0.379,
     "total_distance_km": 686260.36,
-    "avg_distance_per_route": 7.87
+    "avg_distance_per_route": 7.87,
+    "top_finding": "EVs show 29.1% energy savings compared to ICE vehicles.",
+    "key_challenge": "ICE vehicles contribute 52.1 tons of CO2 emissions.",
+    "priority_action": "Focus on EV adoption and optimizing routes for ICE vehicles to reduce emissions."
   },
   "kpis": {
     "most_efficient_route": {
@@ -306,7 +309,13 @@
   ],
   "top_efficient_routes": [
     {
-      "route_pair": "Quezon City \u2192 15 Marang, Quezon City, 1102 Kalakhang Maynila, Philippines",
+      "route_pair": "Caloocan \u2192 Rizal Ave Ext, Grace Park West, Caloocan, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Valenzuela \u2192 109 Pio Valenzuela, Valenzuela, 1440 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -318,49 +327,43 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "San Juan City \u2192 1504, 17 Annapolis St, San Juan City, 1111 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
       "route_pair": "Manila \u2192 13 Agudo, Manila, Kalakhang Maynila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Las Pi\u00c3\u00b1as \u2192 PNB Homes, Augusto Barcelon, Las Pi\u00c3\u00b1as, 1747 Metro Manila, Philippines",
+      "route_pair": "Quezon City \u2192 15 Marang, Quezon City, 1102 Kalakhang Maynila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Quezon City \u2192 M2PQ+CR4, Quezon City, Metro Manila, Philippines",
+      "route_pair": "Para\u00c3\u00b1aque \u2192 8 Spain, Para\u00c3\u00b1aque, 1700 Kalakhang Maynila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Valenzuela \u2192 Jasmin, Valenzuela, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Quezon City \u2192 1 Bolton, Novaliches, Quezon City, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Antipolo City \u2192 Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
       "route_pair": "Quezon City \u2192 4 Cedar St, Novaliches, Quezon City, Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Quezon City \u2192 SM Vines Tower, 3 Pink St, Novaliches, Quezon City, 1116 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Marikina \u2192 Do\u00c3\u00b1a petra, 23 Rd 2, Marikina, 1800 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Antipolo City \u2192 Guyabano Drive, Antipolo City, 1870 Lalawigan ng Rizal, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"

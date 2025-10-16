@@ -89,7 +89,10 @@ def generate():
             "fleet_avg_efficiency_ev": round(float(fleet_avg_efficiency_ev), 3),
             "fleet_avg_efficiency_ice": round(float(fleet_avg_efficiency_ice), 3),
             "total_distance_km": round(float(total_distance_traveled), 2),
-            "avg_distance_per_route": round(float(avg_distance_per_route), 2)
+            "avg_distance_per_route": round(float(avg_distance_per_route), 2),
+            "top_finding": f"EVs show {energy_savings_pct:.1f}% energy savings compared to ICE vehicles.",
+            "key_challenge": f"ICE vehicles contribute {total_emissions_ice / 1000:.1f} tons of CO2 emissions.",
+            "priority_action": "Focus on EV adoption and optimizing routes for ICE vehicles to reduce emissions."
         },
         "kpis": {
             "most_efficient_route": {

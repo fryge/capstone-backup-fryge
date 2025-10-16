@@ -1,12 +1,12 @@
 {
   "summary": {
-    "total_emissions_ice": 52133.37990000001,
-    "total_emissions_ev": 29482.498599999995,
+    "total_emissions_ice": 52133.3799,
+    "total_emissions_ev": 29482.4986,
     "total_emissions_combined": 81615.8785,
-    "pollution_prevented_kg": 22650.881300000012,
-    "reduction_percentage": 43.447943224567354,
-    "emissions_intensity_ice": 0.13300009025459703,
-    "emissions_intensity_ev": 0.10018508339133868,
+    "pollution_prevented_kg": 22650.8813,
+    "reduction_percentage": 43.44794322456734,
+    "emissions_intensity_ice": 0.133000090254597,
+    "emissions_intensity_ev": 0.10018508339133866,
     "emissions_intensity_combined": 0.11892844717960074,
     "glec_compliance_score": 20.71436854693284
   },

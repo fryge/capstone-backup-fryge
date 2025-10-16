@@ -38,8 +38,8 @@ def generate():
         
         energy_by_distance_data.append({
             'category': category,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
+            'ice_energy': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
+            'ev_energy': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0,
             'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
             'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
         })
@@ -66,8 +66,8 @@ def generate():
         
         energy_by_elevation_data.append({
             'category': category,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
+            'ice_energy': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
+            'ev_energy': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0,
             'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
             'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
         })

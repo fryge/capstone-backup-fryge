@@ -197,19 +197,19 @@ export function FindingsDashboard({ activeTab = "overview", onTabChange }: Findi
                   <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
                     <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
                     <p className="text-sm text-muted-foreground">
-                      Elevation-based routing shows 23% energy savings potential across all vehicle types
+                      {overviewData?.executive_summary?.top_finding || 'No top finding available.'}
                     </p>
                   </div>
                   <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
                     <h4 className="font-semibold text-warning mb-2">⚠️ Key Challenge</h4>
                     <p className="text-sm text-muted-foreground">
-                      Traffic congestion increases energy use by up to 45% during peak hours
+                      {overviewData?.executive_summary?.key_challenge || 'No key challenge identified.'}
                     </p>
                   </div>
                   <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
                     <h4 className="font-semibold text-primary mb-2">🎯 Priority Action</h4>
                     <p className="text-sm text-muted-foreground">
-                      Implement ML-based algorithm with traffic-aware elevation optimization
+                      {overviewData?.executive_summary?.priority_action || 'No priority action suggested.'}
                     </p>
                   </div>
                 </div>

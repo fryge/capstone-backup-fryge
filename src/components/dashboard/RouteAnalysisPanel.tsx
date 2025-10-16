@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { MetricCard } from "./MetricCard";
-import { RouteHeatmap } from "./RouteHeatmap";
+import RouteHeatmap from "./RouteHeatmap";
 import { Route, Mountain, Clock, TrendingUp, MapPin, Zap, Info, Search, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -23,35 +23,7 @@ import {
 } from "recharts";
 
 // Mock data for visualizations
-const routeDistributionData = [
-  { range: "0-5km", count: 45 },
-  { range: "5-10km", count: 78 },
-  { range: "10-20km", count: 92 },
-  { range: "20-50km", count: 34 },
-  { range: "50km+", count: 12 },
-];
-
-const elevationEnergyData = [
-  { elevation: 50, energy: 12.5, routeId: "R001" },
-  { elevation: 120, energy: 18.2, routeId: "R002" },
-  { elevation: 200, energy: 24.8, routeId: "R003" },
-  { elevation: 80, energy: 15.1, routeId: "R004" },
-  { elevation: 300, energy: 32.4, routeId: "R005" },
-  { elevation: 150, energy: 21.3, routeId: "R006" },
-  { elevation: 90, energy: 16.7, routeId: "R007" },
-  { elevation: 250, energy: 29.1, routeId: "R008" },
-];
-
-const timeDistanceData = [
-  { distance: 5.2, time: 12, delayed: false },
-  { distance: 8.7, time: 18, delayed: false },
-  { distance: 12.3, time: 35, delayed: true },
-  { distance: 15.8, time: 28, delayed: false },
-  { distance: 22.1, time: 55, delayed: true },
-  { distance: 18.5, time: 42, delayed: false },
-  { distance: 7.9, time: 16, delayed: false },
-  { distance: 14.2, time: 32, delayed: false },
-];
+ [];
 
 // Route Performance Cards Data
 const routePerformanceData = [
@@ -184,6 +156,22 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
     
     fetchData();
   }, []);
+
+  // Data for visualizations
+  const routeDistributionData = analyticsData?.route_distribution || [];
+  const elevationEnergyData = analyticsData?.elevation_energy || [];
+  const timeDistanceData = analyticsData?.time_distance || [];
+
+  const [topElevationEnergyRoutes, setTopElevationEnergyRoutes] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (analyticsData?.elevation_energy) {
+      const sortedRoutes = [...analyticsData.elevation_energy]
+        .sort((a, b) => (b.avg_elevation_gain + b.avg_energy) - (a.avg_elevation_gain + a.avg_energy))
+        .slice(0, 10); // Get top 10 routes
+      setTopElevationEnergyRoutes(sortedRoutes);
+    }
+  }, [analyticsData]);
 
   // Pagination state for Route Performance
   const [routeCurrentPage, setRouteCurrentPage] = useState(1);
@@ -338,7 +326,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
             />
             <MetricCard
               title="Avg Travel Time"
-              value={`${analyticsData?.summary?.avg_time?.toFixed(1) || '0'} min`}
+              value={`${analyticsData?.summary?.avg_duration?.toFixed(1) || '0'} min`}
               icon={Clock}
             />
           </>
@@ -359,8 +347,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
               🎯 Primary Finding
             </h4>
             <p className="text-sm text-muted-foreground">
-              Most routes are short & flat, but spikes in energy use appear in 
-              medium-length steep routes (10-20km with 200m+ elevation).
+              {analyticsData?.key_insights?.primary_finding}
             </p>
           </div>
           <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
@@ -368,8 +355,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
               ✅ Optimization Opportunity
             </h4>
             <p className="text-sm text-muted-foreground">
-              Routes in the 10-20km range show highest optimization potential 
-              with 23% average energy savings possible.
+              {analyticsData?.key_insights?.optimization_opportunity}
             </p>
           </div>
           <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
@@ -377,8 +363,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
               ⚠️ Traffic Impact
             </h4>
             <p className="text-sm text-muted-foreground">
-              15% of routes show significant delays, concentrated in 
-              urban areas during peak hours.
+              {analyticsData?.key_insights?.traffic_impact}
             </p>
           </div>
         </CardContent>
@@ -420,18 +405,19 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
               <ScatterChart data={elevationEnergyData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
-                  dataKey="elevation" 
+                  dataKey="avg_elevation_gain" 
                   name="Elevation" 
                   unit="m"
+                  tickFormatter={(value) => value.toFixed(2)}
                 />
                 <YAxis 
-                  dataKey="energy" 
+                  dataKey="avg_energy" 
                   name="Energy" 
                   unit="kWh"
                 />
                 <ChartTooltip cursor={{ strokeDasharray: '3 3' }} />
                 <Scatter
-                  dataKey="energy" 
+                  dataKey="avg_energy" 
                   fill="hsl(var(--chart-2))"
                   opacity={0.7}
                 />
@@ -453,19 +439,18 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
               <ScatterChart data={timeDistanceData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
-                  dataKey="distance" 
+                  dataKey="distance_range" 
                   name="Distance" 
-                  unit="km"
                 />
                 <YAxis 
-                  dataKey="time" 
+                  dataKey="avg_duration" 
                   name="Time" 
                   unit="min"
                 />
                 <ChartTooltip cursor={{ strokeDasharray: '3 3' }} />
                 <Scatter
-                  dataKey="time" 
-                  fill="hsl(var(--chart-3))"
+                  dataKey="avg_duration" 
+                  fill="hsl(var(--chart-2))"
                   opacity={0.7}
                 />
               </ScatterChart>
@@ -484,28 +469,17 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
           <CardContent>
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
               {/* Heatmap Visualization */}
-              <div className="lg:col-span-3">
+              <div className="lg:col-span-3 min-h-[400px]">
                 <RouteHeatmap />
               </div>
 
               {/* Top 10 Most Traveled Routes */}
               <div className="lg:col-span-2 space-y-4">
-                <h3 className="text-base font-semibold text-foreground">Top 10 Most Traveled Routes</h3>
+                <h3 className="text-base font-semibold text-foreground">Top Routes by Elevation/Energy</h3>
                 <div className="space-y-3 max-h-[356px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-                  {[
-                    { rank: 1, route: "Makati CBD → BGC", count: 342, density: "high" },
-                    { rank: 2, route: "Ortigas → QC", count: 298, density: "high" },
-                    { rank: 3, route: "Manila → Pasig", count: 267, density: "high" },
-                    { rank: 4, route: "BGC → Alabang", count: 234, density: "medium" },
-                    { rank: 5, route: "QC → Marikina", count: 201, density: "medium" },
-                    { rank: 6, route: "Pasay → Parañaque", count: 189, density: "medium" },
-                    { rank: 7, route: "Mandaluyong → Pasig", count: 156, density: "medium" },
-                    { rank: 8, route: "Cubao → Eastwood", count: 143, density: "low" },
-                    { rank: 9, route: "Alabang → Laguna", count: 128, density: "low" },
-                    { rank: 10, route: "BGC → Tagaytay", count: 115, density: "low" },
-                  ].map((item) => (
+                  {topElevationEnergyRoutes.map((item, index) => (
                     <div 
-                      key={item.rank} 
+                      key={index} 
                       className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-muted/40 to-muted/20 hover:from-muted/60 hover:to-muted/40 transition-all cursor-pointer border border-border/50 hover:border-border"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -513,39 +487,39 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
                           variant="secondary" 
                           className="text-xs font-bold shrink-0 min-w-[36px] justify-center bg-primary/10 text-primary border border-primary/20"
                         >
-                          #{item.rank}
+                          #{index + 1}
                         </Badge>
                         <div className="flex-1 min-w-0">
-                          <span className="text-sm font-medium truncate block">{item.route}</span>
-                          <span className="text-xs text-muted-foreground">{item.count} trips</span>
+                          <span className="text-sm font-medium truncate block">Route {item.route_id}</span>
+                          <span className="text-xs text-muted-foreground">Elevation: {item.avg_elevation_gain?.toFixed(0)}m, Energy: {item.avg_energy?.toFixed(1)}kWh</span>
                         </div>
                       </div>
                       <div 
                         className={`w-3 h-3 rounded-full shrink-0 shadow-lg ${
-                          item.density === "high" 
+                          (item.avg_elevation_gain + item.avg_energy) > 200 
                             ? "bg-destructive shadow-destructive/50" 
-                            : item.density === "medium" 
-                            ? "bg-warning shadow-warning/50" 
-                            : "bg-success shadow-success/50"
+                            : (item.avg_elevation_gain + item.avg_energy) > 100 
+                            ? "bg-yellow-500 shadow-yellow-500/50" 
+                            : "bg-green-500 shadow-green-500/50"
                         }`}
-                      />
+                      ></div>
                     </div>
                   ))}
                 </div>
                 <div className="mt-4 pt-4 border-t space-y-2">
-                  <p className="text-xs font-semibold text-foreground">Density Legend:</p>
+                  <p className="text-xs font-semibold text-foreground">Elevation/Energy Legend:</p>
                   <div className="flex flex-wrap gap-3 text-xs">
                     <div className="flex items-center gap-1.5">
                       <div className="w-2.5 h-2.5 rounded-full bg-destructive shadow-sm"></div>
-                      <span className="text-muted-foreground">High (200+)</span>
+                      <span className="text-muted-foreground">High (Elevation/Energy)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-2.5 h-2.5 rounded-full bg-warning shadow-sm"></div>
-                      <span className="text-muted-foreground">Medium (100-200)</span>
+                      <span className="text-muted-foreground">Medium (Elevation/Energy)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-2.5 h-2.5 rounded-full bg-success shadow-sm"></div>
-                      <span className="text-muted-foreground">Low (&lt;100)</span>
+                      <span className="text-muted-foreground">Low (Elevation/Energy)</span>
                     </div>
                   </div>
                 </div>

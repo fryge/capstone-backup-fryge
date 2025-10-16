@@ -14,46 +14,32 @@ import {
   Cell,
 } from "recharts";
 
-// Model performance metrics
-const modelMetrics = {
-  r_squared: 0.87,
-  rmse: 3.24,
-  mae: 2.18,
-  sample_size: 1247,
-  training_period: "Jan 2024 - Sep 2024",
-  within_2kwh_percent: 68,
-  within_5kwh_percent: 92,
-};
-
-// Actual vs Predicted data for scatter plot
-const actualVsPredictedData = [
-  { actual: 12.5, predicted: 13.2, error: 0.7, route_id: "R001" },
-  { actual: 18.3, predicted: 17.8, error: -0.5, route_id: "R002" },
-  { actual: 24.1, predicted: 25.3, error: 1.2, route_id: "R003" },
-  { actual: 31.7, predicted: 30.9, error: -0.8, route_id: "R004" },
-  { actual: 28.9, predicted: 28.2, error: -0.7, route_id: "R005" },
-  { actual: 36.4, predicted: 37.1, error: 0.7, route_id: "R006" },
-  { actual: 42.8, predicted: 41.5, error: -1.3, route_id: "R007" },
-  { actual: 15.6, predicted: 16.8, error: 1.2, route_id: "R008" },
-  { actual: 22.3, predicted: 21.1, error: -1.2, route_id: "R009" },
-  { actual: 38.5, predicted: 39.2, error: 0.7, route_id: "R010" },
-  { actual: 45.2, predicted: 43.8, error: -1.4, route_id: "R011" },
-  { actual: 19.8, predicted: 20.5, error: 0.7, route_id: "R012" },
-  { actual: 33.6, predicted: 32.9, error: -0.7, route_id: "R013" },
-  { actual: 27.4, predicted: 28.6, error: 1.2, route_id: "R014" },
-  { actual: 41.1, predicted: 40.3, error: -0.8, route_id: "R015" },
-  { actual: 16.9, predicted: 17.7, error: 0.8, route_id: "R016" },
-  { actual: 35.7, predicted: 34.9, error: -0.8, route_id: "R017" },
-  { actual: 48.3, predicted: 49.1, error: 0.8, route_id: "R018" },
-  { actual: 25.8, predicted: 24.6, error: -1.2, route_id: "R019" },
-  { actual: 39.2, predicted: 40.5, error: 1.3, route_id: "R020" },
-];
-
-// Reference line data (perfect prediction: y = x)
-const referenceLine = [
-  { value: 10 },
-  { value: 50 },
-];
+interface ModelPerformanceCardProps {
+  analyticsData: {
+    model_summary: {
+      prediction_accuracy: number;
+      rmse: number;
+      mae: number;
+      sample_size: number;
+      ev: {
+        prediction_accuracy: number;
+        rmse: number;
+        mae: number;
+        sample_size: number;
+      };
+      ice: {
+        prediction_accuracy: number;
+        rmse: number;
+        mae: number;
+        sample_size: number;
+      };
+      training_period?: string;
+      within_2kwh_percent?: number;
+      within_5kwh_percent?: number;
+    };
+    actual_vs_predicted: any[];
+  };
+}
 
 const getErrorColor = (error: number) => {
   const absError = Math.abs(error);
@@ -62,7 +48,14 @@ const getErrorColor = (error: number) => {
   return "hsl(var(--chart-5))"; // Red - needs improvement
 };
 
-export function ModelPerformanceCard() {
+export function ModelPerformanceCard({ analyticsData }: ModelPerformanceCardProps) {
+  const modelMetrics = analyticsData?.model_summary;
+  const actualVsPredictedData = analyticsData?.actual_vs_predicted;
+
+  if (!modelMetrics || !actualVsPredictedData) {
+    return <div className="p-4 text-center">No model performance data available.</div>;
+  }
+
   return (
     <div className="space-y-6">
       {/* Performance Metrics Grid */}
@@ -71,12 +64,12 @@ export function ModelPerformanceCard() {
           <CardHeader className="pb-3">
             <CardDescription className="text-xs">R² Score</CardDescription>
             <CardTitle className="text-3xl font-bold text-success">
-              {(modelMetrics.r_squared * 100).toFixed(0)}%
+              {(modelMetrics.prediction_accuracy).toFixed(2)}%
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
-              Model explains {(modelMetrics.r_squared * 100).toFixed(0)}% of energy variance
+              Model explains {(modelMetrics.prediction_accuracy).toFixed(2)}% of energy variance
             </p>
             <Badge variant="outline" className="mt-2 text-xs bg-success/10 text-success border-success/30">
               <TrendingUp className="h-3 w-3 mr-1" />
@@ -89,7 +82,7 @@ export function ModelPerformanceCard() {
           <CardHeader className="pb-3">
             <CardDescription className="text-xs">RMSE</CardDescription>
             <CardTitle className="text-3xl font-bold">
-              {modelMetrics.rmse}
+              {modelMetrics.rmse?.toFixed(2)}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -97,7 +90,7 @@ export function ModelPerformanceCard() {
               Root mean square error in kWh
             </p>
             <Badge variant="outline" className="mt-2 text-xs">
-              ±{modelMetrics.rmse} kWh avg
+              ±{modelMetrics.rmse?.toFixed(2)} kWh avg
             </Badge>
           </CardContent>
         </Card>
@@ -106,7 +99,7 @@ export function ModelPerformanceCard() {
           <CardHeader className="pb-3">
             <CardDescription className="text-xs">MAE</CardDescription>
             <CardTitle className="text-3xl font-bold">
-              {modelMetrics.mae}
+              {modelMetrics.mae?.toFixed(2)}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -114,7 +107,7 @@ export function ModelPerformanceCard() {
               Mean absolute error in kWh
             </p>
             <Badge variant="outline" className="mt-2 text-xs">
-              ±{modelMetrics.mae} kWh typical
+              ±{modelMetrics.mae?.toFixed(2)} kWh typical
             </Badge>
           </CardContent>
         </Card>
@@ -123,7 +116,7 @@ export function ModelPerformanceCard() {
           <CardHeader className="pb-3">
             <CardDescription className="text-xs">Sample Size</CardDescription>
             <CardTitle className="text-3xl font-bold">
-              {modelMetrics.sample_size.toLocaleString()}
+              {modelMetrics.sample_size?.toLocaleString()}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -170,7 +163,6 @@ export function ModelPerformanceCard() {
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
-                    // Only show tooltip for scatter data (not reference line)
                     if (!data.route_id || data.error === undefined) return null;
                     return (
                       <div className="bg-popover border rounded-lg p-3 shadow-lg">
@@ -186,7 +178,6 @@ export function ModelPerformanceCard() {
                   return null;
                 }}
               />
-              {/* Perfect prediction reference line */}
               <Line
                 dataKey="value"
                 data={[{ value: 0 }, { value: 55 }]}
@@ -196,9 +187,8 @@ export function ModelPerformanceCard() {
                 dot={false}
                 name="Perfect Fit"
               />
-              {/* Actual data points */}
               <Scatter name="Predictions" data={actualVsPredictedData} fill="hsl(var(--chart-2))">
-                {actualVsPredictedData.map((entry, index) => (
+                {actualVsPredictedData.map((entry: any, index: number) => (
                   <Cell key={`cell-${index}`} fill={getErrorColor(entry.error)} />
                 ))}
               </Scatter>
@@ -220,7 +210,7 @@ export function ModelPerformanceCard() {
             </div>
             <div className="flex items-center justify-center p-3 bg-muted/30 rounded-lg border">
               <div className="text-center">
-                <p className="text-2xl font-bold">{100 - modelMetrics.within_5kwh_percent}%</p>
+                <p className="2xl font-bold">{100 - modelMetrics.within_5kwh_percent}%</p>
                 <p className="text-xs text-muted-foreground mt-1">Outliers (&gt;±5 kWh)</p>
               </div>
             </div>

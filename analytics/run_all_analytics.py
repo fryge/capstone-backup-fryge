@@ -48,6 +48,7 @@ def run_analytics_scripts():
         ('energy_analysis_analytics', 'Energy Analysis Tab'),
         ('predictive_insights_analytics', 'Predictive Insights Tab'),
         ('optimization_findings_analytics', 'Optimization Findings Tab'),
+        ('machine_learning', 'Machine Learning Models'),
     ]
     
     for script_name, description in scripts:

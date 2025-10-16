@@ -50,7 +50,7 @@ export function ChartWithVehicleLegend({
         <YAxis />
         <Tooltip 
           formatter={(value, name) => [
-            `${value}${name === 'ev' ? ' kWh' : ' L/100km'}`,
+            `${value} kWh`,
             name === 'ev' ? 'Electric Vehicle' : 'ICE Vehicle'
           ]}
         />
