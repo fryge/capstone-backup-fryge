@@ -21,9 +21,73 @@ import {
 
 // Enhanced correlation data with statistical validation
 
+interface FeatureImportanceItem {
+  name: string;
+  correlation: number;
+  impact: number;
+}
 
+interface CorrelationMatrixItem {
+  strength: "High" | "Medium" | "Weak";
+  variable1: string;
+  variable2: string;
+  p_value: number;
+  confidence_95: [number, number];
+  sample_size: number;
+  correlation: number; // Added this line
+}
 
+interface ScatterPlotDataItem {
+  distance?: number;
+  energy?: number;
+  vehicleType?: string;
+  elevation?: number;
+  slope?: number;
+}
 
+interface KeyInsightBadge {
+  type: "positive" | "neutral" | "negative";
+  text: string;
+}
+
+interface KeyInsightItem {
+  type: "positive" | "neutral" | "negative";
+  title: string;
+  description: string;
+  badges: KeyInsightBadge[];
+}
+
+interface PredictiveInsightsAnalyticsData {
+  feature_importance: FeatureImportanceItem[];
+  correlation_matrix: CorrelationMatrixItem[];
+  scatter_plots: {
+    distance_energy: ScatterPlotDataItem[];
+    elevation_energy: ScatterPlotDataItem[];
+    slope_energy: ScatterPlotDataItem[];
+  };
+  key_insights: KeyInsightItem[];
+  model_summary: {
+    prediction_accuracy: number;
+    rmse: number;
+    mae: number;
+    sample_size: number;
+    ev: {
+      prediction_accuracy: number;
+      rmse: number;
+      mae: number;
+      sample_size: number;
+    };
+    ice: {
+      prediction_accuracy: number;
+      rmse: number;
+      mae: number;
+      sample_size: number;
+    };
+    training_period?: string;
+    within_2kwh_percent?: number;
+  };
+  actual_vs_predicted: Array<{ actual: number; predicted: number; type: string }>;
+}
 
 const getCorrelationColor = (correlation: number) => {
   const absCorr = Math.abs(correlation);
@@ -46,22 +110,22 @@ const getStrengthIcon = (strength: string) => {
 };
 
 export function PredictiveInsightsPanel() {
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [analyticsData, setAnalyticsData] = useState<PredictiveInsightsAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const correlationMatrix = useMemo(() => {
+  const correlationMatrix = useMemo<CorrelationMatrixItem[]>(() => {
     return analyticsData?.correlation_matrix || [];
   }, [analyticsData]);
 
-  const distanceEnergyData = useMemo(() => {
+  const distanceEnergyData = useMemo<ScatterPlotDataItem[]>(() => {
     return analyticsData?.scatter_plots?.distance_energy || [];
   }, [analyticsData]);
 
-  const elevationEnergyData = useMemo(() => {
+  const elevationEnergyData = useMemo<ScatterPlotDataItem[]>(() => {
     return analyticsData?.scatter_plots?.elevation_energy || [];
   }, [analyticsData]);
 
-  const slopeEnergyData = useMemo(() => {
+  const slopeEnergyData = useMemo<ScatterPlotDataItem[]>(() => {
     return analyticsData?.scatter_plots?.slope_energy || [];
   }, [analyticsData]);
 
@@ -70,8 +134,13 @@ export function PredictiveInsightsPanel() {
     const fetchData = async () => {
       try {
         const response = await fetch('/analytics/predictive_insights_analytics.json');
-        if (!response.ok) throw new Error('Failed to load analytics');
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Failed to load analytics: ${response.status} ${response.statusText} - ${errorText}`);
+        }
         const data = await response.json();
+        console.log('Fetched analytics data:', data); // Add this line
+        console.log('Key insights in fetched data:', data?.key_insights);
         setAnalyticsData(data);
       } catch (error) {
         console.error('Error loading predictive insights analytics:', error);
@@ -102,7 +171,7 @@ export function PredictiveInsightsPanel() {
                 <div className="space-y-1 text-xs">
                   {analyticsData.feature_importance
                     .slice(0, 3)
-                    .map((item: any, index: number) => (
+                    .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name} ↔ Energy:</span>
                         <span className="font-mono text-success">{item.correlation?.toFixed(2)}</span>
@@ -117,7 +186,7 @@ export function PredictiveInsightsPanel() {
           />
           <MetricCard
             title="Key Predictors"
-            value={analyticsData.feature_importance.filter((item: any) => item.correlation >= 0.7).length || 0}
+            value={String(analyticsData.feature_importance.filter((item: FeatureImportanceItem) => item.correlation >= 0.7).length || 0)}
             subtitle="High correlation (≥0.7)"
             changeType="neutral"
             icon={Activity}
@@ -126,8 +195,8 @@ export function PredictiveInsightsPanel() {
                 <p className="font-semibold text-sm">Key Predictive Variables:</p>
                 <div className="space-y-2 text-xs">
                   {analyticsData.feature_importance
-                    .filter((item: any) => item.correlation >= 0.7)
-                    .map((item: any, index: number) => (
+                    .filter((item: FeatureImportanceItem) => item.correlation >= 0.7)
+                    .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index}>
                         <div className="flex justify-between mb-1">
                           <span>{item.name}</span>
@@ -150,7 +219,7 @@ export function PredictiveInsightsPanel() {
             value={`${(
               analyticsData.feature_importance
                 .slice(0, 3)
-                .reduce((sum: number, item: any) => sum + item.impact, 0) / 100
+                .reduce((sum: number, item: FeatureImportanceItem) => sum + item.impact, 0) / 100
             ).toFixed(0)}%`}
             subtitle="Top 3 variables"
             changeType="positive"
@@ -161,7 +230,7 @@ export function PredictiveInsightsPanel() {
                 <div className="space-y-2 text-xs">
                   {analyticsData.feature_importance
                     .slice(0, 3)
-                    .map((item: any, index: number) => (
+                    .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index}>
                         <div className="flex justify-between mb-1">
                           <span>{item.name}</span>
@@ -184,7 +253,7 @@ export function PredictiveInsightsPanel() {
           />
           <MetricCard
             title="Low Impact Vars"
-            value={analyticsData.feature_importance.filter((item: any) => item.correlation < 0.4).length || 0}
+            value={String(analyticsData.feature_importance.filter((item: FeatureImportanceItem) => item.correlation < 0.4).length || 0)}
             subtitle="Weak correlation (<0.4)"
             changeType="neutral"
             icon={TrendingDown}
@@ -193,8 +262,8 @@ export function PredictiveInsightsPanel() {
                 <p className="font-semibold text-sm">Low Impact Variables:</p>
                 <div className="space-y-1 text-xs">
                   {analyticsData.feature_importance
-                    .filter((item: any) => item.correlation < 0.4)
-                    .map((item: any, index: number) => (
+                    .filter((item: FeatureImportanceItem) => item.correlation < 0.4)
+                    .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name}:</span>
                         <span className="font-mono text-muted-foreground">{item.correlation?.toFixed(2)}</span>
@@ -342,7 +411,7 @@ export function PredictiveInsightsPanel() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {analyticsData?.correlation_matrix?.map((item: any, index: number) => (
+            {analyticsData?.correlation_matrix?.map((item: CorrelationMatrixItem, index: number) => (
               <div
                 key={index}
                 className="flex items-center justify-between p-4 bg-muted/30 rounded-lg"
@@ -439,7 +508,7 @@ export function PredictiveInsightsPanel() {
                   }}
                 />
                 <Scatter dataKey="energy" fill="hsl(var(--chart-2))">
-                  {(analyticsData?.scatter_plots?.distance_energy || []).map((entry, index) => (
+                  {(analyticsData?.scatter_plots?.distance_energy || []).map((entry: ScatterPlotDataItem, index) => (
                     <Cell 
                       key={`cell-${index}`} 
                       fill={entry.vehicleType === "EV" ? "hsl(var(--chart-2))" : "hsl(var(--chart-1))"} 
@@ -457,17 +526,16 @@ export function PredictiveInsightsPanel() {
                 <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-1))]"></div>
                 <span className="text-xs">ICE</span>
               </div>
-              <Badge variant="secondary" className="bg-warning text-warning-foreground">Correlation: 0.68</Badge>
             </div>
           </CardContent>
         </Card>
 
-        {/* Elevation vs Energy by Steepness */}
+        {/* Elevation vs Energy by Vehicle Type */}
         <Card>
           <CardHeader>
-            <CardTitle>Elevation Gain vs Energy Consumption</CardTitle>
+            <CardTitle>Elevation vs Energy Consumption</CardTitle>
             <CardDescription>
-              Strong correlation between elevation gain and energy usage by terrain steepness
+              Impact of elevation changes on energy usage for EV and ICE vehicles
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -492,7 +560,7 @@ export function PredictiveInsightsPanel() {
                     if (active && payload && payload.length) {
                       return (
                         <div className="bg-popover border rounded-lg p-2 shadow-lg">
-                          <p className="text-xs font-semibold">{payload[0].payload.steepness}</p>
+                          <p className="text-xs font-semibold">{payload[0].payload.vehicleType}</p>
                           <p className="text-xs">Elevation: {payload[0].payload.elevation} m</p>
                           <p className="text-xs">Energy: {payload[0].payload.energy} kWh</p>
                         </div>
@@ -502,123 +570,95 @@ export function PredictiveInsightsPanel() {
                   }}
                 />
                 <Scatter dataKey="energy" fill="hsl(var(--chart-2))">
-                  {(analyticsData?.scatter_plots?.elevation_energy || []).map((entry, index) => {
-                    const colorMap: Record<string, string> = {
-                      "Flat": "hsl(var(--chart-2))",  // EV green - safe/low energy
-                      "Moderate": "#f59e0b",           // amber - moderate energy
-                      "Steep": "#f97316",              // orange - high energy
-                      "Very Steep": "#dc2626"          // red - very high energy
-                    };
-                    return (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={colorMap[entry.steepness] || "hsl(var(--chart-2))"} 
-                      />
-                    );
-                  })}
+                  {(analyticsData?.scatter_plots?.elevation_energy || []).map((entry: ScatterPlotDataItem, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={entry.vehicleType === "EV" ? "hsl(var(--chart-2))" : "hsl(var(--chart-1))"} 
+                    />
+                  ))}
                 </Scatter>
               </ScatterChart>
             </ResponsiveContainer>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <div className="flex items-center space-x-1">
+            <div className="mt-3 flex items-center justify-center gap-4">
+              <div className="flex items-center space-x-2">
                 <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-2))]"></div>
-                <span className="text-xs">Flat</span>
+                <span className="text-xs">EV</span>
               </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[#f59e0b]"></div>
-                <span className="text-xs">Moderate</span>
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-1))]"></div>
+                <span className="text-xs">ICE</span>
               </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[#f97316]"></div>
-                <span className="text-xs">Steep</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[#dc2626]"></div>
-                <span className="text-xs">Very Steep</span>
-              </div>
-              <Badge variant="default" className="bg-success text-success-foreground">Correlation: 0.82</Badge>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Third Chart - Full Width Below */}
+      {/* Updated Scatter Plot Correlations - Third Chart */}
       <Card>
-          <CardHeader>
-            <CardTitle>Slope Percent vs Energy Consumption</CardTitle>
-            <CardDescription>
-              Impact of route slope on energy usage across different road types
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <ScatterChart data={analyticsData?.scatter_plots?.slope_energy || []}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="slope" 
-                  name="Slope" 
-                  unit="%"
-                  type="number"
-                />
-                <YAxis 
-                  dataKey="energy" 
-                  name="Energy" 
-                  unit=" kWh"
-                  type="number"
-                />
-                <RechartsTooltip 
-                  cursor={{ strokeDasharray: '3 3' }}
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-popover border rounded-lg p-2 shadow-lg">
-                          <p className="text-xs font-semibold">{payload[0].payload.roadType}</p>
-                          <p className="text-xs">Slope: {payload[0].payload.slope}%</p>
-                          <p className="text-xs">Energy: {payload[0].payload.energy} kWh</p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Scatter dataKey="energy" fill="hsl(var(--chart-2))">
-                  {(analyticsData?.scatter_plots?.slope_energy || []).map((entry, index) => {
-                    const colorMap: Record<string, string> = {
-                      "Paved": "hsl(var(--chart-2))",
-                      "Gravel": "#f59e0b",
-                      "Dirt": "#dc2626",
-                    };
+        <CardHeader>
+          <CardTitle>Slope vs Energy Consumption</CardTitle>
+          <CardDescription>
+            How road slope influences energy usage for EV and ICE vehicles
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <ScatterChart data={analyticsData?.scatter_plots?.slope_energy || []}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis 
+                dataKey="slope" 
+                name="Slope" 
+                unit=" %"
+                type="number"
+              />
+              <YAxis 
+                dataKey="energy" 
+                name="Energy" 
+                unit=" kWh"
+                type="number"
+              />
+              <RechartsTooltip 
+                cursor={{ strokeDasharray: '3 3' }}
+                content={({ active, payload }) => {
+                  if (active && payload && payload.length) {
                     return (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={colorMap[entry.roadType] || "hsl(var(--chart-2))"} 
-                      />
+                      <div className="bg-popover border rounded-lg p-2 shadow-lg">
+                        <p className="text-xs font-semibold">{payload[0].payload.vehicleType}</p>
+                        <p className="text-xs">Slope: {payload[0].payload.slope} %</p>
+                        <p className="text-xs">Energy: {payload[0].payload.energy} kWh</p>
+                      </div>
                     );
-                  })}
-                </Scatter>
-              </ScatterChart>
-            </ResponsiveContainer>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-2))]"></div>
-                <span className="text-xs">Paved</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[#f59e0b]"></div>
-                <span className="text-xs">Gravel</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-[#dc2626]"></div>
-                <span className="text-xs">Dirt</span>
-              </div>
-              <Badge variant="default" className="bg-success text-success-foreground">Correlation: 0.76</Badge>
+                  }
+                  return null;
+                }}
+              />
+              <Scatter dataKey="energy" fill="hsl(var(--chart-2))">
+                {(analyticsData?.scatter_plots?.slope_energy || []).map((entry: ScatterPlotDataItem, index) => (
+                  <Cell 
+                    key={`cell-${index}`} 
+                    fill={entry.vehicleType === "EV" ? "hsl(var(--chart-2))" : "hsl(var(--chart-1))"} 
+                  />
+                ))}
+              </Scatter>
+            </ScatterChart>
+          </ResponsiveContainer>
+          <div className="mt-3 flex items-center justify-center gap-4">
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-2))]"></div>
+              <span className="text-xs">EV</span>
             </div>
-          </CardContent>
-        </Card>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 rounded-full bg-[hsl(var(--chart-1))]"></div>
+              <span className="text-xs">ICE</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      {/* PHASE 4: What-If Scenario Analysis */}
+      {/* PHASE 4: Scenario Comparison */}
       <ScenarioComparison />
-      
+
+      {/* PHASE 5: Parameter Sensitivity Analysis */}
       <ParameterSensitivity />
         </>
       ) : (

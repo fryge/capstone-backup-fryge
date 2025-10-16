@@ -12,26 +12,28 @@ def load_data():
         tuple: (combined_df, ice_df, ev_df)
     """
     # File paths
-    ice_file = Path('data/ice_stops_master_updated-2.csv')
-    ev_file = Path('data/ev_stops_master_updated-2.csv')
+    ice_file = Path(__file__).parent.parent / 'data' / 'ice_stops_master_updated-2.csv'
+    ev_file = Path(__file__).parent.parent / 'data' / 'ev_stops_master_updated-2.csv'
     
     # Load datasets with low_memory=False to avoid dtype warnings
-    ice_data = pd.read_csv(ice_file, low_memory=False)
-    ev_data = pd.read_csv(ev_file, low_memory=False)
+    ice_data_raw = pd.read_csv(ice_file, low_memory=False)
+    ev_data_raw = pd.read_csv(ev_file, low_memory=False)
     
     # Add vehicle type identifier
-    ice_data['vehicle_type'] = 'ICE'
-    ev_data['vehicle_type'] = 'EV'
+    ice_data_raw['vehicle_type'] = 'ICE'
+    ev_data_raw['vehicle_type'] = 'EV'
+    
+    # Combine datasets
+    combined_data_raw = pd.concat([ice_data_raw, ev_data_raw], ignore_index=True)
+    
+    # Load datasets with low_memory=False to avoid dtype warnings
+    ice_data = preprocess_data(ice_data_raw.copy())
+    ev_data = preprocess_data(ev_data_raw.copy())
     
     # Combine datasets
     combined_data = pd.concat([ice_data, ev_data], ignore_index=True)
     
-    # Preprocess
-    combined_data = preprocess_data(combined_data)
-    ice_data = preprocess_data(ice_data)
-    ev_data = preprocess_data(ev_data)
-    
-    return combined_data, ice_data, ev_data
+    return combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw
 
 def preprocess_data(df):
     """

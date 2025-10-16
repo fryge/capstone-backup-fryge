@@ -13,23 +13,43 @@ from utils.data_loader import load_data, safe_json_serialize
 
 def generate():
     """Generate carbon emissions analytics"""
-    combined_data, ice_data, ev_data = load_data()
+    combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
     
     # 1. Total Emissions by Vehicle Type
-    total_emissions_ice = float(ice_data['Emissions (kg CO2)'].sum())
-    total_emissions_ev = float(ev_data['Emissions (kg CO2)'].sum())
-    total_emissions_combined = float(combined_data['Emissions (kg CO2)'].sum())
+    # Filter out rows where 'Distance(km)' is not positive for combined data
+    combined_data_filtered = combined_data_raw[combined_data_raw['Distance(km)'] > 0]
+
+    total_emissions_ice = float(ice_data_raw['Emissions (kg CO2)'].sum())
+    total_emissions_ev = float(ev_data_raw['Emissions (kg CO2)'].sum())
+    total_emissions_combined = float(combined_data_filtered['Emissions (kg CO2)'].sum())
     
     pollution_prevented = total_emissions_ice - total_emissions_ev
     reduction_percentage = (pollution_prevented / total_emissions_ice * 100) if total_emissions_ice > 0 else 0
     
+    # Pollution Prevented for EV (contextual)
+    total_distance_ev_raw = float(ev_data_raw['Distance(km)'].sum())
+    total_emissions_ev_raw = float(ev_data_raw['Emissions (kg CO2)'].sum())
+    pollution_prevented_ev_contextual = (total_distance_ev_raw * 0.231) - total_emissions_ev_raw
+
+    # Pollution Prevented for ICE (contextual)
+    total_distance_ice_raw = float(ice_data_raw['Distance(km)'].sum())
+    total_emissions_ice_raw = float(ice_data_raw['Emissions (kg CO2)'].sum())
+    
+    # Avoid division by zero
+    if total_distance_ev_raw > 0:
+        pollution_prevented_ice_contextual = total_emissions_ice_raw - (total_distance_ice_raw * (total_emissions_ev_raw / total_distance_ev_raw))
+    else:
+        pollution_prevented_ice_contextual = 0 # Or handle as appropriate if EV distance is zero
+    
     # 2. Emissions Intensity (per km)
-    total_distance_ice = float(ice_data['Distance(km)'].sum())
+    total_distance_ice = float(ice_data_raw['Distance(km)'].sum())
     total_distance_ev = float(ev_data['Distance(km)'].sum())
-    total_distance_combined = float(combined_data['Distance(km)'].sum())
+    total_distance_combined = float(combined_data_filtered['Distance(km)'].sum())
+    
+    total_distance_ev_raw = float(ev_data_raw['Distance(km)'].sum())
     
     emissions_intensity_ice = total_emissions_ice / total_distance_ice if total_distance_ice > 0 else 0
-    emissions_intensity_ev = total_emissions_ev / total_distance_ev if total_distance_ev > 0 else 0
+    emissions_intensity_ev = total_emissions_ev / total_distance_ev_raw if total_distance_ev_raw > 0 else 0
     emissions_intensity_combined = total_emissions_combined / total_distance_combined if total_distance_combined > 0 else 0
     
     # 3. Emissions by Road Type
@@ -103,9 +123,12 @@ def generate():
             'emissions_per_km': float(row['emissions_per_km'])
         })
     
-    # 7. GLEC Compliance (assuming GLEC framework standard is 0.15 kg CO2/km for light vehicles)
-    glec_standard = 0.15  # kg CO2/km
-    glec_compliance_score = max(0, min(100, (1 - (emissions_intensity_combined / glec_standard)) * 100))
+    # 7. GLEC Compliance (assuming GLEC framework standard is 0.231 kg CO2/km for light vehicles - Philippines baseline)
+    glec_standard = 0.231  # kg CO2/km (Philippines baseline)
+    
+    glec_compliance_score_ev = max(0, min(100, (1 - (emissions_intensity_ev / glec_standard)) * 100))
+    glec_compliance_score_ice = max(0, min(100, (1 - (emissions_intensity_ice / glec_standard)) * 100))
+    glec_compliance_score_all = max(0, min(100, (1 - (emissions_intensity_combined / glec_standard)) * 100))
     
     # Compile results
     analytics = {
@@ -115,10 +138,14 @@ def generate():
             'total_emissions_combined': total_emissions_combined,
             'pollution_prevented_kg': pollution_prevented,
             'reduction_percentage': reduction_percentage,
+            'pollution_prevented_ev_contextual': pollution_prevented_ev_contextual,
+            'pollution_prevented_ice_contextual': pollution_prevented_ice_contextual,
             'emissions_intensity_ice': emissions_intensity_ice,
             'emissions_intensity_ev': emissions_intensity_ev,
             'emissions_intensity_combined': emissions_intensity_combined,
-            'glec_compliance_score': glec_compliance_score
+            'glec_compliance_score_ev': glec_compliance_score_ev,
+            'glec_compliance_score_ice': glec_compliance_score_ice,
+            'glec_compliance_score_all': glec_compliance_score_all
         },
         'emissions_by_road_type': emissions_by_road_data,
         'emissions_by_slope': emissions_by_slope_data,

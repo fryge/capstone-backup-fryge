@@ -97,7 +97,7 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
           <div className="mt-3 pt-3 border-t border-border">
             <div className="flex items-center space-x-2 text-xs text-muted-foreground">
               <span>Active filters:</span>
-              {filters.algorithm !== "ev" && (
+              {filters.algorithm !== "all" && (
                 <Badge variant="outline" className="text-xs">
                   Algorithm: {filters.algorithm}
                 </Badge>
