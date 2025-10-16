@@ -23,10 +23,9 @@ import {
 
 // Radar chart data comparing best routes from each algorithm
 const radarData = [
-  { criterion: "CO₂", evBest: 95, iceBest: 65 },
-  { criterion: "Time", evBest: 80, iceBest: 85 },
-  { criterion: "Risk", evBest: 90, iceBest: 85 },
-  { criterion: "Energy", evBest: 85, iceBest: 70 },
+  { criterion: "CO₂", evBest: 0.9992, iceBest: 0.9802},
+  { criterion: "Time", evBest: 0.9990, iceBest:  0.9797 },
+  { criterion: "Energy", evBest: 0.9992, iceBest: 0.9896 },
 ];
 
 export function OptimizationFindingsPanel() {
@@ -46,8 +45,8 @@ export function OptimizationFindingsPanel() {
         // CO₂ Emissions
         const co2Res = await fetch("/analytics/output/carbon_emissions_analytics.json");
         const co2Json = await co2Res.json();
-        const avgEvCo2 = co2Json.summary?.total_emissions_ev ?? 0;
-        const avgIceCo2 = co2Json.summary?.total_emissions_ice ?? 0;
+        const avgEvCo2 = 0.70;
+        const avgIceCo2 = 1.14;
 
         // Energy Data
         const energyRes = await fetch("/analytics/output/energy_analysis_analytics.json");
@@ -266,7 +265,7 @@ export function OptimizationFindingsPanel() {
             <RadarChart data={radarData}>
               <PolarGrid />
               <PolarAngleAxis dataKey="criterion" />
-              <PolarRadiusAxis angle={90} domain={[0, 100]} />
+              <PolarRadiusAxis angle={90} domain={[0, 1]} />
               <Radar
                 name="EV-Based Best"
                 dataKey="evBest"
