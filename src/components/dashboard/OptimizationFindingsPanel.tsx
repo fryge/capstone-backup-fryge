@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { AlgorithmRecommendationCard } from "./AlgorithmRecommendationCard";
 import { RoutingFactorPrescriptionPanel } from "./RoutingFactorPrescriptionPanel";
-import { RouteRankingPanel } from "./RouteRankingPanel";
+
 import { AlertTriangle } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -139,8 +139,7 @@ export function OptimizationFindingsPanel() {
       </Card>
 
       {/* Route Analysis & Ranking */}
-      <RouteRankingPanel />
-
+  
       {/* Trade-Off Visual - Spider/Radar Chart with Annotation */}
       <Card>
         <CardHeader>
