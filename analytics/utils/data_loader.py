@@ -12,8 +12,8 @@ def load_data():
         tuple: (combined_df, ice_df, ev_df)
     """
     # File paths
-    ice_file = Path(__file__).parent.parent / 'data' / 'ice_stops_master_updated-2.csv'
-    ev_file = Path(__file__).parent.parent / 'data' / 'ev_stops_master_updated-2.csv'
+    ice_file = Path('data/ice_stops_master_updated-2.csv')
+    ev_file = Path('data/ev_stops_master_updated-2.csv')
     
     # Load datasets with low_memory=False to avoid dtype warnings
     ice_data = pd.read_csv(ice_file, low_memory=False)
@@ -44,14 +44,10 @@ def preprocess_data(df):
         DataFrame: Processed dataframe with derived metrics
     """
     # Filter out starting points (Stop Number = 0 means no actual route segment)
-    print(f"DataFrame shape before 'Stop Number' filter: {df.shape}")
     df = df[df['Stop Number'] > 0].copy()
-    print(f"DataFrame shape after 'Stop Number' filter: {df.shape}")
     
     # Drop rows with missing critical data
-    print(f"DataFrame shape before dropna: {df.shape}")
     df = df.dropna(subset=['Energy (kWh)', 'Emissions (kg CO2)', 'Distance(km)'])
-    print(f"DataFrame shape after dropna: {df.shape}")
     
     # Add derived metrics
     df['energy_per_km'] = df['Energy (kWh)'] / df['Distance(km)'].replace(0, 0.001)
@@ -75,6 +71,21 @@ def preprocess_data(df):
     
     # Add vehicle plate alias
     df['Vehicle Plate'] = df['vehicle_used']
+
+    # Categorize time of day
+    # Handle cases where 'Arrive at' might include 'X days' prefix
+    df['Arrive at'] = df['Arrive at'].astype(str).str.replace(r'^\d+ days?, ', '', regex=True)
+    df['Arrive at'] = pd.to_datetime(df['Arrive at'], format='%H:%M:%S', errors='coerce').dt.time
+    
+    def get_time_of_day(time_obj):
+        if time_obj.hour < 12:
+            return 'Morning'
+        elif 12 <= time_obj.hour < 18:
+            return 'Afternoon'
+        else:
+            return 'Evening'
+
+    df['time_of_day'] = df['Arrive at'].apply(get_time_of_day)
     
     # Categorize slope (FIXED: using correct column name with space)
     df['slope_category'] = pd.cut(

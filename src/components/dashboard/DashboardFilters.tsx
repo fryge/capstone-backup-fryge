@@ -16,11 +16,7 @@ import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
 interface FiltersState {
-  dateRange: string;
   algorithm: string;
-  vehicleType: string;
-  customDateFrom?: Date;
-  customDateTo?: Date;
 }
 
 interface DashboardFiltersProps {
@@ -29,11 +25,8 @@ interface DashboardFiltersProps {
 
 export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
   const [filters, setFilters] = useState<FiltersState>({
-    dateRange: "last-7-days",
     algorithm: "all",
-    vehicleType: "all",
   });
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [activeFilters, setActiveFilters] = useState(0);
 
   const handleFilterChange = (key: keyof FiltersState, value: string) => {
@@ -41,7 +34,7 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
     setFilters(newFilters);
     
     // Count active filters (non-default values)
-    const active = Object.values(newFilters).filter(v => typeof v === 'string' && !["all", "last-7-days"].includes(v)).length;
+    const active = Object.values(newFilters).filter(v => typeof v === 'string' && !["all"].includes(v)).length;
     setActiveFilters(active);
     
     onFiltersChange(newFilters);
@@ -49,9 +42,7 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
 
   const resetFilters = () => {
     const defaultFilters = {
-      dateRange: "last-7-days",
       algorithm: "all",
-      vehicleType: "all",
     };
     setFilters(defaultFilters);
     setActiveFilters(0);
@@ -59,7 +50,7 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
   };
 
   return (
-    <Card>
+    <Card className="w-fit">
       <CardContent className="p-4">
         <div className="flex flex-wrap items-center gap-4">
           {/* Filter Title */}
@@ -72,67 +63,6 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
             )}
           </div>
 
-          {/* Date Range Filter */}
-          <div className="flex items-center space-x-2">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            {filters.dateRange === "custom" ? (
-              <div className="flex items-center space-x-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
-                      {dateRange?.from ? (
-                        dateRange.to ? (
-                          <>
-                            {format(dateRange.from, "MMM dd, yyyy")} - {format(dateRange.to, "MMM dd, yyyy")}
-                          </>
-                        ) : (
-                          format(dateRange.from, "MMM dd, yyyy")
-                        )
-                      ) : (
-                        <span className="text-muted-foreground">Pick a date range</span>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="range"
-                      selected={dateRange}
-                      onSelect={setDateRange}
-                      numberOfMonths={2}
-                      initialFocus
-                      className="pointer-events-auto"
-                    />
-                  </PopoverContent>
-                </Popover>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => {
-                    setDateRange(undefined);
-                    handleFilterChange("dateRange", "last-7-days");
-                  }}
-                >
-                  Clear
-                </Button>
-              </div>
-            ) : (
-              <Select 
-                value={filters.dateRange} 
-                onValueChange={(value) => handleFilterChange("dateRange", value)}
-              >
-                <SelectTrigger className="w-[160px]">
-                  <SelectValue placeholder="Date range" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="last-7-days">Last 7 days</SelectItem>
-                  <SelectItem value="last-30-days">Last 30 days</SelectItem>
-                  <SelectItem value="last-90-days">Last 90 days</SelectItem>
-                  <SelectItem value="custom">Custom range</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-
           {/* Algorithm Filter */}
           <Select 
             value={filters.algorithm} 
@@ -142,24 +72,9 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
               <SelectValue placeholder="Algorithm" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Algorithms</SelectItem>
-              <SelectItem value="ice">ICE Algorithm</SelectItem>
-              <SelectItem value="ev">EV Algorithm</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Vehicle Type Filter */}
-          <Select 
-            value={filters.vehicleType} 
-            onValueChange={(value) => handleFilterChange("vehicleType", value)}
-          >
-            <SelectTrigger className="w-[130px]">
-              <SelectValue placeholder="Vehicle" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Vehicles</SelectItem>
-              <SelectItem value="ev">Electric (EV)</SelectItem>
-              <SelectItem value="ice">ICE Vehicle</SelectItem>
+              <SelectItem value="all">ALL</SelectItem>
+              <SelectItem value="ev">EV</SelectItem>
+              <SelectItem value="ice">ICE</SelectItem>
             </SelectContent>
           </Select>
 
@@ -182,14 +97,9 @@ export function DashboardFilters({ onFiltersChange }: DashboardFiltersProps) {
           <div className="mt-3 pt-3 border-t border-border">
             <div className="flex items-center space-x-2 text-xs text-muted-foreground">
               <span>Active filters:</span>
-              {filters.algorithm !== "all" && (
+              {filters.algorithm !== "ev" && (
                 <Badge variant="outline" className="text-xs">
                   Algorithm: {filters.algorithm}
-                </Badge>
-              )}
-              {filters.vehicleType !== "all" && (
-                <Badge variant="outline" className="text-xs">
-                  Vehicle: {filters.vehicleType}
                 </Badge>
               )}
             </div>

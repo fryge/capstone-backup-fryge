@@ -22,51 +22,65 @@ import {
   Bar,
 } from "recharts";
 
-// Mock data for visualizations
- [];
+interface RouteAnalyticsData {
+  route_distribution: Array<{ range: string; count: number }>;
+  elevation_energy: Array<{ avg_elevation_gain: number; avg_energy: number; route_id: string }>;
+  time_distance: Array<{ distance_range: string; avg_duration: number }>;
+  summary: {
+    total_routes: number;
+    avg_distance: number;
+    avg_elevation: number;
+    avg_duration: number;
+  };
+  key_insights: {
+    primary_finding: string;
+    optimization_opportunity: string;
+    traffic_impact: string;
+  };
+}
 
 // Route Performance Cards Data
 const routePerformanceData = [
-  { 
-    routeId: "R-2024-001", 
-    vehicleId: "EV-A123", 
-    totalDistance: 45.8, 
-    totalEnergy: 62.4, 
-    totalSegments: 12, 
+  {
+    routeId: "R-2024-001",
+    vehicleId: "EV-A123",
+    totalDistance: 45.8,
+    totalEnergy: 62.4,
+    totalSegments: 12,
     avgSlopeCategory: "Moderate"
   },
-  { 
-    routeId: "R-2024-002", 
-    vehicleId: "EV-B456", 
-    totalDistance: 28.3, 
-    totalEnergy: 38.7, 
-    totalSegments: 8, 
+  {
+    routeId: "R-2024-002",
+    vehicleId: "EV-B456",
+    totalDistance: 28.3,
+    totalEnergy: 38.7,
+    totalSegments: 8,
     avgSlopeCategory: "Gentle"
   },
-  { 
-    routeId: "R-2024-003", 
-    vehicleId: "ICE-C789", 
-    totalDistance: 67.2, 
-    totalEnergy: 94.1, 
-    totalSegments: 18, 
+  {
+    routeId: "R-2024-003",
+    vehicleId: "ICE-C789",
+    totalDistance: 67.2,
+    totalEnergy: 94.1,
+    totalSegments: 18,
     avgSlopeCategory: "Steep"
   },
-  { 
-    routeId: "R-2024-004", 
-    vehicleId: "EV-D012", 
-    totalDistance: 19.6, 
-    totalEnergy: 24.3, 
-    totalSegments: 6, 
+  {
+    routeId: "R-2024-004",
+    vehicleId: "EV-D012",
+    totalDistance: 19.6,
+    totalEnergy: 24.3,
+    totalSegments: 6,
     avgSlopeCategory: "Flat"
   },
 ];
 
 // Segment-Level Details Data (matching PostgreSQL structure)
 const segmentDetailsData = [
-  { 
-    routeId: "R-2024-001", 
-    segment: "Seg-1", 
-    origin: "Makati CBD", 
+  {
+    routeId: "R-2024-001",
+    segment: "Seg-1",
+    origin: "Makati CBD",
     destination: "BGC",
     distance: 4.2,
     elevGain: 15,
@@ -77,10 +91,10 @@ const segmentDetailsData = [
     roadType: "Urban",
     surfaceType: "Asphalt"
   },
-  { 
-    routeId: "R-2024-001", 
-    segment: "Seg-2", 
-    origin: "BGC", 
+  {
+    routeId: "R-2024-001",
+    segment: "Seg-2",
+    origin: "BGC",
     destination: "Ortigas",
     distance: 6.8,
     elevGain: 45,
@@ -91,10 +105,10 @@ const segmentDetailsData = [
     roadType: "Highway",
     surfaceType: "Asphalt"
   },
-  { 
-    routeId: "R-2024-002", 
-    segment: "Seg-1", 
-    origin: "Quezon City", 
+  {
+    routeId: "R-2024-002",
+    segment: "Seg-1",
+    origin: "Quezon City",
     destination: "Marikina",
     distance: 8.3,
     elevGain: 65,
@@ -105,10 +119,10 @@ const segmentDetailsData = [
     roadType: "Mixed",
     surfaceType: "Asphalt"
   },
-  { 
-    routeId: "R-2024-003", 
-    segment: "Seg-1", 
-    origin: "Manila", 
+  {
+    routeId: "R-2024-003",
+    segment: "Seg-1",
+    origin: "Manila",
     destination: "Tagaytay",
     distance: 12.4,
     elevGain: 180,
@@ -119,10 +133,10 @@ const segmentDetailsData = [
     roadType: "Provincial",
     surfaceType: "Concrete"
   },
-  { 
-    routeId: "R-2024-004", 
-    segment: "Seg-1", 
-    origin: "Pasig", 
+  {
+    routeId: "R-2024-004",
+    segment: "Seg-1",
+    origin: "Pasig",
     destination: "Mandaluyong",
     distance: 3.2,
     elevGain: 5,
@@ -135,8 +149,8 @@ const segmentDetailsData = [
   },
 ];
 
-export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: string }) {
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
+export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter?: string }) {
+  const [analyticsData, setAnalyticsData] = useState<RouteAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch route analysis analytics data
@@ -162,7 +176,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
   const elevationEnergyData = analyticsData?.elevation_energy || [];
   const timeDistanceData = analyticsData?.time_distance || [];
 
-  const [topElevationEnergyRoutes, setTopElevationEnergyRoutes] = useState<any[]>([]);
+  const [topElevationEnergyRoutes, setTopElevationEnergyRoutes] = useState<Array<{ avg_elevation_gain: number; avg_energy: number; route_id: string }>>([]);
 
   useEffect(() => {
     if (analyticsData?.elevation_energy) {
@@ -186,7 +200,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
   const [segmentSearch, setSegmentSearch] = useState("");
   
   // Filter state for routes
-  const [routeVehicleFilter, setRouteVehicleFilter] = useState("all");
+  const [routeAlgorithmFilter, setRouteAlgorithmFilter] = useState("ev");
   const [routeSortBy, setRouteSortBy] = useState("routeId");
   
   // Filter state for segments
@@ -235,10 +249,10 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
     return allRoutesData.filter(route => {
       const matchesSearch = route.routeId.toLowerCase().includes(routeSearch.toLowerCase()) ||
                           route.vehicleId.toLowerCase().includes(routeSearch.toLowerCase());
-      const matchesVehicle = routeVehicleFilter === "all" || 
-                           (routeVehicleFilter === "EV" && route.vehicleId.startsWith("EV")) ||
-                           (routeVehicleFilter === "ICE" && route.vehicleId.startsWith("ICE"));
-      return matchesSearch && matchesVehicle;
+      const matchesAlgorithm = routeAlgorithmFilter === "all" || 
+                           (routeAlgorithmFilter === "EV" && route.vehicleId.startsWith("EV")) ||
+                           (routeAlgorithmFilter === "ICE" && route.vehicleId.startsWith("ICE"));
+      return matchesSearch && matchesAlgorithm;
     }).sort((a, b) => {
       if (routeSortBy === "energy-high") return parseFloat(b.totalEnergy) - parseFloat(a.totalEnergy);
       if (routeSortBy === "energy-low") return parseFloat(a.totalEnergy) - parseFloat(b.totalEnergy);
@@ -246,7 +260,7 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
       if (routeSortBy === "distance-low") return parseFloat(a.totalDistance) - parseFloat(b.totalDistance);
       return a.routeId.localeCompare(b.routeId);
     });
-  }, [allRoutesData, routeSearch, routeVehicleFilter, routeSortBy]);
+  }, [allRoutesData, routeSearch, routeAlgorithmFilter, routeSortBy]);
   
   // Filter and search segments
   const filteredSegments = useMemo(() => {
@@ -259,8 +273,8 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
       const matchesSteepness = segmentSteepnessFilter === "all" || segment.steepnessCategory === segmentSteepnessFilter;
       return matchesSearch && matchesRoute && matchesRoadType && matchesSteepness;
     }).sort((a, b) => {
-      let aVal: any = a[segmentSortColumn as keyof typeof a];
-      let bVal: any = b[segmentSortColumn as keyof typeof b];
+      const aVal: string | number = a[segmentSortColumn as keyof typeof a];
+      const bVal: string | number = b[segmentSortColumn as keyof typeof b];
       
       if (typeof aVal === 'number' && typeof bVal === 'number') {
         return segmentSortDirection === "asc" ? aVal - bVal : bVal - aVal;
@@ -555,17 +569,16 @@ export function RouteAnalysisPanel({ vehicleFilter = "all" }: { vehicleFilter?: 
                 className="pl-9"
               />
             </div>
-            <Select value={routeVehicleFilter} onValueChange={(value) => {
-              setRouteVehicleFilter(value);
+            <Select value={routeAlgorithmFilter} onValueChange={(value) => {
+              setRouteAlgorithmFilter(value);
               setRouteCurrentPage(1);
             }}>
               <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Vehicle Type" />
+                <SelectValue placeholder="Algorithm Type" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Vehicles</SelectItem>
-                <SelectItem value="EV">EV Only</SelectItem>
-                <SelectItem value="ICE">ICE Only</SelectItem>
+                <SelectItem value="ev">EV Only</SelectItem>
+                <SelectItem value="ice">ICE Only</SelectItem>
               </SelectContent>
             </Select>
             <Select value={routeSortBy} onValueChange={setRouteSortBy}>
