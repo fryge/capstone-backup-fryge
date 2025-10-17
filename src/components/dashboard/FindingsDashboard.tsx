@@ -46,6 +46,11 @@ interface OverviewData {
     ev?: { best_conditions?: string };
     ice?: { best_conditions?: string };
   };
+
+   
+
+
+  
 }
 
 export function FindingsDashboard({
@@ -61,6 +66,8 @@ export function FindingsDashboard({
   const [overviewData, setOverviewData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+const [energyData, setEnergyData] = useState<any | null>(null);
+
 
   // Fetch overview analytics data once
   useEffect(() => {
@@ -73,6 +80,17 @@ export function FindingsDashboard({
       .catch((err) => console.error("Error loading overview analytics:", err))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+  fetch("/analytics/output/energy_analysis_analytics.json")
+    .then((res) => {
+      if (!res.ok) throw new Error("Failed to load energy analytics");
+      return res.json();
+    })
+    .then((json) => setEnergyData(json))
+    .catch((err) => console.error("Error loading energy analytics:", err));
+}, []);
+
 
   // Handle tab and filter changes
   useEffect(() => {
@@ -309,7 +327,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                       <p className="text-2xl font-bold text-success">
                         {filters.algorithm === "all"
                           ? "—"
-                          : `${filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(1) || "0"}%`}
+                          : `${filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(3) || "0"}%`}
                       </p>
                       <p className="text-sm text-muted-foreground">Avg Energy Savings</p>
                     </div>
@@ -318,7 +336,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                       <p className="text-2xl font-bold text-success">
                         {(
                           (filteredOverview?.executive_summary?.emissions_reduction_kg) / 1000
-                        ).toFixed(5)}{" "}
+                        ).toFixed(3)}{" "}
                         tons
                       </p>
                       <p className="text-sm text-muted-foreground">Total CO₂ Saved</p>
@@ -333,7 +351,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                           filteredOverview?.executive_summary?.fleet_avg_efficiency_ice 
                         
                         ).toFixed(3)}{" "}
-                        kWh/km
+                        kWh
                       </p>
                       <p className="text-sm text-muted-foreground">Fleet Avg Efficiency</p>
                     </div>
@@ -386,77 +404,155 @@ const carbonReductionTons = carbonReductionKg / 1000;
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Algorithm Performance</CardTitle>
-                  <CardDescription>Comparative effectiveness across routing methods</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="text-center py-4 text-muted-foreground">Loading...</div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">EV Algorithm</span>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-16 bg-secondary/20 rounded-full h-2">
-                            <div className="w-[90%] bg-success h-2 rounded-full"></div>
-                          </div>
-                          <span className="text-sm text-success font-semibold">
-                            {overviewData?.algorithm_performance?.ev?.avg_efficiency?.toFixed(2) || '0'} kWh/km
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">ICE Algorithm</span>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-16 bg-secondary/20 rounded-full h-2">
-                            <div className="w-[75%] bg-warning h-2 rounded-full"></div>
-                          </div>
-                          <span className="text-sm text-warning font-semibold">
-                            {overviewData?.algorithm_performance?.ice?.avg_efficiency?.toFixed(2) || '0'} kWh/km
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+             {/* ⚙️ Algorithm Performance */}
+<Card>
+  <CardHeader>
+    <CardTitle className="text-lg">Algorithm Performance</CardTitle>
+    <CardDescription>
+      Comparative average energy efficiency achieved by each routing algorithm,
+      based on the total energy and total distance of all optimized routes.
+    </CardDescription>
+  </CardHeader>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Vehicle Type Analysis</CardTitle>
-                  <CardDescription>Energy efficiency patterns by vehicle type</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="text-center py-4 text-muted-foreground">Loading...</div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center p-3 bg-success/10 border border-success/20 rounded-lg">
-                        <div>
-                          <p className="font-semibold text-sm">Electric Vehicles</p>
-                          <p className="text-xs text-muted-foreground">
-                            {overviewData?.vehicle_analysis?.ev?.best_conditions || 'Best on varied terrain'}
-                          </p>
-                        </div>
-                        <span className="text-lg font-bold text-success">
-                          {overviewData?.executive_summary?.avg_energy_ev?.toFixed(1) || '0'} kWh
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center p-3 bg-warning/10 border border-warning/20 rounded-lg">
-                        <div>
-                          <p className="font-semibold text-sm">ICE Vehicles</p>
-                          <p className="text-xs text-muted-foreground">
-                            {overviewData?.vehicle_analysis?.ice?.best_conditions || 'Best on highways'}
-                          </p>
-                        </div>
-                        <span className="text-lg font-bold text-warning">
-                          {overviewData?.executive_summary?.avg_energy_ice?.toFixed(1) || '0'} kWh
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+  <CardContent>
+    {loading ? (
+      <div className="text-center py-4 text-muted-foreground">Loading...</div>
+    ) : (
+      <div className="space-y-3">
+        {(() => {
+          // ✅ Use the same logic from Vehicle Type Analysis
+          const totalDistanceEV = 327315.75;
+          const totalDistanceICE = 407090.10;
+          const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
+          const totalEnergyICE = energyData?.summary?.total_energy_ice ?? 0;
+
+          // ⚡ Compute average energy efficiency (kWh/km)
+          const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
+          const avgICE = totalDistanceICE > 0 ? totalEnergyICE / totalDistanceICE : 0;
+
+          // 🌟 Determine which algorithm performs better
+          const evBetter = avgEV < avgICE;
+
+          return (
+            <>
+              {/* ⚡ EV Algorithm */}
+              <div
+                className={`flex justify-between items-center p-3 border rounded-lg ${
+                  evBetter
+                    ? 'bg-success/20 border-success/40 shadow-md shadow-success/20'
+                    : 'bg-secondary/10 border-secondary/20'
+                }`}
+              >
+                <div>
+                  <p className="font-semibold text-sm flex items-center">
+                    EV Algorithm
+                    {evBetter && (
+                      <span className="ml-2 text-xs font-bold text-success">
+                        Best Performance 🚀
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Optimized for higher efficiency and lower energy consumption.
+                  </p>
+                </div>
+                <span className="text-lg font-bold text-success">
+                  {avgEV.toFixed(3)} kWh/km
+                </span>
+              </div>
+
+              {/* 🛢️ ICE Algorithm */}
+              <div
+                className={`flex justify-between items-center p-3 border rounded-lg ${
+                  !evBetter
+                    ? 'bg-warning/20 border-warning/40 shadow-md shadow-warning/20'
+                    : 'bg-secondary/10 border-secondary/20'
+                }`}
+              >
+                <div>
+                  <p className="font-semibold text-sm">ICE Algorithm</p>
+                  <p className="text-xs text-muted-foreground">
+                    Higher consumption rate compared to EV algorithm.
+                  </p>
+                </div>
+                <span className="text-lg font-bold text-warning">
+                  {avgICE.toFixed(3)} kWh/km
+                </span>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+    )}
+  </CardContent>
+</Card>
+
+
+
+<Card>
+  <CardHeader>
+    <CardTitle className="text-lg">Vehicle Type Analysis</CardTitle>
+    <CardDescription>
+      Average energy consumed per kilometer, calculated from the total energy and total distance of all trips.
+    </CardDescription>
+  </CardHeader>
+
+  <CardContent>
+    {loading ? (
+      <div className="text-center py-4 text-muted-foreground">Loading...</div>
+    ) : (
+      <div className="space-y-3">
+        {(() => {
+          // 🧩 Hardcoded total distances (replace with real values if available)
+          const totalDistanceEV = 327315.75;
+          const totalDistanceICE = 407090.10;
+
+          // ⚡ Extract energy values from your JSON summary (correct path!)
+// ⚡ Extract energy values from energy analysis JSON
+        const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
+        const totalEnergyICE = energyData?.summary?.total_energy_ice ?? 0;
+
+
+          // 🧮 Compute average energy consumption per km
+          const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
+          const avgICE = totalDistanceICE > 0 ? totalEnergyICE / totalDistanceICE : 0;
+
+          return (
+            <>
+              {/* ⚡ Electric Vehicles */}
+              <div className="flex justify-between items-center p-3 bg-success/10 border border-success/20 rounded-lg">
+                <div>
+                  <p className="font-semibold text-sm">Electric Vehicles</p>
+                  <p className="text-xs text-muted-foreground">
+                    
+                  </p>
+                </div>
+                <span className="text-lg font-bold text-success">
+                  {avgEV.toFixed(3)} kWh
+                </span>
+              </div>
+
+              {/* 🛢️ ICE Vehicles */}
+              <div className="flex justify-between items-center p-3 bg-warning/10 border border-warning/20 rounded-lg">
+                <div>
+                  <p className="font-semibold text-sm">ICE Vehicles</p>
+                  <p className="text-xs text-muted-foreground">
+                 
+                  </p>
+                </div>
+                <span className="text-lg font-bold text-warning">
+                  {avgICE.toFixed(3)} kWh
+                </span>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+    )}
+  </CardContent>
+</Card>
+
+
             </div>
           </div>
         </TabsContent>
