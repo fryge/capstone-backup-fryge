@@ -1,126 +1,126 @@
 {
   "summary": {
     "total_energy_ice": 139819.9405,
-    "total_energy_ev": 90715.32229999999,
+    "total_energy_ev": 90715.3223,
     "avg_energy_ice": 3.071278209774849,
-    "avg_energy_ev": 2.176836855997888,
-    "avg_energy_per_km_ice": 0.3791108083970406,
+    "avg_energy_ev": 2.1768368559978883,
+    "avg_energy_per_km_ice": 0.37911080839704064,
     "avg_energy_per_km_ev": 0.31913309373892623,
-    "energy_efficiency_improvement": 15.820629042920887
+    "energy_efficiency_improvement": 15.820629042920897
   },
   "energy_by_distance": [
     {
       "category": "0-5km",
-      "ice_energy": 0.7752824959272914,
-      "ev_energy": 0.7061454030003543,
-      "ice_energy_per_km": 0.38509747422271473,
-      "ev_energy_per_km": 0.3256062009737865
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "5-10km",
-      "ice_energy": 2.556063654133609,
-      "ev_energy": 2.2180858043740774,
-      "ice_energy_per_km": 0.35644218848691855,
-      "ev_energy_per_km": 0.31116377621753544
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "10-20km",
-      "ice_energy": 4.937809442563167,
-      "ev_energy": 4.2401100192678225,
-      "ice_energy_per_km": 0.3572284978614263,
-      "ev_energy_per_km": 0.311603103729525
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "20-50km",
-      "ice_energy": 10.363973046326626,
-      "ev_energy": 8.405767061503417,
-      "ice_energy_per_km": 0.3592320072996615,
-      "ev_energy_per_km": 0.30560707738646964
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "50km+",
-      "ice_energy": 24.95936998556999,
-      "ev_energy": 33.90443363095238,
-      "ice_energy_per_km": 0.3575759733141612,
-      "ev_energy_per_km": 0.29415904824685885
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     }
   ],
   "energy_by_elevation": [
     {
       "category": "0-50m",
-      "ice_energy": 1.2206327116262732,
-      "ev_energy": 1.0715167245222348,
-      "ice_energy_per_km": 0.3617526018115044,
-      "ev_energy_per_km": 0.3220933799965961
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "50-100m",
-      "ice_energy": 4.103390149473168,
-      "ev_energy": 3.576600201018494,
-      "ice_energy_per_km": 0.35672941573053973,
-      "ev_energy_per_km": 0.31155641286145114
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "100-200m",
-      "ice_energy": 7.357048663439276,
-      "ev_energy": 6.006233005082592,
-      "ice_energy_per_km": 0.3593146854228486,
-      "ev_energy_per_km": 0.30602877431986075
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "category": "200m+",
-      "ice_energy": 15.25109793721973,
-      "ev_energy": 11.425136696340259,
-      "ice_energy_per_km": 0.35711914677360895,
-      "ev_energy_per_km": 0.30299962924184143
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     }
   ],
   "energy_by_road_type": [
     {
       "road_type": "Other/Unknown",
-      "ice_energy": 3.071278209774849,
+      "ice_energy": 0,
       "ev_energy": 0,
-      "ice_energy_per_km": 0.3791108083970406,
+      "ice_energy_per_km": 0,
       "ev_energy_per_km": 0,
-      "segment_count": 45525
+      "segment_count": 0
     },
     {
       "road_type": "State road",
       "ice_energy": 0,
-      "ev_energy": 2.1768368559978883,
+      "ev_energy": 0,
       "ice_energy_per_km": 0,
-      "ev_energy_per_km": 0.31913309373892623,
+      "ev_energy_per_km": 0,
       "segment_count": 0
     }
   ],
   "energy_by_slope": [
     {
       "slope_category": "Flat (0-2%)",
-      "ice_energy": 3.1011785011720363,
-      "ev_energy": 2.214668214465093,
-      "ice_energy_per_km": 0.37620386972675746,
-      "ev_energy_per_km": 0.31900152360519396
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "slope_category": "Gentle (2-5%)",
-      "ice_energy": 2.643198696883853,
-      "ev_energy": 1.4131220731707317,
-      "ice_energy_per_km": 0.38206214359080826,
-      "ev_energy_per_km": 0.32223109647265785
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "slope_category": "Moderate (5-10%)",
-      "ice_energy": 0.9170413461538461,
-      "ev_energy": 1.0155035532994925,
-      "ice_energy_per_km": 0.8212222443734203,
-      "ev_energy_per_km": 0.320966832599706
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     },
     {
       "slope_category": "Steep (>10%)",
-      "ice_energy": 0.5070763157894738,
-      "ev_energy": 0.6037250000000001,
-      "ice_energy_per_km": 1.1508014399394755,
-      "ev_energy_per_km": 0.30645507413435563
+      "ice_energy": 0,
+      "ev_energy": 0,
+      "ice_energy_per_km": 0,
+      "ev_energy_per_km": 0
     }
   ]
 }

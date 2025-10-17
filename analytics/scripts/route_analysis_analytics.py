@@ -36,6 +36,7 @@ def calculate_mcda_score(routes, weights):
 def generate():
     """Generate route analysis analytics"""
     combined_data, _, _, _, _, _ = load_data()
+    combined_data['vehicle_type'] = combined_data['vehicle_type'].str.lower()
     print("Combined Data Columns:", combined_data.columns)
     
     # 1. Summary Statistics
@@ -43,6 +44,20 @@ def generate():
     avg_distance = float(combined_data['Distance(km)'].mean())
     avg_elevation = float(combined_data['Elevation Gain(m)'].mean())
     avg_duration = float(combined_data['Duration (min)'].mean())
+
+    # EV and ICE specific summaries
+    ev_data = combined_data[combined_data['vehicle_type'] == 'ev']
+    ice_data = combined_data[combined_data['vehicle_type'] == 'ice']
+
+    total_routes_ev = len(ev_data['route_id'].unique()) if not ev_data.empty else 0
+    avg_distance_ev = float(ev_data['Distance(km)'].mean()) if not ev_data.empty else 0.0
+    avg_elevation_ev = float(ev_data['Elevation Gain(m)'].mean()) if not ev_data.empty else 0.0
+    avg_duration_ev = float(ev_data['Duration (min)'].mean()) if not ev_data.empty else 0.0
+
+    total_routes_ice = len(ice_data['route_id'].unique()) if not ice_data.empty else 0
+    avg_distance_ice = float(ice_data['Distance(km)'].mean()) if not ice_data.empty else 0.0
+    avg_elevation_ice = float(ice_data['Elevation Gain(m)'].mean()) if not ice_data.empty else 0.0
+    avg_duration_ice = float(ice_data['Duration (min)'].mean()) if not ice_data.empty else 0.0
     
     # 2. Route Ranking with MCDA Scenarios
     # Aggregate by route_id
@@ -60,10 +75,13 @@ def generate():
     # Filter out routes with 0 distance to avoid division by zero and meaningless rankings
     route_aggregates = route_aggregates[route_aggregates['Distance(km)'] > 0].copy()
     
-    # Calculate energy per km for efficiency ranking
-    route_aggregates['energy_per_km'] = route_aggregates['Energy (kWh)'] / route_aggregates['Distance(km)']
+    # Calculate energy per km for efficiency ranking, handling division by zero
+    route_aggregates['energy_per_km'] = route_aggregates.apply(
+        lambda row: row['Energy (kWh)'] / row['Distance(km)'] if row['Distance(km)'] > 0 else 0,
+        axis=1
+    )
 
-    # Ensure no NaN values before MCDA calculation
+    # Ensure no NaN values before MCDA calculation (though the above should handle most)
     route_aggregates.replace([np.inf, -np.inf], np.nan, inplace=True)
     route_aggregates.dropna(subset=['energy_per_km'], inplace=True)
     
@@ -164,9 +182,17 @@ def generate():
     analytics = {
         'summary': {
             'total_routes': total_routes,
+            'total_routes_ev': total_routes_ev,
+            'total_routes_ice': total_routes_ice,
             'avg_distance': avg_distance,
+            'avg_distance_ev': avg_distance_ev,
+            'avg_distance_ice': avg_distance_ice,
             'avg_elevation': avg_elevation,
-            'avg_duration': avg_duration
+            'avg_elevation_ev': avg_elevation_ev,
+            'avg_elevation_ice': avg_elevation_ice,
+            'avg_duration': avg_duration,
+            'avg_duration_ev': avg_duration_ev,
+            'avg_duration_ice': avg_duration_ice,
         },
         'route_rankings': route_rankings,
         'most_traveled_routes': most_traveled_routes,

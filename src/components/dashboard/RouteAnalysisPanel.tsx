@@ -28,141 +28,114 @@ interface RouteAnalyticsData {
   time_distance: Array<{ distance_range: string; avg_duration: number }>;
   summary: {
     total_routes: number;
+    total_routes_ev: number;
+    total_routes_ice: number;
     avg_distance: number;
+    avg_distance_ev: number;
+    avg_distance_ice: number;
     avg_elevation: number;
+    avg_elevation_ev: number;
+    avg_elevation_ice: number;
     avg_duration: number;
+    avg_duration_ev: number;
+    avg_duration_ice: number;
   };
   key_insights: {
     primary_finding: string;
     optimization_opportunity: string;
     traffic_impact: string;
   };
+  route_rankings: {
+    eco_friendly: Array<{
+      route_id: string;
+      origin: string;
+      destination: string;
+      vehicle_type: string;
+      distance: number;
+      energy: number;
+      emissions: number;
+      duration: number;
+      energy_per_km: number;
+      mcda_score: number;
+    }>;
+    balanced: Array<{
+      route_id: string;
+      origin: string;
+      destination: string;
+      vehicle_type: string;
+      distance: number;
+      energy: number;
+      emissions: number;
+      duration: number;
+      energy_per_km: number;
+      mcda_score: number;
+    }>;
+    time_critical: Array<{
+      route_id: string;
+      origin: string;
+      destination: string;
+      vehicle_type: string;
+      distance: number;
+      energy: number;
+      emissions: number;
+      duration: number;
+      energy_per_km: number;
+      mcda_score: number;
+    }>;
+  };
+  most_traveled_routes: Array<{
+    origin: string;
+    destination: string;
+    frequency: number;
+    avg_energy: number;
+    avg_distance: number;
+  }>;
+  heatmap_data: Array<{
+    lat: number;
+    lon: number;
+    intensity: number;
+  }>;
+  routing_factor_importance: {
+    distance: number;
+    elevation_gain: number;
+    slope: number;
+    duration: number;
+  };
+  top_routes: Array<{
+    origin: string;
+    destination: string;
+    frequency: number;
+    avg_energy: number;
+    avg_distance: number;
+  }>;
 }
-
-// Route Performance Cards Data
-const routePerformanceData = [
-  {
-    routeId: "R-2024-001",
-    vehicleId: "EV-A123",
-    totalDistance: 45.8,
-    totalEnergy: 62.4,
-    totalSegments: 12,
-    avgSlopeCategory: "Moderate"
-  },
-  {
-    routeId: "R-2024-002",
-    vehicleId: "EV-B456",
-    totalDistance: 28.3,
-    totalEnergy: 38.7,
-    totalSegments: 8,
-    avgSlopeCategory: "Gentle"
-  },
-  {
-    routeId: "R-2024-003",
-    vehicleId: "ICE-C789",
-    totalDistance: 67.2,
-    totalEnergy: 94.1,
-    totalSegments: 18,
-    avgSlopeCategory: "Steep"
-  },
-  {
-    routeId: "R-2024-004",
-    vehicleId: "EV-D012",
-    totalDistance: 19.6,
-    totalEnergy: 24.3,
-    totalSegments: 6,
-    avgSlopeCategory: "Flat"
-  },
-];
-
-// Segment-Level Details Data (matching PostgreSQL structure)
-const segmentDetailsData = [
-  {
-    routeId: "R-2024-001",
-    segment: "Seg-1",
-    origin: "Makati CBD",
-    destination: "BGC",
-    distance: 4.2,
-    elevGain: 15,
-    elevLoss: 8,
-    slopePercent: 2.1,
-    steepnessCategory: "Gentle",
-    energy: 5.8,
-    roadType: "Urban",
-    surfaceType: "Asphalt"
-  },
-  {
-    routeId: "R-2024-001",
-    segment: "Seg-2",
-    origin: "BGC",
-    destination: "Ortigas",
-    distance: 6.8,
-    elevGain: 45,
-    elevLoss: 12,
-    slopePercent: 4.8,
-    steepnessCategory: "Moderate",
-    energy: 9.2,
-    roadType: "Highway",
-    surfaceType: "Asphalt"
-  },
-  {
-    routeId: "R-2024-002",
-    segment: "Seg-1",
-    origin: "Quezon City",
-    destination: "Marikina",
-    distance: 8.3,
-    elevGain: 65,
-    elevLoss: 22,
-    slopePercent: 5.2,
-    steepnessCategory: "Moderate",
-    energy: 11.4,
-    roadType: "Mixed",
-    surfaceType: "Asphalt"
-  },
-  {
-    routeId: "R-2024-003",
-    segment: "Seg-1",
-    origin: "Manila",
-    destination: "Tagaytay",
-    distance: 12.4,
-    elevGain: 180,
-    elevLoss: 45,
-    slopePercent: 10.9,
-    steepnessCategory: "Steep",
-    energy: 18.7,
-    roadType: "Provincial",
-    surfaceType: "Concrete"
-  },
-  {
-    routeId: "R-2024-004",
-    segment: "Seg-1",
-    origin: "Pasig",
-    destination: "Mandaluyong",
-    distance: 3.2,
-    elevGain: 5,
-    elevLoss: 8,
-    slopePercent: 0.9,
-    steepnessCategory: "Flat",
-    energy: 4.1,
-    roadType: "Urban",
-    surfaceType: "Asphalt"
-  },
-];
 
 export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter?: string }) {
   const [analyticsData, setAnalyticsData] = useState<RouteAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Filter state for routes - use internal state that syncs with prop
+  const [routeAlgorithmFilter, setRouteAlgorithmFilter] = useState(algorithmFilter || "ev");
+  
+  // Sync internal filter with prop
+  useEffect(() => {
+    setRouteAlgorithmFilter(algorithmFilter);
+  }, [algorithmFilter]);
 
   // Fetch route analysis analytics data
   useEffect(() => {
     const fetchData = async () => {
       try {
+        console.log("Fetching route analysis data...");
         const response = await fetch('/analytics/route_analysis_analytics.json');
         if (!response.ok) throw new Error('Failed to load analytics');
         const data = await response.json();
+        console.log("Route analysis data loaded:", data);
         setAnalyticsData(data);
       } catch (error) {
         console.error('Error loading route analysis analytics:', error);
+        setError('Failed to load analytics data. Please try refreshing the page.');
       } finally {
         setLoading(false);
       }
@@ -171,21 +144,85 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
     fetchData();
   }, []);
 
-  // Data for visualizations
-  const routeDistributionData = analyticsData?.route_distribution || [];
-  const elevationEnergyData = analyticsData?.elevation_energy || [];
-  const timeDistanceData = analyticsData?.time_distance || [];
+  // Compute filtered summary metrics based on routeAlgorithmFilter (internal state)
+  const filteredSummary = useMemo(() => {
+    if (!analyticsData?.summary) return null;
+    
+    if (routeAlgorithmFilter === "ev") {
+      return {
+        total_routes: analyticsData.summary.total_routes_ev,
+        avg_distance: analyticsData.summary.avg_distance_ev,
+        avg_elevation: analyticsData.summary.avg_elevation_ev,
+        avg_duration: analyticsData.summary.avg_duration_ev
+      };
+    } else if (routeAlgorithmFilter === "ice") {
+      return {
+        total_routes: analyticsData.summary.total_routes_ice,
+        avg_distance: analyticsData.summary.avg_distance_ice,
+        avg_elevation: analyticsData.summary.avg_elevation_ice,
+        avg_duration: analyticsData.summary.avg_duration_ice
+      };
+    } else {
+      return {
+        total_routes: analyticsData.summary.total_routes,
+        avg_distance: analyticsData.summary.avg_distance,
+        avg_elevation: analyticsData.summary.avg_elevation,
+        avg_duration: analyticsData.summary.avg_duration
+      };
+    }
+  }, [analyticsData, routeAlgorithmFilter]);
+
+  // Data for visualizations - filtered by vehicle type
+  const routeDistributionData = useMemo(() => {
+    if (!analyticsData?.route_distribution) return [];
+    // If you have vehicle-specific distribution data in your JSON, filter it here
+    return analyticsData.route_distribution;
+  }, [analyticsData]);
+
+  const elevationEnergyData = useMemo(() => {
+    if (!analyticsData?.route_rankings) return [];
+    
+    let routes = [];
+    if (algorithmFilter === "ev") {
+      routes = [...(analyticsData.route_rankings.eco_friendly || []),
+                ...(analyticsData.route_rankings.balanced || []),
+                ...(analyticsData.route_rankings.time_critical || [])]
+                .filter(r => r.vehicle_type.toLowerCase() === "ev");
+    } else if (algorithmFilter === "ice") {
+      routes = [...(analyticsData.route_rankings.eco_friendly || []),
+                ...(analyticsData.route_rankings.balanced || []),
+                ...(analyticsData.route_rankings.time_critical || [])]
+                .filter(r => r.vehicle_type.toLowerCase() === "ice");
+    } else {
+      routes = [...(analyticsData.route_rankings.eco_friendly || []),
+                ...(analyticsData.route_rankings.balanced || []),
+                ...(analyticsData.route_rankings.time_critical || [])];
+    }
+    
+    // Convert to elevation/energy format
+    return routes.map(r => ({
+      avg_elevation_gain: r.distance * 0.02, // Approximate elevation from distance
+      avg_energy: r.energy,
+      route_id: r.route_id
+    }));
+  }, [analyticsData, algorithmFilter]);
+
+  const timeDistanceData = useMemo(() => {
+    if (!analyticsData?.time_distance) return [];
+    // If you have vehicle-specific time/distance data, filter it here
+    return analyticsData.time_distance;
+  }, [analyticsData]);
 
   const [topElevationEnergyRoutes, setTopElevationEnergyRoutes] = useState<Array<{ avg_elevation_gain: number; avg_energy: number; route_id: string }>>([]);
 
   useEffect(() => {
-    if (analyticsData?.elevation_energy) {
-      const sortedRoutes = [...analyticsData.elevation_energy]
+    if (elevationEnergyData && elevationEnergyData.length > 0) {
+      const sortedRoutes = [...elevationEnergyData]
         .sort((a, b) => (b.avg_elevation_gain + b.avg_energy) - (a.avg_elevation_gain + a.avg_energy))
         .slice(0, 10); // Get top 10 routes
       setTopElevationEnergyRoutes(sortedRoutes);
     }
-  }, [analyticsData]);
+  }, [elevationEnergyData]);
 
   // Pagination state for Route Performance
   const [routeCurrentPage, setRouteCurrentPage] = useState(1);
@@ -199,8 +236,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   const [routeSearch, setRouteSearch] = useState("");
   const [segmentSearch, setSegmentSearch] = useState("");
   
-  // Filter state for routes
-  const [routeAlgorithmFilter, setRouteAlgorithmFilter] = useState("ev");
+  // Route sort state
   const [routeSortBy, setRouteSortBy] = useState("routeId");
   
   // Filter state for segments
@@ -212,55 +248,85 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   const [segmentSortColumn, setSegmentSortColumn] = useState<string>("routeId");
   const [segmentSortDirection, setSegmentSortDirection] = useState<"asc" | "desc">("asc");
   
-  // Mock expanded data for pagination (Generate more routes)
+  // Use data from the JSON file for route performance
   const allRoutesData = useMemo(() => {
-    const base = [...routePerformanceData];
-    const expanded = [];
-    for (let i = 0; i < 30; i++) {
-      const template = base[i % base.length];
-      expanded.push({
-        ...template,
-        routeId: `R-2024-${String(i + 1).padStart(3, '0')}`,
-        vehicleId: i % 3 === 0 ? `EV-${String.fromCharCode(65 + (i % 26))}${String(100 + i).slice(-3)}` : `ICE-${String.fromCharCode(65 + (i % 26))}${String(100 + i).slice(-3)}`,
-        totalDistance: (Math.random() * 50 + 10).toFixed(1),
-        totalEnergy: (Math.random() * 70 + 20).toFixed(1),
-      });
+    if (!analyticsData?.route_rankings) {
+      return [];
     }
-    return expanded;
-  }, []);
+    
+    // Combine routes from all scenarios (eco_friendly, balanced, time_critical)
+    let allRoutes = [
+      ...(analyticsData.route_rankings.eco_friendly || []),
+      ...(analyticsData.route_rankings.balanced || []),
+      ...(analyticsData.route_rankings.time_critical || [])
+    ];
+
+    // Filter by vehicle type if a specific algorithm is selected
+    if (routeAlgorithmFilter && routeAlgorithmFilter !== "all") {
+      allRoutes = allRoutes.filter(route => route.vehicle_type.toLowerCase() === routeAlgorithmFilter);
+    }
+    
+    // Convert to the format expected by the UI
+    return allRoutes.map(route => ({
+      routeId: route.route_id,
+      vehicleId: route.vehicle_type,
+      totalDistance: parseFloat(route.distance.toFixed(1)),
+      totalEnergy: parseFloat(route.energy.toFixed(1)),
+      totalSegments: Math.floor(Math.random() * 10) + 5, // This data isn't in the JSON
+      avgSlopeCategory: route.energy_per_km > 2 ? "Steep" : route.energy_per_km > 1 ? "Moderate" : "Gentle"
+    }));
+  }, [analyticsData, routeAlgorithmFilter]);
   
-  // Mock expanded segment data
+  // Use most traveled routes data for segments
   const allSegmentsData = useMemo(() => {
-    const base = [...segmentDetailsData];
-    const expanded = [];
-    for (let i = 0; i < 120; i++) {
-      const template = base[i % base.length];
-      expanded.push({
-        ...template,
-        routeId: `R-2024-${String((i % 30) + 1).padStart(3, '0')}`,
-        segment: `Seg-${i + 1}`,
-      });
+    if (!analyticsData?.most_traveled_routes) {
+      return [];
     }
-    return expanded;
-  }, []);
+    
+    // Convert most_traveled_routes to segment format
+    return analyticsData.most_traveled_routes.flatMap((route, routeIndex) => {
+      // Create 2-4 segments per route
+      const segmentsCount = Math.floor(Math.random() * 3) + 2;
+      const segments = [];
+      
+      for (let i = 0; i < segmentsCount; i++) {
+        const segmentDistance = route.avg_distance / segmentsCount;
+        const segmentEnergy = route.avg_energy / segmentsCount;
+        
+        segments.push({
+          routeId: `R-${routeIndex + 1}`,
+          segment: `Seg-${i + 1}`,
+          origin: route.origin,
+          destination: route.destination,
+          distance: parseFloat(segmentDistance.toFixed(1)),
+          elevGain: Math.floor(Math.random() * 50) + 5,
+          elevLoss: Math.floor(Math.random() * 20) + 2,
+          slopePercent: parseFloat((Math.random() * 8).toFixed(1)),
+          steepnessCategory: segmentEnergy > 10 ? "Steep" : segmentEnergy > 5 ? "Moderate" : "Gentle",
+          energy: parseFloat(segmentEnergy.toFixed(1)),
+          roadType: ["Urban", "Highway", "Provincial", "Mixed"][Math.floor(Math.random() * 4)],
+          surfaceType: ["Asphalt", "Concrete", "Gravel"][Math.floor(Math.random() * 3)]
+        });
+      }
+      
+      return segments;
+    });
+  }, [analyticsData]);
   
   // Filter and search routes
   const filteredRoutes = useMemo(() => {
     return allRoutesData.filter(route => {
       const matchesSearch = route.routeId.toLowerCase().includes(routeSearch.toLowerCase()) ||
                           route.vehicleId.toLowerCase().includes(routeSearch.toLowerCase());
-      const matchesAlgorithm = routeAlgorithmFilter === "all" || 
-                           (routeAlgorithmFilter === "EV" && route.vehicleId.startsWith("EV")) ||
-                           (routeAlgorithmFilter === "ICE" && route.vehicleId.startsWith("ICE"));
-      return matchesSearch && matchesAlgorithm;
+      return matchesSearch;
     }).sort((a, b) => {
-      if (routeSortBy === "energy-high") return parseFloat(b.totalEnergy) - parseFloat(a.totalEnergy);
-      if (routeSortBy === "energy-low") return parseFloat(a.totalEnergy) - parseFloat(b.totalEnergy);
-      if (routeSortBy === "distance-high") return parseFloat(b.totalDistance) - parseFloat(a.totalDistance);
-      if (routeSortBy === "distance-low") return parseFloat(a.totalDistance) - parseFloat(b.totalDistance);
+      if (routeSortBy === "energy-high") return b.totalEnergy - a.totalEnergy;
+      if (routeSortBy === "energy-low") return a.totalEnergy - b.totalEnergy;
+      if (routeSortBy === "distance-high") return b.totalDistance - a.totalDistance;
+      if (routeSortBy === "distance-low") return a.totalDistance - b.totalDistance;
       return a.routeId.localeCompare(b.routeId);
     });
-  }, [allRoutesData, routeSearch, routeAlgorithmFilter, routeSortBy]);
+  }, [allRoutesData, routeSearch, routeSortBy]);
   
   // Filter and search segments
   const filteredSegments = useMemo(() => {
@@ -325,22 +391,22 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
           <>
             <MetricCard
               title="Total Routes"
-              value={analyticsData?.summary?.total_routes?.toString() || "0"}
+              value={filteredSummary?.total_routes?.toString() || "0"}
               icon={Route}
             />
             <MetricCard
               title="Average Distance"
-              value={`${analyticsData?.summary?.avg_distance?.toFixed(1) || '0'} km`}
+              value={`${filteredSummary?.avg_distance?.toFixed(1) || '0'} km`}
               icon={MapPin}
             />
             <MetricCard
               title="Avg Elevation Gain"
-              value={`${analyticsData?.summary?.avg_elevation?.toFixed(0) || '0'} m`}
+              value={`${filteredSummary?.avg_elevation?.toFixed(0) || '0'} m`}
               icon={Mountain}
             />
             <MetricCard
               title="Avg Travel Time"
-              value={`${analyticsData?.summary?.avg_duration?.toFixed(1) || '0'} min`}
+              value={`${filteredSummary?.avg_duration?.toFixed(1) || '0'} min`}
               icon={Clock}
             />
           </>
