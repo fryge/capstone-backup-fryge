@@ -134,20 +134,20 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
     const groupedData = filteredMonthlyTrend.reduce((acc, item) => {
       const existingMonth = acc.find(data => data.month === item.month);
       if (existingMonth) {
-        if (item.vehicle_type === 'EV') {
+        if (item.vehicle_type === 'ev') {
           existingMonth.evCO2 += item.emissions;
           existingMonth.evTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
-        } else if (item.vehicle_type === 'ICE') {
+        } else if (item.vehicle_type === 'ice') {
           existingMonth.iceCO2 += item.emissions;
           existingMonth.iceTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
         }
       } else {
         acc.push({
           month: item.month,
-          evCO2: item.vehicle_type === 'EV' ? item.emissions : 0,
-          iceCO2: item.vehicle_type === 'ICE' ? item.emissions : 0,
-          evTrees: item.vehicle_type === 'EV' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
-          iceTrees: item.vehicle_type === 'ICE' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+          evCO2: item.vehicle_type === 'ev' ? item.emissions : 0,
+          iceCO2: item.vehicle_type === 'ice' ? item.emissions : 0,
+          evTrees: item.vehicle_type === 'ev' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
+          iceTrees: item.vehicle_type === 'ice' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
         });
       }
       return acc;
@@ -163,8 +163,8 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   }, [analyticsData?.vehicle_comparison, algorithmFilter]);
 
   const vehicleTableData = filteredVehicleComparison.map((item: { vehicle_plate: string; total_distance: number; vehicle_type: string; total_emissions: number }) => {
-    const iceEmissions = item.vehicle_type === 'ICE' ? item.total_emissions : 0;
-    const evEmissions = item.vehicle_type === 'EV' ? item.total_emissions : 0;
+    const iceEmissions = item.vehicle_type === 'ice' ? item.total_emissions : 0;
+    const evEmissions = item.vehicle_type === 'ev' ? item.total_emissions : 0;
     const prevented = iceEmissions - evEmissions; // Simplified, actual calculation might be more complex
     const trees = Math.round(prevented / KG_CO2_PER_TREE_ANNUAL);
 

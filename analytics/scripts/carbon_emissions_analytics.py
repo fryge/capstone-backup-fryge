@@ -14,6 +14,7 @@ from utils.data_loader import load_data, safe_json_serialize
 def generate():
     """Generate carbon emissions analytics"""
     combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
+    combined_data['vehicle_type'] = combined_data['vehicle_type'].str.strip().str.lower()
     
     # 1. Total Emissions by Vehicle Type
     # Filter out rows where 'Distance(km)' is not positive for combined data

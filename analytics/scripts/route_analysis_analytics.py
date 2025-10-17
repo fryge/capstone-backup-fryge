@@ -20,9 +20,9 @@ def calculate_mcda_score(routes, weights):
     emissions_min, emissions_max = routes['Emissions (kg CO2)'].min(), routes['Emissions (kg CO2)'].max()
     time_min, time_max = routes['Duration (min)'].min(), routes['Duration (min)'].max()
     
-    routes['normalized_energy'] = (energy_max - routes['Energy (kWh)']) / (energy_max - energy_min) if energy_max > energy_min else 0.5
-    routes['normalized_emissions'] = (emissions_max - routes['Emissions (kg CO2)']) / (emissions_max - emissions_min) if emissions_max > emissions_min else 0.5
-    routes['normalized_time'] = (time_max - routes['Duration (min)']) / (time_max - time_min) if time_max > time_min else 0.5
+    routes['normalized_energy'] = (energy_max - routes['Energy (kWh)']) / (energy_max - energy_min) if energy_max > energy_min else 0
+    routes['normalized_emissions'] = (emissions_max - routes['Emissions (kg CO2)']) / (emissions_max - emissions_min) if emissions_max > emissions_min else 0
+    routes['normalized_time'] = (time_max - routes['Duration (min)']) / (time_max - time_min) if time_max > time_min else 0
     
     # Calculate MCDA score
     routes['mcda_score'] = (
@@ -35,7 +35,7 @@ def calculate_mcda_score(routes, weights):
 
 def generate():
     """Generate route analysis analytics"""
-    combined_data, ice_data, ev_data = load_data()
+    combined_data, _, _, _, _, _ = load_data()
     print("Combined Data Columns:", combined_data.columns)
     
     # 1. Summary Statistics
@@ -62,6 +62,10 @@ def generate():
     
     # Calculate energy per km for efficiency ranking
     route_aggregates['energy_per_km'] = route_aggregates['Energy (kWh)'] / route_aggregates['Distance(km)']
+
+    # Ensure no NaN values before MCDA calculation
+    route_aggregates.replace([np.inf, -np.inf], np.nan, inplace=True)
+    route_aggregates.dropna(subset=['energy_per_km'], inplace=True)
     
     # MCDA Scenarios
     scenarios = {

@@ -71,7 +71,7 @@ const [energyData, setEnergyData] = useState<any | null>(null);
 
   // Fetch overview analytics data once
   useEffect(() => {
-    fetch("/analytics/output/overview_analytics.json")
+    fetch("/analytics/overview_analytics.json")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load overview analytics");
         return res.json();
@@ -82,7 +82,7 @@ const [energyData, setEnergyData] = useState<any | null>(null);
   }, []);
 
   useEffect(() => {
-  fetch("/analytics/output/energy_analysis_analytics.json")
+  fetch("/analytics/energy_analysis_analytics.json")
     .then((res) => {
       if (!res.ok) throw new Error("Failed to load energy analytics");
       return res.json();

@@ -14,7 +14,8 @@ from utils.data_loader import load_data, safe_json_serialize
 
 def generate():
     """Generate energy analysis analytics"""
-    combined_data, ice_data, ev_data = load_data()
+    combined_data, ice_data, ev_data, _, _, _ = load_data()
+    combined_data['vehicle_type'] = combined_data['vehicle_type'].str.strip().str.lower()
     
     # 1. Energy by Segment Distance
     distance_bins = [0, 5, 10, 20, 50, float('inf')]

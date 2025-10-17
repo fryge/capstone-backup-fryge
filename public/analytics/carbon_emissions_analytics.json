@@ -1,370 +1,374 @@
 {
   "summary": {
-    "total_emissions_ice": 52133.37990000001,
-    "total_emissions_ev": 29482.498599999995,
-    "total_emissions_combined": 81615.8785,
-    "pollution_prevented_kg": 22650.881300000012,
-    "reduction_percentage": 43.447943224567354,
-    "emissions_intensity_ice": 0.13300009025459703,
-    "emissions_intensity_ev": 0.10018508339133868,
-    "emissions_intensity_combined": 0.11892844717960074,
-    "glec_compliance_score": 20.71436854693284
+    "total_emissions_ice": 52488.69359999999,
+    "total_emissions_ev": 29509.9749,
+    "total_emissions_combined": 81998.66839999998,
+    "pollution_prevented_kg": 22978.71869999999,
+    "reduction_percentage": 43.77841611969553,
+    "pollution_prevented_ev_contextual": 46100.009781,
+    "pollution_prevented_ice_contextual": 15786.491194824543,
+    "emissions_intensity_ice": 0.12893633095801627,
+    "emissions_intensity_ev": 0.09015746042880753,
+    "emissions_intensity_combined": 0.11165305238965541,
+    "glec_compliance_score_ev": 60.97079635116558,
+    "glec_compliance_score_ice": 44.18340651168128,
+    "glec_compliance_score_all": 51.66534528586346
   },
   "emissions_by_road_type": [
     {
       "road_type": "Other/Unknown",
-      "ice_emissions": 1.1451593607907744,
+      "ice_emissions": 0,
       "ev_emissions": 0,
-      "ice_emissions_per_km": 0.13049374548506829,
+      "ice_emissions_per_km": 0,
       "ev_emissions_per_km": 0
     },
     {
       "road_type": "State road",
       "ice_emissions": 0,
-      "ev_emissions": 0.7074724305905502,
+      "ev_emissions": 0,
       "ice_emissions_per_km": 0,
-      "ev_emissions_per_km": 0.10372039977405824
+      "ev_emissions_per_km": 0
     }
   ],
   "emissions_by_slope": [
     {
       "slope_category": "Flat (0-2%)",
-      "ice_emissions": 1.156277561244657,
-      "ev_emissions": 0.7197675816172778,
-      "ice_emissions_per_km": 0.13037630392553012,
-      "ev_emissions_per_km": 0.10367773331071556
+      "ice_emissions": 0,
+      "ev_emissions": 0,
+      "ice_emissions_per_km": 0,
+      "ev_emissions_per_km": 0
     },
     {
       "slope_category": "Gentle (2-5%)",
-      "ice_emissions": 0.9856690651558073,
-      "ev_emissions": 0.45926573170731705,
-      "ice_emissions_per_km": 0.1330044053272468,
-      "ev_emissions_per_km": 0.10472481278424434
+      "ice_emissions": 0,
+      "ev_emissions": 0,
+      "ice_emissions_per_km": 0,
+      "ev_emissions_per_km": 0
     },
     {
       "slope_category": "Moderate (5-10%)",
-      "ice_emissions": 0.3471581730769231,
-      "ev_emissions": 0.3300421319796954,
-      "ice_emissions_per_km": 0.13321055439539312,
-      "ev_emissions_per_km": 0.10431773196957198
+      "ice_emissions": 0,
+      "ev_emissions": 0,
+      "ice_emissions_per_km": 0,
+      "ev_emissions_per_km": 0
     },
     {
       "slope_category": "Steep (>10%)",
-      "ice_emissions": 0.18956052631578948,
-      "ev_emissions": 0.1962125,
-      "ice_emissions_per_km": 0.1334921967206035,
-      "ev_emissions_per_km": 0.09959957421680825
+      "ice_emissions": 0,
+      "ev_emissions": 0,
+      "ice_emissions_per_km": 0,
+      "ev_emissions_per_km": 0
     }
   ],
   "monthly_trend": [
     {
       "month": "2024-01",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 641.3455
     },
     {
       "month": "2024-01",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1226.1703
     },
     {
       "month": "2024-02",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 534.5677
     },
     {
       "month": "2024-02",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 888.5043
     },
     {
       "month": "2024-03",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 475.2741
     },
     {
       "month": "2024-03",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 955.5717
     },
     {
       "month": "2024-04",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 504.1816
     },
     {
       "month": "2024-04",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 842.8872
     },
     {
       "month": "2024-05",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 842.8863
     },
     {
       "month": "2024-05",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1348.3715
     },
     {
       "month": "2024-06",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 445.184
     },
     {
       "month": "2024-06",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 837.8331000000001
     },
     {
       "month": "2024-07",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 386.9588
     },
     {
       "month": "2024-07",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 669.6326
     },
     {
       "month": "2024-08",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 339.1103
     },
     {
       "month": "2024-08",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 980.5463
     },
     {
       "month": "2024-09",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 597.8985
     },
     {
       "month": "2024-09",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1190.8841
     },
     {
       "month": "2024-10",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 803.0248
     },
     {
       "month": "2024-10",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1248.7434
     },
     {
       "month": "2024-11",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 411.4881
     },
     {
       "month": "2024-11",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 761.0358
     },
     {
       "month": "2024-12",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 558.725
     },
     {
       "month": "2024-12",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1186.9817
     },
     {
       "month": "2025-01",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 472.9043
     },
     {
       "month": "2025-01",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 837.9674
     },
     {
       "month": "2025-02",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 436.3835
     },
     {
       "month": "2025-02",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 818.0539
     },
     {
       "month": "2025-03",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 386.0693
     },
     {
       "month": "2025-03",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 602.2633
     },
     {
       "month": "2025-04",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 441.3198
     },
     {
       "month": "2025-04",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 796.9163
     },
     {
       "month": "2025-05",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 598.8925
     },
     {
       "month": "2025-05",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 945.7344
     },
     {
       "month": "2025-06",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 277.5029
     },
     {
       "month": "2025-06",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 665.7789
     },
     {
       "month": "2025-07",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 502.8412
     },
     {
       "month": "2025-07",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 962.9871
     },
     {
       "month": "2025-08",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 523.4657
     },
     {
       "month": "2025-08",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 1041.9832
     },
     {
       "month": "2025-09",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 510.7009
     },
     {
       "month": "2025-09",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 941.2345
     },
     {
       "month": "2025-10",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 361.9921
     },
     {
       "month": "2025-10",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 685.2235
     },
     {
       "month": "2025-11",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 389.5377
     },
     {
       "month": "2025-11",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 453.7303
     },
     {
       "month": "2025-12",
-      "vehicle_type": "EV",
+      "vehicle_type": "ev",
       "emissions": 458.6999
     },
     {
       "month": "2025-12",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "emissions": 834.1112
     }
   ],
   "vehicle_comparison": [
     {
       "vehicle_plate": "MBR-ET16",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2349.4329,
       "total_distance": 17664.914,
       "emissions_per_km": 0.1307293980675351
     },
     {
       "vehicle_plate": "MBR-ET33",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2282.0569,
       "total_distance": 17158.304,
       "emissions_per_km": 0.13002219686569302
     },
     {
       "vehicle_plate": "MBR-ET25",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2263.4739,
       "total_distance": 17018.579,
       "emissions_per_km": 0.13032127554573553
     },
     {
       "vehicle_plate": "MBR-ET34",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2250.1654,
       "total_distance": 16918.53,
       "emissions_per_km": 0.13060356716408933
     },
     {
       "vehicle_plate": "MBR-ET40",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2157.0292,
       "total_distance": 16218.243,
       "emissions_per_km": 0.13077732145115817
     },
     {
       "vehicle_plate": "MBR-ET36",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2111.9844,
       "total_distance": 15879.564,
       "emissions_per_km": 0.13042823300032658
     },
     {
       "vehicle_plate": "MBR-ET28",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2080.9823,
       "total_distance": 15646.49,
       "emissions_per_km": 0.13094069091662755
     },
     {
       "vehicle_plate": "MBR-ET26",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2073.6059,
       "total_distance": 15591.042,
       "emissions_per_km": 0.13145745564275577
     },
     {
       "vehicle_plate": "MBR-ET37",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2065.296,
       "total_distance": 15528.517,
       "emissions_per_km": 0.13017406256726197
     },
     {
       "vehicle_plate": "MBR-ET35",
-      "vehicle_type": "ICE",
+      "vehicle_type": "ice",
       "total_emissions": 2050.3906,
       "total_distance": 15416.474,
       "emissions_per_km": 0.12970297603845998
