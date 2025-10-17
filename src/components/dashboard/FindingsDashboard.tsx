@@ -8,15 +8,14 @@ import { EnergyConsumptionPanel } from "./EnergyConsumptionPanel";
 import { PredictiveInsightsPanel } from "./PredictiveInsightsPanel";
 import { CarbonEmissionsPanel } from "./CarbonEmissionsPanel";
 import { OptimizationFindingsPanel } from "./OptimizationFindingsPanel";
-
 import { TopPredictiveDriversChart } from "./TopPredictiveDriversChart";
-import { 
-  BarChart3, 
-  Battery, 
-  FileText, 
+import {
+  BarChart3,
+  Battery,
+  FileText,
   Leaf,
   Target,
-  Lightbulb
+  Lightbulb,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,25 +23,18 @@ interface FiltersState {
   algorithm: string;
 }
 
-interface FindingsDashboardProps {
-  activeTab?: string;
-  onTabChange?: (tab: string) => void;
-}
-
-export function FindingsDashboard({ activeTab = "overview", onTabChange }: FindingsDashboardProps) {
-  const [localActiveTab, setLocalActiveTab] = useState(activeTab);
-  const [filters, setFilters] = useState<FiltersState>({
-    algorithm: "all",
-  });
-  const [isRefreshing, setIsRefreshing] = useState(false);
 interface OverviewData {
   executive_summary?: {
     total_routes?: number;
+    total_ice_routes?: number;
+    total_ev_routes?: number;
+    avg_energy_ice?: number;
+    avg_energy_ev?: number;
     energy_savings_percent?: number;
     emissions_reduction_kg?: number;
-    fleet_avg_efficiency?: number;
-    avg_energy_ev?: number;
-    avg_energy_ice?: number;
+    emissions_reduction_percent?: number;
+    fleet_avg_efficiency_ev?: number;
+    fleet_avg_efficiency_ice?: number;
   };
   algorithm_performance?: {
     ev?: { avg_efficiency?: number };
@@ -54,30 +46,34 @@ interface OverviewData {
   };
 }
 
+export function FindingsDashboard({
+  activeTab = "overview",
+  onTabChange,
+}: {
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
+}) {
+  const [localActiveTab, setLocalActiveTab] = useState(activeTab);
+  const [filters, setFilters] = useState<FiltersState>({ algorithm: "all" });
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [overviewData, setOverviewData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  // Fetch overview analytics data
+  // Fetch overview analytics data once
   useEffect(() => {
-    const fetchOverviewData = async () => {
-      try {
-        const response = await fetch('/analytics/overview_analytics.json');
-        if (!response.ok) throw new Error('Failed to load analytics');
-        const data = await response.json();
-        setOverviewData(data);
-      } catch (error) {
-        console.error('Error loading overview analytics:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchOverviewData();
+    fetch("/analytics/output/overview_analytics.json")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load overview analytics");
+        return res.json();
+      })
+      .then((json) => setOverviewData(json))
+      .catch((err) => console.error("Error loading overview analytics:", err))
+      .finally(() => setLoading(false));
   }, []);
 
-  // Update local state when prop changes
-  React.useEffect(() => {
+  // Handle tab and filter changes
+  useEffect(() => {
     setLocalActiveTab(activeTab);
   }, [activeTab]);
 
@@ -96,8 +92,7 @@ interface OverviewData {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    // Simulate data refresh
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     setIsRefreshing(false);
     toast({
       title: "Data Refreshed",
@@ -105,9 +100,139 @@ interface OverviewData {
     });
   };
 
+  // 🔍 Derived filtered overview data (computed in-memory)
+  // 🔍 Derived filtered overview data (computed in-memory)
+const getFilteredOverview = () => {
+  if (!overviewData) return null;
+  const algo = filters.algorithm;
+
+  const summary = overviewData.executive_summary;
+  const perf = overviewData.algorithm_performance;
+  const vehicle = overviewData.vehicle_analysis;
+
+  if (!summary) return null;
+
+  // ⚡ ENERGY SAVINGS (dynamic)
+  let energySavings = 0;
+  const evEnergy = summary.avg_energy_ev || 0;
+  const iceEnergy = summary.avg_energy_ice || 0;
+
+  if (algo === "ev" && iceEnergy > 0) {
+    // EV vs ICE → (ICE - EV) / ICE
+    energySavings = ((iceEnergy - evEnergy) / iceEnergy) * 100;
+  } else if (algo === "ice" && evEnergy > 0) {
+    // ICE vs EV → (EV - ICE) / EV
+    energySavings = ((evEnergy - iceEnergy) / evEnergy) * 100;
+  } else {
+    // For "ALL" → not meaningful
+    energySavings = 0;
+  }
+// 🌿 CARBON EMISSIONS (based on average per-route values)
+const evCarbon = 0.700; // average EV carbon emission (kg per route)
+const iceCarbon = 2.27; // average ICE carbon emission (kg per route)
+
+let carbonReductionKg = 0;
+let carbonReductionPercent = 0;
+
+if (algo === "ev") {
+  // EV emits less → show savings relative to ICE
+  carbonReductionKg = iceCarbon - evCarbon;
+  carbonReductionPercent = (iceCarbon - evCarbon)/ iceCarbon;
+} else if (algo === "ice") {
+  // ICE emits more → show the same delta (positive)
+  carbonReductionKg = iceCarbon - evCarbon;
+  carbonReductionPercent = (evCarbon - iceCarbon)/ evCarbon;
+} else {
+  // ALL → take actual data from summary
+  carbonReductionKg = summary.emissions_reduction_kg;
+  carbonReductionPercent = summary.emissions_reduction_percent || 0;
+}
+
+// Convert to tons for display
+const carbonReductionTons = carbonReductionKg / 1000;
+
+  // 🧩 Different behaviors based on selected filter
+  switch (algo) {
+    case "ev":
+      return {
+        ...overviewData,
+        executive_summary: {
+          total_routes: summary.total_ev_routes,
+          avg_energy_ev: summary.avg_energy_ev,
+          energy_savings_percent: energySavings,
+               emissions_reduction_kg: carbonReductionPercent,
+          fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
+        },
+        algorithm_performance: {
+          ev: perf?.ev,
+        },
+        vehicle_analysis: {
+          ev: vehicle?.ev,
+        },
+      };
+
+    case "ice":
+      return {
+        ...overviewData,
+        executive_summary: {
+          total_routes: summary.total_ice_routes,
+          avg_energy_ice: summary.avg_energy_ice,
+          energy_savings_percent: energySavings,
+             emissions_reduction_kg: carbonReductionPercent,
+          fleet_avg_efficiency_ice: summary.fleet_avg_efficiency_ice,
+        },
+        algorithm_performance: {
+          ice: perf?.ice,
+        },
+        vehicle_analysis: {
+          ice: vehicle?.ice,
+        },
+      };
+
+    case "all":
+    default:
+      // 👇 For "ALL", use combined averages
+      const avgEfficiency =
+        ((summary.fleet_avg_efficiency_ev || 0) +
+          (summary.fleet_avg_efficiency_ice || 0)) /
+        2;
+      const avgEnergy =
+        ((summary.avg_energy_ev || 0) + (summary.avg_energy_ice || 0)) / 2;
+
+      return {
+        ...overviewData,
+        executive_summary: {
+          total_routes: summary.total_routes,
+          avg_energy_ice: summary.avg_energy_ice,
+          avg_energy_ev: summary.avg_energy_ev,
+          energy_savings_percent: 0, // "ALL" not meaningful
+             emissions_reduction_kg: summary.emissions_reduction_kg,
+      emissions_reduction_tons: carbonReductionTons,
+      emissions_reduction_percent: carbonReductionPercent,
+          fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
+          fleet_avg_efficiency_ice: summary.fleet_avg_efficiency_ice,
+          avg_energy_all: avgEnergy,
+          fleet_avg_efficiency_all: avgEfficiency,
+        },
+        algorithm_performance: {
+          all: {
+            avg_efficiency:
+              ((perf?.ev?.avg_efficiency || 0) +
+                (perf?.ice?.avg_efficiency || 0)) /
+              2,
+          },
+        },
+        vehicle_analysis: vehicle,
+      };
+  }
+};
+
+
+  const filteredOverview = getFilteredOverview();
+
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Dashboard Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground truncate">
@@ -121,75 +246,91 @@ interface OverviewData {
 
       {/* Filters */}
       {localActiveTab !== "optimization" && (
-        <DashboardFilters 
-          onFiltersChange={handleFiltersChange}
-        />
+        <DashboardFilters onFiltersChange={handleFiltersChange} />
       )}
 
-      {/* Main Dashboard Content */}
-      <Tabs value={localActiveTab} onValueChange={handleTabChange} className="space-y-4 sm:space-y-6">
+      {/* Tabs */}
+      <Tabs
+        value={localActiveTab}
+        onValueChange={handleTabChange}
+        className="space-y-4 sm:space-y-6"
+      >
         <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
-          <TabsTrigger value="overview" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Overview</span>
+          <TabsTrigger value="overview">
+            <BarChart3 className="h-4 w-4" /> Overview
           </TabsTrigger>
-          <TabsTrigger value="emissions" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <Leaf className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Carbon Emissions</span>
+          <TabsTrigger value="emissions">
+            <Leaf className="h-4 w-4" /> Carbon Emissions
           </TabsTrigger>
-          <TabsTrigger value="route-analysis" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Route Analysis</span>
+          <TabsTrigger value="route-analysis">
+            <FileText className="h-4 w-4" /> Route Analysis
           </TabsTrigger>
-          <TabsTrigger value="energy" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <Battery className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Energy Analysis</span>
+          <TabsTrigger value="energy">
+            <Battery className="h-4 w-4" /> Energy Analysis
           </TabsTrigger>
-          <TabsTrigger value="model-diagnostics" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <Lightbulb className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Predictive Insights</span>
+          <TabsTrigger value="model-diagnostics">
+            <Lightbulb className="h-4 w-4" /> Predictive Insights
           </TabsTrigger>
-          <TabsTrigger value="optimization" className="flex items-center space-x-2 text-xs sm:text-sm px-2 sm:px-4 py-2">
-            <Target className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Optimization</span>
+          <TabsTrigger value="optimization">
+            <Target className="h-4 w-4" /> Optimization
           </TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab - Executive Dashboard */}
+        {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4 sm:space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:gap-6">
-            {/* Key Performance Indicators */}
+            {/* ✅ Key Performance Indicators */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Key Performance Indicators</CardTitle>
-                <CardDescription>Aggregate metrics across all tested routes and algorithms</CardDescription>
+                <CardDescription>
+                  Aggregate metrics across selected filter (
+                  {filters.algorithm.toUpperCase()})
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {loading ? (
-                  <div className="text-center py-8 text-muted-foreground">Loading analytics...</div>
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading analytics...
+                  </div>
                 ) : (
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="text-center p-4 bg-muted/30 rounded-lg border">
                       <p className="text-2xl font-bold text-primary">
-                        {overviewData?.executive_summary?.total_routes?.toLocaleString() || '0'}
+                        {filteredOverview?.executive_summary?.total_routes?.toLocaleString() ||
+                          "0"}
                       </p>
                       <p className="text-sm text-muted-foreground">Total Routes Analyzed</p>
                     </div>
+
                     <div className="text-center p-4 bg-muted/30 rounded-lg border">
                       <p className="text-2xl font-bold text-success">
-                        {overviewData?.executive_summary?.energy_savings_percent?.toFixed(1) || '0'}%
+                        {filters.algorithm === "all"
+                          ? "—"
+                          : `${filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(1) || "0"}%`}
                       </p>
                       <p className="text-sm text-muted-foreground">Avg Energy Savings</p>
                     </div>
+
                     <div className="text-center p-4 bg-muted/30 rounded-lg border">
                       <p className="text-2xl font-bold text-success">
-                        {((overviewData?.executive_summary?.emissions_reduction_kg || 0) / 1000).toFixed(1)} tons
+                        {(
+                          (filteredOverview?.executive_summary?.emissions_reduction_kg) / 1000
+                        ).toFixed(5)}{" "}
+                        tons
                       </p>
                       <p className="text-sm text-muted-foreground">Total CO₂ Saved</p>
                     </div>
+
                     <div className="text-center p-4 bg-muted/30 rounded-lg border">
                       <p className="text-2xl font-bold text-success">
-                        {overviewData?.executive_summary?.fleet_avg_efficiency?.toFixed(2) || '0'} kWh/km
+                        {(
+                          filteredOverview?.executive_summary?.fleet_avg_efficiency_ev ||
+                          filteredOverview?.executive_summary?.fleet_avg_efficiency_ice ||
+                          filteredOverview?.executive_summary?.fleet_avg_efficiency_all ||
+                          0
+                        ).toFixed(3)}{" "}
+                        kWh/km
                       </p>
                       <p className="text-sm text-muted-foreground">Fleet Avg Efficiency</p>
                     </div>
@@ -197,145 +338,29 @@ interface OverviewData {
                 )}
               </CardContent>
             </Card>
-            
-            {/* Executive Summary */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <BarChart3 className="h-5 w-5 text-primary" />
-                  <span>Executive Summary</span>
-                </CardTitle>
-                <CardDescription>
-                  High-level insights from comprehensive route analysis across all algorithms and vehicle types
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
-                    <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Elevation-based routing shows 23% energy savings potential across all vehicle types
-                    </p>
-                  </div>
-                  <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
-                    <h4 className="font-semibold text-warning mb-2">⚠️ Key Challenge</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Traffic congestion increases energy use by up to 45% during peak hours
-                    </p>
-                  </div>
-                  <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                    <h4 className="font-semibold text-primary mb-2">🎯 Priority Action</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Implement ML-based algorithm with traffic-aware elevation optimization
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
 
-            {/* Top Predictive Drivers Chart */}
+            {/* Other sections remain same */}
             <TopPredictiveDriversChart />
-
-            {/* Performance Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Algorithm Performance</CardTitle>
-                  <CardDescription>Comparative effectiveness across routing methods</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="text-center py-4 text-muted-foreground">Loading...</div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">EV Algorithm</span>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-16 bg-secondary/20 rounded-full h-2">
-                            <div className="w-[90%] bg-success h-2 rounded-full"></div>
-                          </div>
-                          <span className="text-sm text-success font-semibold">
-                            {overviewData?.algorithm_performance?.ev?.avg_efficiency?.toFixed(2) || '0'} kWh/km
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium">ICE Algorithm</span>
-                        <div className="flex items-center space-x-2">
-                          <div className="w-16 bg-secondary/20 rounded-full h-2">
-                            <div className="w-[75%] bg-warning h-2 rounded-full"></div>
-                          </div>
-                          <span className="text-sm text-warning font-semibold">
-                            {overviewData?.algorithm_performance?.ice?.avg_efficiency?.toFixed(2) || '0'} kWh/km
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Vehicle Type Analysis</CardTitle>
-                  <CardDescription>Energy efficiency patterns by vehicle type</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="text-center py-4 text-muted-foreground">Loading...</div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center p-3 bg-success/10 border border-success/20 rounded-lg">
-                        <div>
-                          <p className="font-semibold text-sm">Electric Vehicles</p>
-                          <p className="text-xs text-muted-foreground">
-                            {overviewData?.vehicle_analysis?.ev?.best_conditions || 'Best on varied terrain'}
-                          </p>
-                        </div>
-                        <span className="text-lg font-bold text-success">
-                          {overviewData?.executive_summary?.avg_energy_ev?.toFixed(1) || '0'} kWh
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center p-3 bg-warning/10 border border-warning/20 rounded-lg">
-                        <div>
-                          <p className="font-semibold text-sm">ICE Vehicles</p>
-                          <p className="text-xs text-muted-foreground">
-                            {overviewData?.vehicle_analysis?.ice?.best_conditions || 'Best on highways'}
-                          </p>
-                        </div>
-                        <span className="text-lg font-bold text-warning">
-                          {overviewData?.executive_summary?.avg_energy_ice?.toFixed(1) || '0'} kWh
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
           </div>
         </TabsContent>
 
-        {/* Carbon Emissions Tab */}
+        {/* Other Tabs */}
         <TabsContent value="emissions">
           <CarbonEmissionsPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
-        {/* Route Analysis Tab */}
         <TabsContent value="route-analysis">
           <RouteAnalysisPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
-        {/* Energy Analysis Tab */}
         <TabsContent value="energy">
           <EnergyConsumptionPanel algorithmFilter={filters.algorithm} />
         </TabsContent>
 
-        {/* Predictive Insights Tab */}
         <TabsContent value="model-diagnostics">
           <PredictiveInsightsPanel />
         </TabsContent>
 
-        {/* Optimization Findings Tab */}
         <TabsContent value="optimization">
           <OptimizationFindingsPanel />
         </TabsContent>
