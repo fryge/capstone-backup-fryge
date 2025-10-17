@@ -376,19 +376,20 @@ const carbonReductionTons = carbonReductionKg / 1000;
                   <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
                     <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
                     <p className="text-sm text-muted-foreground">
-                      Elevation-based routing shows 23% energy savings potential across all vehicle types
+                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.277 kWh/km, compared to 0.343 kWh/km for Internal Combustion Engine (ICE) vehicles.
+This highlights the clear advantage of EV routing in reducing total energy consumption across trip
                     </p>
                   </div>
                   <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
                     <h4 className="font-semibold text-warning mb-2">⚠️ Key Challenge</h4>
                     <p className="text-sm text-muted-foreground">
-                      Traffic congestion increases energy use by up to 45% during peak hours
+                     ICE vehicles continue to show higher energy consumption per kilometer, indicating reduced efficiency on varied routes compared to EVs.
                     </p>
                   </div>
                   <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
                     <h4 className="font-semibold text-primary mb-2">🎯 Priority Action</h4>
                     <p className="text-sm text-muted-foreground">
-                      Implement ML-based algorithm with traffic-aware elevation optimization
+                     Prioritize EV-optimized routing algorithms, as they consistently deliver lower energy consumption per kilometer and support long-term sustainability goals.
                     </p>
                   </div>
                 </div>
@@ -402,8 +403,6 @@ const carbonReductionTons = carbonReductionKg / 1000;
 
             {/* Performance Overview */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-              <Card>
-                <CardHeader>
              {/* ⚙️ Algorithm Performance */}
 <Card>
   <CardHeader>
