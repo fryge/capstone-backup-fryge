@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+// ✅ Change this interface
 interface FiltersState {
-  algorithm: string;
+  algorithm: "all" | "ev" | "ice"; // restricted to valid filter values
 }
+
 
 interface OverviewData {
   executive_summary?: {
@@ -377,7 +379,8 @@ const carbonReductionTons = carbonReductionKg / 1000;
 
             {/* Top Predictive Drivers Chart */}
             {/* Other sections remain same */}
-            <TopPredictiveDriversChart />
+           <TopPredictiveDriversChart algorithmFilter={filters.algorithm} />
+
 
             {/* Performance Overview */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
