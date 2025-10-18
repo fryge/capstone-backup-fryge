@@ -16,6 +16,27 @@ interface EnergySummary {
   avg_energy_ev: number;
 }
 
+interface OverviewData {
+  executive_summary?: {
+    total_routes?: number;
+    total_ice_routes?: number;
+    total_ev_routes?: number;
+    total_ice_emissions?: number;
+    total_ev_emissions?: number;
+    total_energy_ice?: number;
+    total_energy_ev?: number;
+    avg_emissions_ice?: number;
+    avg_emissions_ev?: number;
+    avg_energy_ice?: number;
+    avg_energy_ev?: number;
+    energy_savings_percent?: number;
+    emissions_reduction_kg?: number;
+    emissions_reduction_percent?: number;
+    fleet_avg_efficiency_ev?: number;
+    fleet_avg_efficiency_ice?: number;
+  };
+}
+
 interface AlgorithmRecommendation {
   recommendedAlgorithm: "EV-Based" | "ICE-Based";
   confidence: number;
@@ -31,6 +52,7 @@ interface AlgorithmRecommendation {
 export function AlgorithmRecommendationCard() {
   const [carbonData, setCarbonData] = useState<CarbonSummary | null>(null);
   const [energyData, setEnergyData] = useState<EnergySummary | null>(null);
+   const [overviewData, setOverviewData] = useState<OverviewData | null>(null);
 
   useEffect(() => {
     // Fetch carbon emissions analytics
@@ -49,6 +71,17 @@ export function AlgorithmRecommendationCard() {
       .catch((err) => console.error("Failed to load energy analytics:", err));
   }, []);
 
+    useEffect(() => {
+      fetch("/analytics/overview_analytics.json")
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to load overview analytics");
+          return res.json();
+        })
+        .then((json) => setOverviewData(json))
+        .catch((err) => console.error("Error loading overview analytics:", err))
+       
+    }, []);
+
   if (!carbonData || !energyData) {
     return (
       <Card>
@@ -60,9 +93,9 @@ export function AlgorithmRecommendationCard() {
   }
 
   // 🧮 Compute display values dynamically
-  const reduction = carbonData.reduction_percentage;
-  const evEmission = carbonData.total_emissions_ev.toLocaleString(undefined, { maximumFractionDigits: 1 });
-  const iceEmission = carbonData.total_emissions_ice.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const reduction = carbonData.reduction_percentage.toLocaleString(undefined, { maximumFractionDigits: 3 });;
+  const evEmission = carbonData.total_emissions_ev.toLocaleString(undefined, { maximumFractionDigits: 3 });
+  const iceEmission = carbonData.total_emissions_ice.toLocaleString(undefined, { maximumFractionDigits: 3 });
   const glecScore = carbonData.glec_compliance_score;
 
   // EV and ICE durations (example values, can be replaced with dynamic values if available)
@@ -70,17 +103,17 @@ export function AlgorithmRecommendationCard() {
   const iceDuration = 17.00227096;
 
   // ⏱ Compute time trade-off
-  const timeTradeoff = +(iceDuration - evDuration).toFixed(1);
+  const timeTradeoff = +(iceDuration - evDuration).toFixed(2);
 
   // ⚡ Manually compute energy efficiency advantage using avg_energy_ev and avg_energy_ice
   const energyEfficiencyAdvantage = ((energyData.avg_energy_ice - energyData.avg_energy_ev) / energyData.avg_energy_ice) * 100;
-  const energyEfficiencyText = `EV route is approximately ${energyEfficiencyAdvantage.toFixed(1)}% more energy efficient than ICE route`;
+  const energyEfficiencyText = `EV route is approximately ${energyEfficiencyAdvantage.toFixed(2)}% more energy efficient than ICE route`;
 
   // 🧮 Example MCDA values
   const mcdaScoreEV = 0.99916;
   const mcdaScoreICE = 0.98386;
   const mcdaPercentageDiff = ((mcdaScoreEV - mcdaScoreICE) / mcdaScoreICE) * 100;
-  const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (${mcdaScoreEV.toFixed(2)} vs ${mcdaScoreICE.toFixed(2)}) for balanced optimization`;
+  const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (0.99 vs ${mcdaScoreICE.toFixed(2)}) for balanced optimization`;
 
   // ⚠️ Reconsider condition
   const reconsiderWhen =
@@ -93,7 +126,7 @@ export function AlgorithmRecommendationCard() {
     confidence: 79,
     optimizationBasis: "Based on carbon reduction optimization",
     reasons: [
-      `${reduction}% lower carbon emissions (${evEmission} kg vs ${iceEmission} kg CO₂)`,
+      `${reduction}% lower carbon emissions ((EV) ${evEmission} kg vs (ICE) ${iceEmission} kg CO₂)`,
       mcdaReason,
       energyEfficiencyText, // manually computed
     ],
