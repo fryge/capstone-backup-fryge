@@ -130,6 +130,10 @@ def generate():
     glec_compliance_score_ev = max(0, min(100, (1 - (emissions_intensity_ev / glec_standard)) * 100))
     glec_compliance_score_ice = max(0, min(100, (1 - (emissions_intensity_ice / glec_standard)) * 100))
     glec_compliance_score_all = max(0, min(100, (1 - (emissions_intensity_combined / glec_standard)) * 100))
+
+    # 8. Energy Efficiency
+    ev_efficiency = ev_data_raw['Distance(km)'].sum() / ev_data_raw['Energy (kWh)'].sum() if ev_data_raw['Energy (kWh)'].sum() > 0 else 0
+    ice_efficiency = ice_data_raw['Distance(km)'].sum() / (ice_data_raw['Emissions (kg CO2)'].sum() / 2.31) if ice_data_raw['Emissions (kg CO2)'].sum() > 0 else 0
     
     # Compile results
     analytics = {
@@ -146,7 +150,9 @@ def generate():
             'emissions_intensity_combined': emissions_intensity_combined,
             'glec_compliance_score_ev': glec_compliance_score_ev,
             'glec_compliance_score_ice': glec_compliance_score_ice,
-            'glec_compliance_score_all': glec_compliance_score_all
+            'glec_compliance_score_all': glec_compliance_score_all,
+            'ev_efficiency': ev_efficiency,
+            'ice_efficiency': ice_efficiency
         },
         'emissions_by_road_type': emissions_by_road_data,
         'emissions_by_slope': emissions_by_slope_data,

@@ -52,11 +52,12 @@ interface OverviewData {
     ev?: { best_conditions?: string };
     ice?: { best_conditions?: string };
   };
+}
 
-   
-
-
-  
+interface EnergyData {
+  summary?: {
+    total_energy_ev?: number;
+  };
 }
 
 export function FindingsDashboard({
@@ -72,7 +73,7 @@ export function FindingsDashboard({
   const [overviewData, setOverviewData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-const [energyData, setEnergyData] = useState<any | null>(null);
+const [energyData, setEnergyData] = useState<EnergyData | null>(null);
 
 
   // Fetch overview analytics data once
@@ -245,7 +246,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
       };
 
     case "all":
-    default:
+    default: { // Added curly braces here
       // 👇 For "ALL", use combined averages
       const avgEfficiency =
         ((summary.fleet_avg_efficiency_ev || 0) +
@@ -279,6 +280,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
         },
         vehicle_analysis: vehicle,
       };
+    } // Added curly braces here
   }
 };
 

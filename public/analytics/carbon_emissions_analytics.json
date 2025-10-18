@@ -1,18 +1,20 @@
 {
   "summary": {
-    "total_emissions_ice": 52488.6936,
+    "total_emissions_ice": 52488.69359999999,
     "total_emissions_ev": 29509.9749,
-    "total_emissions_combined": 81998.6684,
-    "pollution_prevented_kg": 22978.718699999998,
-    "reduction_percentage": 43.778416119695535,
+    "total_emissions_combined": 81998.66839999998,
+    "pollution_prevented_kg": 22978.71869999999,
+    "reduction_percentage": 43.77841611969553,
     "pollution_prevented_ev_contextual": 46100.009781,
-    "pollution_prevented_ice_contextual": 15786.49119482455,
+    "pollution_prevented_ice_contextual": 15786.491194824543,
     "emissions_intensity_ice": 0.12893633095801627,
     "emissions_intensity_ev": 0.09015746042880753,
-    "emissions_intensity_combined": 0.11165305238965544,
+    "emissions_intensity_combined": 0.11165305238965541,
     "glec_compliance_score_ev": 60.97079635116558,
     "glec_compliance_score_ice": 44.18340651168128,
-    "glec_compliance_score_all": 51.66534528586345
+    "glec_compliance_score_all": 51.66534528586346,
+    "ev_efficiency": 3.604807014772505,
+    "ice_efficiency": 17.915819248433344
   },
   "emissions_by_road_type": [
     {
