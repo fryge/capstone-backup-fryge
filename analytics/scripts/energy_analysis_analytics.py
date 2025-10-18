@@ -14,7 +14,7 @@ from utils.data_loader import load_data, safe_json_serialize
 
 def generate():
     """Generate energy analysis analytics"""
-    combined_data, ice_data, ev_data, _, _, _ = load_data()
+    combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
     combined_data['vehicle_type'] = combined_data['vehicle_type'].str.strip().str.lower()
     
     # 1. Energy by Segment Distance
@@ -119,8 +119,8 @@ def generate():
     summary = {
         'total_energy_ice': float(ice_data['Energy (kWh)'].sum()),
         'total_energy_ev': float(ev_data['Energy (kWh)'].sum()),
-        'avg_energy_ice': float(ice_data['Energy (kWh)'].mean()),
-        'avg_energy_ev': float(ev_data['Energy (kWh)'].mean()),
+        'avg_energy_ice':  float(ice_data_raw['Energy (kWh)'].mean()),
+        'avg_energy_ev': float(ev_data_raw['Energy (kWh)'].mean()),
         'avg_energy_per_km_ice': float(ice_data['energy_per_km'].mean()),
         'avg_energy_per_km_ev': float(ev_data['energy_per_km'].mean()),
         'energy_efficiency_improvement': float(
@@ -139,7 +139,7 @@ def generate():
     }
     
     # Save to output directory
-    output_path = Path(__file__).parent.parent / 'output' / 'energy_analysis_analytics.json'
+    output_path = Path(__file__).parent.parent.parent / 'public' / 'analytics' / 'energy_analysis_analytics.json'
     with open(output_path, 'w') as f:
         json.dump(analytics, f, indent=2, default=safe_json_serialize)
     

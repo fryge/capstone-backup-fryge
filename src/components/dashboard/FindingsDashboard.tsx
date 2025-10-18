@@ -30,6 +30,12 @@ interface OverviewData {
     total_routes?: number;
     total_ice_routes?: number;
     total_ev_routes?: number;
+    total_ice_emissions?: number;
+    total_ev_emissions?: number;
+    total_energy_ice?: number;
+    total_energy_ev?: number;
+    avg_emissions_ice?: number;
+    avg_emissions_ev?: number;
     avg_energy_ice?: number;
     avg_energy_ev?: number;
     energy_savings_percent?: number;
@@ -147,6 +153,35 @@ const getFilteredOverview = () => {
     // For "ALL" → not meaningful
     energySavings = 0;
   }
+
+
+
+  //FLEETEFFICIENY FLEET EFFICIENCY
+
+  let fleet = 0;
+  let fleet_all = '';
+
+
+  if (algo === "ev" && iceEnergy > 0) {
+    // EV vs ICE → (ICE - EV) / ICE
+    fleet = ((iceEnergy - evEnergy) / iceEnergy) * 100;
+    fleet_all = fleet.toFixed(3) + '%'
+  } else if (algo === "ice" && evEnergy > 0) {
+    // ICE vs EV → (EV - ICE) / EV
+    fleet = ((evEnergy - iceEnergy) / evEnergy) * 100;
+     fleet_all = fleet.toFixed(3) + '%'
+  } else {
+    // For "ALL" → not meaningful
+    fleet = (summary.total_energy_ice + summary.total_energy_ev) / 2.;
+    fleet_all =  fleet.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' kWh';
+  }
+
+
+
+
+
+
+
 // 🌿 CARBON EMISSIONS (based on average per-route values)
 const evCarbon = 0.700; // average EV carbon emission (kg per route)
 const iceCarbon = 2.27; // average ICE carbon emission (kg per route)
@@ -156,12 +191,12 @@ let carbonReductionPercent = 0;
 
 if (algo === "ev") {
   // EV emits less → show savings relative to ICE
-  carbonReductionKg = iceCarbon - evCarbon;
-  carbonReductionPercent = (iceCarbon - evCarbon)/ iceCarbon;
+  carbonReductionKg = summary.avg_emissions_ice - evCarbon;
+  carbonReductionPercent = (summary.avg_emissions_ice - summary.avg_emissions_ev)/ summary.avg_emissions_ice * 100;
 } else if (algo === "ice") {
   // ICE emits more → show the same delta (positive)
   carbonReductionKg = iceCarbon - evCarbon;
-  carbonReductionPercent = (evCarbon - iceCarbon)/ evCarbon;
+  carbonReductionPercent = (summary.avg_emissions_ev - summary.avg_emissions_ice)/ summary.avg_emissions_ev * 100;
 } else {
   // ALL → take actual data from summary
   carbonReductionKg = summary.emissions_reduction_kg;
@@ -181,7 +216,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
           avg_energy_ev: summary.avg_energy_ev,
           energy_savings_percent: energySavings,
                emissions_reduction_kg: carbonReductionPercent,
-          fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
+          fleet_avg_efficiency_ev: fleet_all,
         },
         algorithm_performance: {
           ev: perf?.ev,
@@ -199,7 +234,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
           avg_energy_ice: summary.avg_energy_ice,
           energy_savings_percent: energySavings,
              emissions_reduction_kg: carbonReductionPercent,
-          fleet_avg_efficiency_ice: summary.fleet_avg_efficiency_ice,
+          fleet_avg_efficiency_ice: fleet_all,
         },
         algorithm_performance: {
           ice: perf?.ice,
@@ -232,7 +267,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
           fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
           fleet_avg_efficiency_ice: summary.fleet_avg_efficiency_ice,
           avg_energy_all: avgEnergy,
-          fleet_avg_efficiency_all: avgEfficiency,
+          fleet_avg_efficiency_all: fleet_all.toLocaleString(),
         },
         algorithm_performance: {
           all: {
@@ -327,17 +362,16 @@ const carbonReductionTons = carbonReductionKg / 1000;
                       <p className="text-2xl font-bold text-success">
                         {filters.algorithm === "all"
                           ? "—"
-                          : `${filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(3) || "0"}%`}
+                          : `${filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(3).toLocaleString() || "0"}%`}
                       </p>
                       <p className="text-sm text-muted-foreground">Avg Energy Savings</p>
                     </div>
 
                     <div className="text-center p-4 bg-muted/30 rounded-lg border">
                       <p className="text-2xl font-bold text-success">
-                        {(
-                          (filteredOverview?.executive_summary?.emissions_reduction_kg) / 1000
-                        ).toFixed(3)}{" "}
-                        tons
+                      {filteredOverview?.executive_summary?.emissions_reduction_kg?.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg
+
+
                       </p>
                       <p className="text-sm text-muted-foreground">Total CO₂ Saved</p>
                     </div>
@@ -346,12 +380,14 @@ const carbonReductionTons = carbonReductionKg / 1000;
                       <p className="text-2xl font-bold text-success">
                         {
                         filters.algorithm === "all"
-                          ? filteredOverview?.executive_summary?.fleet_avg_efficiency_all : (
+                          ? filteredOverview?.executive_summary?.fleet_avg_efficiency_all
+                        
+                          : (
                           filteredOverview?.executive_summary?.fleet_avg_efficiency_ev ||
                           filteredOverview?.executive_summary?.fleet_avg_efficiency_ice 
                         
-                        ).toFixed(3)}{" "}
-                        kWh
+                        )}
+                        
                       </p>
                       <p className="text-sm text-muted-foreground">Fleet Avg Efficiency</p>
                     </div>
@@ -376,7 +412,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                   <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
                     <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
                     <p className="text-sm text-muted-foreground">
-                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.277 kWh/km, compared to 0.343 kWh/km for Internal Combustion Engine (ICE) vehicles.
+                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.277 kWh/km, compared to 0.346 kWh/km for Internal Combustion Engine (ICE) vehicles.
 This highlights the clear advantage of EV routing in reducing total energy consumption across trip
                     </p>
                   </div>
@@ -421,13 +457,14 @@ This highlights the clear advantage of EV routing in reducing total energy consu
         {(() => {
           // ✅ Use the same logic from Vehicle Type Analysis
           const totalDistanceEV = 327315.75;
-          const totalDistanceICE = 407090.10;
+          const totalDistanceICE = 407090.1;
           const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
-          const totalEnergyICE = energyData?.summary?.total_energy_ice ?? 0;
+          const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
+;
 
           // ⚡ Compute average energy efficiency (kWh/km)
           const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
-          const avgICE = totalDistanceICE > 0 ? totalEnergyICE / totalDistanceICE : 0;
+          const avgICE =  totalEnergyICE / totalDistanceICE;
 
           // 🌟 Determine which algorithm performs better
           const evBetter = avgEV < avgICE;
@@ -509,7 +546,7 @@ This highlights the clear advantage of EV routing in reducing total energy consu
           // ⚡ Extract energy values from your JSON summary (correct path!)
 // ⚡ Extract energy values from energy analysis JSON
         const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
-        const totalEnergyICE = energyData?.summary?.total_energy_ice ?? 0;
+         const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
 
 
           // 🧮 Compute average energy consumption per km

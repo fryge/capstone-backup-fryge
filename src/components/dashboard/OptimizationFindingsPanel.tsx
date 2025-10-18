@@ -23,9 +23,9 @@ import {
 
 // Radar chart data comparing best routes from each algorithm
 const radarData = [
-  { criterion: "CO₂", evBest: 0.9992, iceBest: 0.9802},
-  { criterion: "Time", evBest: 0.9990, iceBest:  0.9797 },
-  { criterion: "Energy", evBest: 0.9992, iceBest: 0.9896 },
+  { criterion: "CO₂", evBest: 0.9992, iceBest: 0.9901},
+  { criterion: "Time", evBest: 0.9990, iceBest:  0.9796 },
+  { criterion: "Energy", evBest: 0.9992, iceBest: 0.9899 },
 ];
 
 export function OptimizationFindingsPanel() {
@@ -43,13 +43,13 @@ export function OptimizationFindingsPanel() {
     const fetchAnalytics = async () => {
       try {
         // CO₂ Emissions
-        const co2Res = await fetch("/analytics/output/carbon_emissions_analytics.json");
+        const co2Res = await fetch("/analytics/overview_analytics.json");
         const co2Json = await co2Res.json();
-        const avgEvCo2 = 0.70;
-        const avgIceCo2 = 1.14;
+        const avgEvCo2 = co2Json.executive_summary?.avg_emissions_ev?? 0;
+        const avgIceCo2 = co2Json.executive_summary?.avg_emissions_ice;
 
         // Energy Data
-        const energyRes = await fetch("/analytics/output/energy_analysis_analytics.json");
+        const energyRes = await fetch("/analytics/energy_analysis_analytics.json");
         const energyJson = await energyRes.json();
         const avgEvEnergy = energyJson.summary?.avg_energy_ev ?? 0;
         const avgIceEnergy = energyJson.summary?.avg_energy_ice ?? 0;
@@ -257,7 +257,7 @@ export function OptimizationFindingsPanel() {
         <CardHeader>
           <CardTitle>Trade-Off Analysis: Best Routes Comparison</CardTitle>
           <CardDescription>
-            Performance comparison of best EV-Based route vs best ICE-Based route
+            Performance comparison of best EV-Based route vs best ICE-Based route based on their normalized values
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
