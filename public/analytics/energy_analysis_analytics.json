@@ -1,12 +1,12 @@
 {
   "summary": {
     "total_energy_ice": 139819.9405,
-    "total_energy_ev": 90715.3223,
-    "avg_energy_ice": 3.071278209774849,
-    "avg_energy_ev": 2.1768368559978883,
-    "avg_energy_per_km_ice": 0.37911080839704064,
+    "total_energy_ev": 90715.32229999999,
+    "avg_energy_ice": 3.044081401937884,
+    "avg_energy_ev": 2.15415658228749,
+    "avg_energy_per_km_ice": 0.3791108083970406,
     "avg_energy_per_km_ev": 0.31913309373892623,
-    "energy_efficiency_improvement": 15.820629042920897
+    "energy_efficiency_improvement": 15.820629042920887
   },
   "energy_by_distance": [
     {

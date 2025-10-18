@@ -18,9 +18,11 @@ def generate():
     total_routes = len(combined_data_raw)
     total_ice_routes = len(ice_data_raw)
     total_ev_routes = len(ev_data_raw)
+    ice_distance_count = ice_data_raw['total_distance'].apply(lambda x: pd.notnull(x) and x != "").sum()
+    ev_distance_count = ev_data_raw['total_distance'].apply(lambda x: pd.notnull(x) and x != "").sum()
 
-    avg_energy_ice = ice_data['Energy (kWh)'].mean()
-    avg_energy_ev = ev_data['Energy (kWh)'].mean()
+    avg_energy_ice = ice_data_raw['Energy (kWh)'].mean()
+    avg_energy_ev = ev_data_raw['Energy (kWh)'].mean()
     energy_savings_pct = ((avg_energy_ice - avg_energy_ev) / avg_energy_ice) * 100
 
     total_emissions_ice = ice_data['Emissions (kg CO2)'].sum()
@@ -167,11 +169,11 @@ def generate():
         "generated_at": datetime.now().isoformat(),
         "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
         "executive_summary": {
-            "total_routes": int(total_routes),
-            "total_ice_routes": int(total_ice_routes),
-            "total_ev_routes": int(total_ev_routes),
-            "avg_energy_ice": round(float(avg_energy_ice), 2),
-            "avg_energy_ev": round(float(avg_energy_ev), 2),
+            "total_routes": int(ice_distance_count) + int(ev_distance_count),
+            "total_ice_routes": ice_distance_count,
+            "total_ev_routes": ev_distance_count,
+            "avg_energy_ice": round(float(avg_energy_ice), 6),
+            "avg_energy_ev": round(float(avg_energy_ev), 6),
             "energy_savings_percent": round(float(energy_savings_pct), 1),
             "emissions_reduction_kg": round(float(emissions_reduction), 2),
             "emissions_reduction_percent": round(float(emissions_reduction_pct), 1),
