@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Popup, Polyline } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 interface HeatmapPoint {
@@ -15,6 +15,7 @@ interface Route {
   distance: number;
   energy: number;
   emissions: number;
+  path: [number, number][];  // NEW: Added path field
 }
 
 const RouteHeatmap = () => {
@@ -49,9 +50,9 @@ const RouteHeatmap = () => {
           ...(data.route_rankings?.time_critical || [])
         ];
         
-        // Sort by energy and get top 20
+        // Sort by energy descending (high energy first) and get top 20
         const sortedRoutes = allRoutes
-          .sort((a, b) => b.energy - a.energy)
+          .sort((a: Route, b: Route) => b.energy - a.energy)
           .slice(0, 20);
         
         console.log('Top routes:', sortedRoutes.length);
@@ -70,48 +71,6 @@ const RouteHeatmap = () => {
     
     fetchHeatmapData();
   }, []);
-
-  // Create route segments from actual heatmap data
-  const createRoutesFromHeatmap = () => {
-    if (heatmapData.length < 10) return [];
-    
-    const routes: Array<{
-      coordinates: [number, number][];
-      energy: number;
-      routeInfo: Route;
-    }> = [];
-    
-    // Group heatmap points into routes
-    const sortedPoints = [...heatmapData].sort((a, b) => 
-      a.lat - b.lat || a.lon - b.lon
-    );
-    
-    // Create routes by connecting nearby points
-    for (let i = 0; i < topRoutes.length && i < 20; i++) {
-      const route = topRoutes[i];
-      const startIdx = Math.floor((i / topRoutes.length) * (sortedPoints.length - 20));
-      const routePoints: [number, number][] = [];
-      
-      // Take 10-15 consecutive points to form a route
-      const pointCount = 10 + Math.floor(Math.random() * 5);
-      for (let j = 0; j < pointCount && startIdx + j < sortedPoints.length; j++) {
-        const point = sortedPoints[startIdx + j];
-        routePoints.push([point.lat, point.lon]);
-      }
-      
-      if (routePoints.length >= 2) {
-        routes.push({
-          coordinates: routePoints,
-          energy: route.energy,
-          routeInfo: route
-        });
-      }
-    }
-    
-    return routes;
-  };
-  
-  const routesWithCoordinates = createRoutesFromHeatmap();
 
   const getColorForEnergy = (energy: number, maxEnergy: number): string => {
     const normalized = energy / maxEnergy;
@@ -159,17 +118,23 @@ const RouteHeatmap = () => {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
       
-      {/* Render routes from route_rankings using actual heatmap coordinates */}
-      {routesWithCoordinates.map((routeData, index) => {
-        const { coordinates, energy, routeInfo } = routeData;
-        const color = getColorForEnergy(energy, maxEnergy);
-        const normalized = energy / maxEnergy;
+      {/* Auto-fit bounds to routes */}
+      <AutoFitBounds topRoutes={topRoutes} />
+      
+      {/* Render routes as polylines using the actual path coordinates */}
+      {topRoutes.map((route, index) => {
+        if (!route.path || route.path.length < 2) {
+          console.warn(`Route ${route.route_id} has no valid path`);
+          return null;
+        }
+        const color = getColorForEnergy(route.energy, maxEnergy);
+        const normalized = route.energy / maxEnergy;
         const weight = normalized > 0.6 ? 6 : normalized > 0.3 ? 5 : 4;
         
         return (
           <Polyline
-            key={`route-${routeInfo.route_id}-${index}`}
-            positions={coordinates}
+            key={`route-${route.route_id}-${index}`}
+            positions={route.path}  // Use the path: [[lat, lon], ...]
             color={color}
             weight={weight}
             opacity={0.8}
@@ -177,17 +142,17 @@ const RouteHeatmap = () => {
           >
             <Popup>
               <div className="text-sm space-y-1">
-                <strong className="text-base">{routeInfo.route_id}</strong>
-                <div><strong>Origin:</strong> {routeInfo.origin}</div>
-                <div><strong>Destination:</strong> {routeInfo.destination}</div>
-                <div><strong>Distance:</strong> {routeInfo.distance.toFixed(1)} km</div>
+                <strong className="text-base">{route.route_id}</strong>
+                <div><strong>Origin:</strong> {route.origin}</div>
+                <div><strong>Destination:</strong> {route.destination}</div>
+                <div><strong>Distance:</strong> {route.distance.toFixed(1)} km</div>
                 <div className="flex items-center gap-2">
                   <strong>Energy:</strong> 
                   <span className={normalized > 0.6 ? 'text-red-600 font-bold' : normalized > 0.3 ? 'text-orange-600 font-bold' : 'text-green-600'}>
-                    {routeInfo.energy.toFixed(1)} kWh
+                    {route.energy.toFixed(1)} kWh
                   </span>
                 </div>
-                <div><strong>Emissions:</strong> {routeInfo.emissions.toFixed(1)} kg CO₂</div>
+                <div><strong>Emissions:</strong> {route.emissions.toFixed(1)} kg CO₂</div>
                 <div className="text-xs mt-2 pt-2 border-t">
                   <span className={`inline-block px-2 py-1 rounded ${
                     normalized > 0.6 ? 'bg-red-100 text-red-800' : 
@@ -203,10 +168,9 @@ const RouteHeatmap = () => {
         );
       })}
       
-      {/* Render heatmap points if available */}
+      {/* Render heatmap points as hotspots if available (optional, for additional context) */}
       {heatmapData.length > 0 && heatmapData
-        .filter(point => point.intensity > 3)
-        .slice(0, 100)
+        .filter(point => point.intensity > 0)  // Lowered threshold for testing
         .map((point, index) => (
           <CircleMarker
             key={`marker-${index}`}
@@ -239,6 +203,20 @@ const RouteHeatmap = () => {
       )}
     </MapContainer>
   );
+};
+
+// Component for auto-fitting bounds
+const AutoFitBounds = ({ topRoutes }: { topRoutes: Route[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (topRoutes.some(r => r.path?.length > 0)) {
+      const bounds = topRoutes.flatMap(r => r.path || []);
+      if (bounds.length > 0) {
+        map.fitBounds(bounds);
+      }
+    }
+  }, [topRoutes, map]);
+  return null;
 };
 
 export default RouteHeatmap;

@@ -39,6 +39,28 @@ def generate():
     combined_data['vehicle_type'] = combined_data['vehicle_type'].str.lower()
     print("Combined Data Columns:", combined_data.columns)
     
+    # Filter for Metro Manila vicinity
+    metro_min_lat = 14.388
+    metro_max_lat = 14.777
+    metro_min_lon = 120.936
+    metro_max_lon = 121.137
+    combined_data = combined_data[
+        (combined_data['Lat'] >= metro_min_lat) & 
+        (combined_data['Lat'] <= metro_max_lat) & 
+        (combined_data['Lon'] >= metro_min_lon) & 
+        (combined_data['Lon'] <= metro_max_lon)
+    ]
+    if combined_data.empty:
+        print("Warning: No data in Metro Manila vicinity after filtering.")
+    
+    # Sort combined_data for sequential paths
+    if 'segment_id' in combined_data.columns:
+        combined_data = combined_data.sort_values(['route_id', 'segment_id'])
+    else:
+        # Fallback: sort by cumulative distance within route
+        combined_data['cum_dist'] = combined_data.groupby('route_id')['Distance(km)'].cumsum()
+        combined_data = combined_data.sort_values(['route_id', 'cum_dist'])
+    
     # 1. Summary Statistics
     total_routes = len(combined_data['route_id'].unique())
     avg_distance = float(combined_data['Distance(km)'].mean())
@@ -85,6 +107,11 @@ def generate():
     route_aggregates.replace([np.inf, -np.inf], np.nan, inplace=True)
     route_aggregates.dropna(subset=['energy_per_km'], inplace=True)
     
+    # Capture paths (sequence of [lat, lon]) per route_id
+    route_paths = combined_data.groupby('route_id').apply(
+        lambda g: [[float(row['Lat']), float(row['Lon'])] for _, row in g.iterrows()]
+    ).to_dict()
+    
     # MCDA Scenarios
     scenarios = {
         'eco_friendly': {'energy': 0.2, 'emissions': 0.7, 'time': 0.1},
@@ -99,6 +126,7 @@ def generate():
         
         route_rankings[scenario_name] = []
         for _, route in top_routes.iterrows():
+            path = route_paths.get(route['route_id'], [])  # Get the path for this route
             route_rankings[scenario_name].append({
                 'route_id': route['route_id'],
                 'origin': route['Origin'],
@@ -109,7 +137,8 @@ def generate():
                 'emissions': float(route['Emissions (kg CO2)']),
                 'duration': float(route['Duration (min)']),
                 'energy_per_km': float(route['energy_per_km']),
-                'mcda_score': float(route['mcda_score'])
+                'mcda_score': float(route['mcda_score']),
+                'path': path  # Add path as list of [lat, lon]
             })
     
     # 3. Most Traveled Routes (by frequency)
@@ -128,17 +157,29 @@ def generate():
             'avg_distance': float(route_data['Distance(km)'].mean())
         })
     
-    # 4. Heatmap Data (route density by coordinates)
-    # Sample coordinates to reduce data size (every 10th point)
-    sampled_coords = combined_data[['Lat', 'Lon']].iloc[::10]
-    heatmap_data = sampled_coords.groupby(['Lat', 'Lon']).size().reset_index(name='density')
-    
+    print(f"\n--- Heatmap Data Diagnostics ---")
+    print(f"Unique Lat values in combined_data: {combined_data['Lat'].nunique()}")
+    print(f"Unique Lon values in combined_data: {combined_data['Lon'].nunique()}")
+    print(f"Energy (kWh) descriptive stats in combined_data:\n{combined_data['Energy (kWh)'].describe()}")
+
+    # 4. Heatmap Data (route energy by coordinates)
+    # Use all coordinates to ensure accurate representation
+    heatmap_data = combined_data.groupby(['Lat', 'Lon']).agg({
+        'Energy (kWh)': 'mean',
+        'route_id': 'count'  # Add frequency
+    }).reset_index()
+    heatmap_data['intensity'] = heatmap_data['Energy (kWh)'] * np.log1p(heatmap_data['route_id'])  # Weighted intensity
+
+    print(f"First 5 rows of heatmap_data:\n{heatmap_data.head()}")
+    print(f"Heatmap data descriptive stats for intensity:\n{heatmap_data['intensity'].describe()}")
+    print(f"--------------------------------")
+
     heatmap_points = []
     for _, point in heatmap_data.iterrows():
         heatmap_points.append({
             'lat': float(point['Lat']),
             'lon': float(point['Lon']),
-            'intensity': int(point['density'])
+            'intensity': float(point['intensity'])
         })
     
     # 5. Routing Factor Importance (correlation with energy)
@@ -157,7 +198,6 @@ def generate():
     route_distribution_data.columns = ['range', 'count']
     
     # 7. Elevation Energy Data (for chart)
-    # 7. Elevation Energy Data (fixed column name)
     elevation_energy_data = combined_data.groupby('Steepness Category').agg({
         'Elevation Gain(m)': 'mean',  # Corrected column name
         'Energy (kWh)': 'mean'
@@ -165,7 +205,6 @@ def generate():
     elevation_energy_data.columns = ['steepness_category', 'avg_elevation_gain', 'avg_energy']
 
     # 8. Time Distance Data (aggregated by distance ranges)
-    # Reuse the same bins as route distribution for consistency
     time_distance_data = combined_data.copy()
     time_distance_data['distance_range'] = pd.cut(
         time_distance_data['Distance(km)'], 
