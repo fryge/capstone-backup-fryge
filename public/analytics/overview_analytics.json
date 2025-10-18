@@ -1,22 +1,25 @@
 {
-  "generated_at": "2025-10-16T23:49:37.757058",
+  "generated_at": "2025-10-18T22:40:58.702425",
   "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
   "executive_summary": {
-    "total_routes": 87198,
-    "total_ice_routes": 45525,
-    "total_ev_routes": 41673,
-    "avg_energy_ice": 3.07,
-    "avg_energy_ev": 2.18,
-    "energy_savings_percent": 29.1,
-    "emissions_reduction_kg": 22650.88,
-    "emissions_reduction_percent": 43.4,
+    "total_routes": 14938,
+    "total_ice_routes": 7469,
+    "total_ev_routes": 7469,
+    "total_ice_emissions": 52488.69359999999,
+    "total_ev_emissions": 29509.9749,
+    "total_energy_ice": 140746.1477,
+    "total_energy_ev": 90799.8541,
+    "avg_emissions_ice": 1.135234,
+    "avg_emissions_ev": 0.700101,
+    "avg_energy_ice": 3.044081,
+    "avg_energy_ev": 2.154157,
+    "energy_savings_percent": 29.2,
+    "emissions_reduction_kg": 22978.72,
+    "emissions_reduction_percent": 43.8,
     "fleet_avg_efficiency_ev": 0.319,
     "fleet_avg_efficiency_ice": 0.379,
     "total_distance_km": 686260.36,
-    "avg_distance_per_route": 7.87,
-    "top_finding": "EVs show 29.1% energy savings compared to ICE vehicles.",
-    "key_challenge": "ICE vehicles contribute 52.1 tons of CO2 emissions.",
-    "priority_action": "Focus on EV adoption and optimizing routes for ICE vehicles to reduce emissions."
+    "avg_distance_per_route": 7.87
   },
   "kpis": {
     "most_efficient_route": {
@@ -368,5 +371,183 @@
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     }
-  ]
+  ],
+  "top_predictive_drivers": [
+    {
+      "driver": "distance_category",
+      "type": "categorical",
+      "impact": 26.727,
+      "details": {
+        "Short (<10km)": 1.15,
+        "Medium (10-25km)": 5.07,
+        "Long (25-50km)": 11.1,
+        "Very Long (>50km)": 27.88
+      }
+    },
+    {
+      "driver": "elevation_category",
+      "type": "categorical",
+      "impact": 16.891,
+      "details": {
+        "Low (<50m)": 1.17,
+        "Medium (50-150m)": 4.47,
+        "High (150-300m)": 9.23,
+        "Very High (>300m)": 18.07
+      }
+    },
+    {
+      "driver": "slope_category",
+      "type": "categorical",
+      "impact": 2.142,
+      "details": {
+        "Flat (0-2%)": 2.68,
+        "Gentle (2-5%)": 2.05,
+        "Moderate (5-10%)": 0.96,
+        "Steep (>10%)": 0.54
+      }
+    },
+    {
+      "driver": "Distance(km)",
+      "type": "numerical",
+      "impact": 0.996
+    },
+    {
+      "driver": "Duration (min)",
+      "type": "numerical",
+      "impact": 0.986
+    },
+    {
+      "driver": "Road_Type",
+      "type": "categorical",
+      "impact": 0.894,
+      "details": {
+        "Other/Unknown": 3.07,
+        "State road": 2.18
+      }
+    },
+    {
+      "driver": "vehicle_type",
+      "type": "categorical",
+      "impact": 0.894,
+      "details": {
+        "EV": 2.18,
+        "ICE": 3.07
+      }
+    },
+    {
+      "driver": "time_of_day",
+      "type": "categorical",
+      "impact": 0.546,
+      "details": {
+        "Afternoon": 2.34,
+        "Evening": 2.34,
+        "Morning": 2.88
+      }
+    },
+    {
+      "driver": "Elevation Gain (m)",
+      "type": "numerical",
+      "impact": 0.375
+    },
+    {
+      "driver": "Slope (%)",
+      "type": "numerical",
+      "impact": 0.006
+    }
+  ],
+  "algorithm_performance": {
+    "ev_algorithm_efficiency": 0.319,
+    "ice_algorithm_efficiency": 0.379,
+    "efficiency_difference": 0.06
+  },
+  "vehicle_type_analysis": {
+    "ICE": {
+      "average_energy_per_km": 0.379,
+      "average_distance_km": 8.61,
+      "average_duration_min": 17.15,
+      "total_routes": 45525,
+      "top_impact_factors": [
+        {
+          "driver": "distance_category",
+          "impact": 23.7,
+          "details": {
+            "Short (<10km)": 1.26,
+            "Medium (10-25km)": 5.44,
+            "Long (25-50km)": 11.73,
+            "Very Long (>50km)": 24.96
+          }
+        },
+        {
+          "driver": "slope_category",
+          "impact": 2.594,
+          "details": {
+            "Flat (0-2%)": 3.1,
+            "Gentle (2-5%)": 2.64,
+            "Moderate (5-10%)": 0.92,
+            "Steep (>10%)": 0.51
+          }
+        },
+        {
+          "driver": "time_of_day",
+          "impact": 0.609,
+          "details": {
+            "Afternoon": 2.74,
+            "Evening": 2.72,
+            "Morning": 3.33
+          }
+        },
+        {
+          "driver": "Road_Type",
+          "impact": 0.0,
+          "details": {
+            "Other/Unknown": 3.07
+          }
+        }
+      ]
+    },
+    "EV": {
+      "average_energy_per_km": 0.319,
+      "average_distance_km": 7.06,
+      "average_duration_min": 16.02,
+      "total_routes": 41673,
+      "top_impact_factors": [
+        {
+          "driver": "distance_category",
+          "impact": 32.855,
+          "details": {
+            "Short (<10km)": 1.05,
+            "Medium (10-25km)": 4.6,
+            "Long (25-50km)": 9.67,
+            "Very Long (>50km)": 33.9
+          }
+        },
+        {
+          "driver": "slope_category",
+          "impact": 1.611,
+          "details": {
+            "Flat (0-2%)": 2.21,
+            "Gentle (2-5%)": 1.41,
+            "Moderate (5-10%)": 1.02,
+            "Steep (>10%)": 0.6
+          }
+        },
+        {
+          "driver": "time_of_day",
+          "impact": 0.495,
+          "details": {
+            "Afternoon": 1.9,
+            "Evening": 1.94,
+            "Morning": 2.39
+          }
+        },
+        {
+          "driver": "Road_Type",
+          "impact": 0.0,
+          "details": {
+            "State road": 2.18
+          }
+        }
+      ]
+    }
+  }
 }

@@ -110,7 +110,7 @@ const getStrengthIcon = (strength: string) => {
 };
 
 // Safe data access helpers
-const getScatterPlotData = (scatterPlots: any, key: string): ScatterPlotDataItem[] => {
+const getScatterPlotData = (scatterPlots: Record<string, ScatterPlotDataItem[]> | undefined, key: string): ScatterPlotDataItem[] => {
   if (!scatterPlots) return [];
   
   // Handle both object and array formats
@@ -150,19 +150,82 @@ const getKeyInsights = (analyticsData: PredictiveInsightsAnalyticsData | null): 
 
 // Safe model summary helper
 const getSafeModelSummary = (analyticsData: PredictiveInsightsAnalyticsData | null) => {
+  const zero = { prediction_accuracy: 0, rmse: 0, mae: 0, sample_size: 0 };
+
+  // Convert 76.91 → 0.7691; leave 0.7691 as-is
+  const normalizePct = (x: number | string) => {
+    const n = Number(x) || 0;
+    return n > 1 ? n / 100 : n;
+  };
+
   if (!analyticsData?.model_summary) {
     return {
-      prediction_accuracy: 0,
-      rmse: 0,
-      mae: 0,
-      sample_size: 0,
-      ev: { prediction_accuracy: 0, rmse: 0, mae: 0, sample_size: 0 },
-      ice: { prediction_accuracy: 0, rmse: 0, mae: 0, sample_size: 0 },
+      ...zero,
+      ev: { ...zero },
+      ice: { ...zero },
       training_period: "Unknown",
-      within_2kwh_percent: 0
+      within_2kwh_percent: 0,
+      within_5kwh_percent: 0,
     };
   }
-  return analyticsData.model_summary;
+
+  const ms = analyticsData.model_summary as {
+    combined?: {
+      prediction_accuracy?: number;
+      rmse?: number;
+      mae?: number;
+      sample_size?: number;
+      training_period?: string;
+      within_2kwh_percent?: number;
+      within_5kwh_percent?: number;
+    };
+    ev?: {
+      prediction_accuracy?: number;
+      rmse?: number;
+      mae?: number;
+      sample_size?: number;
+    };
+    ice?: {
+      prediction_accuracy?: number;
+      rmse?: number;
+      mae?: number;
+      sample_size?: number;
+    };
+    prediction_accuracy?: number;
+    rmse?: number;
+    mae?: number;
+    sample_size?: number;
+    training_period?: string;
+    within_2kwh_percent?: number;
+    within_5kwh_percent?: number;
+  };
+  const combined = ms.combined ?? {};
+  const ev = ms.ev ?? {};
+  const ice = ms.ice ?? {};
+
+  return {
+    // keep as FRACTIONS (0–1) because the UI multiplies by 100
+    prediction_accuracy: normalizePct(combined.prediction_accuracy ?? 0),
+    rmse:                combined.rmse ?? 0,
+    mae:                 combined.mae ?? 0,
+    sample_size:         combined.sample_size ?? 0,
+    training_period:     combined.training_period ?? ms.training_period ?? "Unknown",
+    within_2kwh_percent: combined.within_2kwh_percent ?? ms.within_2kwh_percent ?? 0,
+    within_5kwh_percent: combined.within_5kwh_percent ?? ms.within_5kwh_percent ?? 0,
+
+    ev:  {
+      prediction_accuracy: normalizePct(ev.prediction_accuracy ?? 0),
+      rmse: ev.rmse ?? 0,
+      mae: ev.mae ?? 0,
+      sample_size: ev.sample_size ?? 0,
+    },
+    ice: {
+      prediction_accuracy: normalizePct(ice.prediction_accuracy ?? 0),
+      rmse: ice.rmse ?? 0,
+      mae: ice.mae ?? 0,
+      sample_size: ice.sample_size ?? 0,
+    },
+  };
 };
 
 export function PredictiveInsightsPanel() {
@@ -308,10 +371,10 @@ export function PredictiveInsightsPanel() {
           <MetricCard
             title="Model Weight"
             value={`${(
-              featureImportance
-                .slice(0, 3)
-                .reduce((sum: number, item: FeatureImportanceItem) => sum + (item.impact || 0), 0) / 100
-            ).toFixed(0)}%`}
+            featureImportance
+              .slice(0, 3)
+              .reduce((sum: number, item: FeatureImportanceItem) => sum + (item.impact || 0), 0) / 100
+          ).toFixed(0)}%`}
             subtitle="Top 3 variables"
             changeType="positive"
             icon={TrendingUp}
@@ -436,7 +499,7 @@ export function PredictiveInsightsPanel() {
             </div>
           </div>
           <CardDescription>
-            Model trained on {safeModelSummary.sample_size || 1,247} routes from Jan-Sep 2024 with 95% confidence intervals
+            Model trained on {safeModelSummary.sample_size || 1247} routes from Jan-Sep 2024 with 95% confidence intervals
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -446,7 +509,7 @@ export function PredictiveInsightsPanel() {
                 <Database className="h-4 w-4 text-primary" />
                 <p className="text-xs font-semibold text-primary">Dataset Size</p>
               </div>
-              <p className="text-2xl font-bold">{safeModelSummary.sample_size || 1,247}</p>
+              <p className="text-2xl font-bold">{safeModelSummary.sample_size || 1247}</p>
               <p className="text-xs text-muted-foreground mt-1">Routes analyzed</p>
             </div>
             <div className="p-4 bg-success/10 border border-success/20 rounded-lg">

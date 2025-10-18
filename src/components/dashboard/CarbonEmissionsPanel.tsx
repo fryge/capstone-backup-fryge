@@ -9,16 +9,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { 
-  Leaf, 
-  Zap, 
-  TrendingDown, 
-  Gauge, 
-  TreePine, 
-  FileText, 
-  Search, 
+import {
+  Leaf,
+  Zap,
+  TrendingDown,
+  Gauge,
+  TreePine,
+  FileText,
+  Search,
   ArrowUpDown,
-  Info
+  Info,
+  CarIcon
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend, PieChart, Pie, Cell } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -30,8 +31,8 @@ interface CarbonEmissionsPanelProps {
 
 // Constants for calculations
 const GLEC_STANDARD_KG_CO2_PER_KM = 0.231; // Philippines baseline for ICE
-const GRID_EMISSIONS_FACTOR_KG_CO2_PER_KWH = 0.7; // Philippines grid factor
 const KG_CO2_PER_TREE_ANNUAL = 22; // Annual CO2 absorption per tree
+const GLEC_TARGET_KM_PER_KWH = 3.5; // GLEC Framework v3.1 - Minimum energy efficiency for electric vehicles
 
 interface CarbonAnalyticsData {
   summary: {
@@ -49,6 +50,8 @@ interface CarbonAnalyticsData {
     glec_compliance_score: number;
     pollution_prevented_ev_contextual: number;
     pollution_prevented_ice_contextual: number;
+    ev_efficiency: number;
+    ice_efficiency: number;
   };
   monthly_trend: Array<{
     month: string;
@@ -128,10 +131,10 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
     return analyticsData.monthly_trend.filter(item => item.vehicle_type.toLowerCase() === algorithmFilter);
   }, [analyticsData?.monthly_trend, algorithmFilter]);
 
-  const monthlyEmissionsData = useMemo(() => {
-    if (!filteredMonthlyTrend) return [];
+  const unfilteredMonthlyEmissionsData = useMemo(() => {
+    if (!analyticsData?.monthly_trend) return [];
 
-    const groupedData = filteredMonthlyTrend.reduce((acc, item) => {
+    const groupedData = analyticsData.monthly_trend.reduce((acc, item) => {
       const existingMonth = acc.find(data => data.month === item.month);
       if (existingMonth) {
         if (item.vehicle_type === 'ev') {
@@ -151,10 +154,46 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
         });
       }
       return acc;
-    }, [] as Array<{ month: string; evCO2: number; iceCO2: number; evTrees: number; iceTrees: number }>);
+    }, []);
 
-    return groupedData;
-  }, [filteredMonthlyTrend]);
+    return groupedData.map(data => ({
+      month: data.month,
+      evCO2: data.evCO2,
+      iceCO2: data.iceCO2,
+      treeSavings: data.iceTrees - data.evTrees, // Calculate the difference here
+    }));
+  }, [analyticsData?.monthly_trend]);
+
+  const monthlyEmissionsData = useMemo(() => {
+    if (!filteredMonthlyTrend) return [];
+
+    const groupedData = filteredMonthlyTrend.reduce((acc, item) => {
+      const existingMonth = acc.find(data => data.month === item.month);
+      if (existingMonth) {
+        if (item.vehicle_type === 'ev') {
+          existingMonth.evCO2 += item.emissions;
+        } else if (item.vehicle_type === 'ice') {
+          existingMonth.iceCO2 += item.emissions;
+        }
+      } else {
+        acc.push({
+          month: item.month,
+          evCO2: item.vehicle_type === 'ev' ? item.emissions : 0,
+          iceCO2: item.vehicle_type === 'ice' ? item.emissions : 0,
+        });
+      }
+      return acc;
+    }, []);
+
+    // Merge with unfiltered tree savings
+    return groupedData.map(data => {
+      const unfilteredData = unfilteredMonthlyEmissionsData.find(d => d.month === data.month);
+      return {
+        ...data,
+        treeSavings: unfilteredData?.treeSavings || 0,
+      };
+    });
+  }, [filteredMonthlyTrend, unfilteredMonthlyEmissionsData]);
 
   const filteredVehicleComparison = useMemo(() => {
     if (!analyticsData?.vehicle_comparison) return [];
@@ -187,9 +226,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   }) || [];
 
   const getComplianceLabel = (score: number) => {
-    if (score >= 60) return { label: "Excellent", color: "text-success" };
-    if (score >= 40) return { label: "Good", color: "text-success" };
-    if (score >= 20) return { label: "Fair", color: "text-warning" };
+    if (score >= 80) return { label: "Excellent", color: "text-success" };
+    if (score >= 60) return { label: "Good", color: "text-success" };
+    if (score >= 40) return { label: "Fair", color: "text-warning" };
     return { label: "Poor", color: "text-destructive" };
   };
 
@@ -237,29 +276,10 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       iceCO2: d.iceCO2 / 100
     }));
 
-  const treesData = monthlyEmissionsData.map(d => ({
-    month: d.month,
-    trees: d.evTrees + d.iceTrees
-  }));
-
   return (
     <TooltipProvider>
       <div className="space-y-6">
         {/* Controls */}
-        <div className="flex flex-wrap gap-4 p-4 bg-muted/30 rounded-lg border">
-          {/* Removed Dynamically displayed Baseline text */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground cursor-help">
-                <Info className="h-3.5 w-3.5" />
-                <span>Grid EF: <strong>0.7 kg CO₂e/kWh</strong></span>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">
-              <p className="text-xs">Philippines National Grid Standard - Used to convert EV energy (kWh) to CO₂ equivalent</p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
 
         {/* KPI Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -276,7 +296,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
             <TooltipContent>
               {(() => {
                 if (algorithmFilter === "ev") {
-                  return <p>Total CO₂e for Electric Vehicles (EVs):<br />Calculated as the sum of energy consumption (kWh)<br />multiplied by the Grid Emissions Factor (0.7 kg CO₂e/kWh).</p>;
+                  return <p>Total CO₂e for Electric Vehicles (EVs):<br />Calculated as the sum of energy consumption (kWh).</p>;
                 } else if (algorithmFilter === "ice") {
                   return <p>Total CO₂e for Internal Combustion Engine (ICE) Vehicles:<br />Represents the direct CO₂e emissions from your ICE fleet.</p>;
                 } else {
@@ -407,15 +427,36 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                       <div className="space-y-1">
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">EV Average:</span>
-                          <span className="text-sm font-medium">0.089 kg CO₂/km</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">ICE Average:</span>
-                  <span className="text-sm font-medium">0.245 kg CO₂/km</span>
-                </div>
-                <div className="flex justify-between items-center pt-1 border-t">
-                  <span className="text-xs text-muted-foreground">GLEC Standard:</span>
-                  <span className="text-sm font-medium text-success">&lt; {GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂/km</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">0.089 kg CO₂/km</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Your fleet's average CO₂ emissions per kilometer for Electric Vehicles.</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs text-muted-foreground">ICE Average:</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">0.245 kg CO₂/km</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Your fleet's average CO₂ emissions per kilometer for Internal Combustion Engine vehicles.</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <div className="flex justify-between items-center pt-1 border-t">
+                          <span className="text-xs text-muted-foreground">GLEC Standard:</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium text-success underline decoration-dotted cursor-help">&lt; {GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂/km</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>The GLEC Framework's recommended maximum CO₂ emissions per kilometer for compliance.</p>
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                       </div>
                     </div>
@@ -433,15 +474,36 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                       <div className="space-y-1">
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">EV Average:</span>
-                          <span className="text-sm font-medium">4.2 km/kWh</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ev_efficiency?.toFixed(1)} km/kWh</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Your fleet's average energy efficiency for Electric Vehicles (kilometers per kilowatt-hour).</p>
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground">ICE Average:</span>
-                          <span className="text-sm font-medium">12.5 km/L</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ice_efficiency?.toFixed(1)} km/L</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Your fleet's average fuel efficiency for Internal Combustion Engine vehicles (kilometers per liter).</p>
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                         <div className="flex justify-between items-center pt-1 border-t">
                           <span className="text-xs text-muted-foreground">GLEC Target:</span>
-                          <span className="text-sm font-medium text-success">&gt; 3.5 km/kWh</span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="text-sm font-medium text-success underline decoration-dotted cursor-help">&gt; {GLEC_TARGET_KM_PER_KWH} km/kWh</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>The GLEC Framework's minimum energy efficiency target for Electric Vehicles.</p>
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                       </div>
                     </div>
@@ -534,20 +596,36 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* EV vs ICE Comparison */}
           <Card className="flex flex-col overflow-hidden">
-            <CardHeader className="pb-2 px-4 pt-4">
-              <CardTitle className="flex items-center justify-between text-base">
-                <span>Carbon Emission Comparison: EV vs ICE</span>
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="view-mode"
-                    checked={viewMode === "intensity"}
-                    onCheckedChange={(checked) => setViewMode(checked ? "intensity" : "absolute")}
-                  />
-                  <Label htmlFor="view-mode" className="text-xs">
-                    {viewMode === "intensity" ? "Per-km" : "Absolute"}
-                  </Label>
-                </div>
+            <CardHeader className="pb-2 px-4 pt-4 relative">
+              <CardTitle className="flex items-center gap-2">
+                <CarIcon className="h-5 w-5 text-primary" />
+                Carbon Emission Comparison: EV vs ICE
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p>
+                      {viewMode === "intensity"
+                        ? "Carbon emissions are displayed in kilograms of CO₂ equivalent per kilometer (kg CO₂e/km)."
+                        : "Carbon emissions are displayed in kilograms of CO₂ equivalent (kg CO₂e)."}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
               </CardTitle>
+              <CardDescription className="pb-4">
+                Comparison of carbon emissions between Electric Vehicles (EV) and Internal Combustion Engine (ICE) vehicles over time.
+              </CardDescription>
+              <div className="absolute top-4 right-4 flex items-center gap-2">
+                <Switch
+                  id="view-mode"
+                  checked={viewMode === "intensity"}
+                  onCheckedChange={(checked) => setViewMode(checked ? "intensity" : "absolute")}
+                />
+                <Label htmlFor="view-mode" className="text-xs">
+                  {viewMode === "intensity" ? "Per-km" : "Absolute"}
+                </Label>
+              </div>
             </CardHeader>
             <CardContent className="flex-1 p-0">
               <ChartContainer
@@ -568,18 +646,17 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                     data={chartData} 
                     margin={{ top: 20, right: 30, left: 10, bottom: 5 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                    <CartesianGrid vertical={false} />
                     <XAxis 
                       dataKey="month" 
                       tick={{ fontSize: 13 }}
-                      tickLine={false}
                     />
                     <YAxis 
                       tick={{ fontSize: 13 }}
                       tickLine={false}
-                      axisLine={false}
                     />
                     <ChartTooltip content={<ChartTooltipContent />} />
+
                     <Legend 
                       verticalAlign="bottom"
                       height={36}
@@ -610,53 +687,53 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
           {/* Trees Offset */}
           <Card className="flex flex-col overflow-hidden">
             <CardHeader className="pb-2 px-4 pt-4">
-              <CardTitle className="text-base">Trees Saved</CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 p-0">
-              <ChartContainer
-                config={{
-                  trees: {
-                    label: "Trees Required",
-                    color: "hsl(var(--success))",
-                  },
-                }}
-                className="h-[380px] w-full"
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={treesData} 
-                    margin={{ top: 20, right: 30, left: 10, bottom: 5 }}
+              <CardTitle className="flex items-center gap-2">
+              <TreePine className="h-5 w-5 text-primary" />
+              Trees Saved (ICE vs EV)
+            </CardTitle>
+            <CardDescription className="pb-4">
+              Net equivalent number of trees saved by choosing EV over ICE vehicles.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 p-0">
+            <ChartContainer
+              config={{
+                treeSavings: {
+                  label: "Tree Savings",
+                  color: "hsl(var(--chart-2))", // Use a single color for net savings
+                },
+              }}
+              className="h-[420px] w-full"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={monthlyEmissionsData}
+                    margin={{
+                      top: 20, right: 30, left: 10, bottom: 5
+                    }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                    <XAxis 
-                      dataKey="month" 
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 13 }}
+                    />
+                    <YAxis
                       tick={{ fontSize: 13 }}
                       tickLine={false}
                     />
-                    <YAxis 
-                      tick={{ fontSize: 13 }}
-                      tickLine={false}
-                      axisLine={false}
+                    <CartesianGrid vertical={false} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Legend 
+                      verticalAlign="bottom"
+                      height={36}
+                      iconType="square"
+                      iconSize={12}
+                      wrapperStyle={{ paddingTop: '15px', fontSize: '13px' }}
                     />
-                    <ChartTooltip 
-                      content={<ChartTooltipContent />}
-                      labelFormatter={(label) => `${label}`}
-                    />
-                    <Bar 
-                      dataKey="trees" 
-                      fill="hsl(var(--success))" 
-                      radius={[6, 6, 0, 0]}
-                      maxBarSize={60}
-                    />
+                    <Bar dataKey="treeSavings" fill="var(--color-treeSavings)" radius={4} name="Tree Savings" maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
-              <div className="px-4 pb-3 pt-2">
-                <div className="flex items-start gap-2 p-2 bg-muted/30 rounded text-xs text-muted-foreground">
-                  <Info className="h-3 w-3 mt-0.5 shrink-0" />
-                  <span>Assumes 22 kg CO₂e annual absorption per tree (configurable)</span>
-                </div>
-              </div>
+
             </CardContent>
           </Card>
         </div>
