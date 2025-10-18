@@ -25,8 +25,13 @@ def generate():
     avg_energy_ev = ev_data_raw['Energy (kWh)'].mean()
     energy_savings_pct = ((avg_energy_ice - avg_energy_ev) / avg_energy_ice) * 100
 
-    total_emissions_ice = ice_data['Emissions (kg CO2)'].sum()
-    total_emissions_ev = ev_data['Emissions (kg CO2)'].sum()
+    total_energy_ice = ice_data_raw['Energy (kWh)'].sum()
+    total_energy_ev = ev_data_raw['Energy (kWh)'].sum()
+
+    total_emissions_ice = ice_data_raw['Emissions (kg CO2)'].sum()
+    total_emissions_ev = ev_data_raw['Emissions (kg CO2)'].sum()
+    ave_emissions_ice = ice_data_raw['Emissions (kg CO2)'].mean()
+    ave_emissions_ev = ev_data_raw['Emissions (kg CO2)'].mean()
     emissions_reduction = total_emissions_ice - total_emissions_ev
     emissions_reduction_pct = (emissions_reduction / total_emissions_ice) * 100
 
@@ -172,6 +177,12 @@ def generate():
             "total_routes": int(ice_distance_count) + int(ev_distance_count),
             "total_ice_routes": ice_distance_count,
             "total_ev_routes": ev_distance_count,
+            "total_ice_emissions": total_emissions_ice,
+            "total_ev_emissions": total_emissions_ev,
+            "total_energy_ice": total_energy_ice,
+            "total_energy_ev": total_energy_ev,
+            "avg_emissions_ice": round(float(ave_emissions_ice), 6),
+            "avg_emissions_ev": round(float(ave_emissions_ev), 6),
             "avg_energy_ice": round(float(avg_energy_ice), 6),
             "avg_energy_ev": round(float(avg_energy_ev), 6),
             "energy_savings_percent": round(float(energy_savings_pct), 1),

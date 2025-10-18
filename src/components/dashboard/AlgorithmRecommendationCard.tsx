@@ -34,13 +34,13 @@ export function AlgorithmRecommendationCard() {
 
   useEffect(() => {
     // Fetch carbon emissions analytics
-    fetch("/analytics/output/carbon_emissions_analytics.json")
+    fetch("/analytics/carbon_emissions_analytics.json")
       .then((res) => res.json())
       .then((json) => setCarbonData(json.summary))
       .catch((err) => console.error("Failed to load carbon analytics:", err));
 
     // Fetch energy analysis analytics
-    fetch("/analytics/output/energy_analysis_analytics.json")
+    fetch("/analytics/energy_analysis_analytics.json")
       .then((res) => res.json())
       .then((json) => setEnergyData({
         avg_energy_ev: json.summary.avg_energy_ev,
@@ -60,10 +60,10 @@ export function AlgorithmRecommendationCard() {
   }
 
   // 🧮 Compute display values dynamically
-  const reduction = carbonData.reduction_percentage.toFixed(1);
+  const reduction = carbonData.reduction_percentage;
   const evEmission = carbonData.total_emissions_ev.toLocaleString(undefined, { maximumFractionDigits: 1 });
   const iceEmission = carbonData.total_emissions_ice.toLocaleString(undefined, { maximumFractionDigits: 1 });
-  const glecScore = carbonData.glec_compliance_score.toFixed(2);
+  const glecScore = carbonData.glec_compliance_score;
 
   // EV and ICE durations (example values, can be replaced with dynamic values if available)
   const evDuration = 15.85475789;
