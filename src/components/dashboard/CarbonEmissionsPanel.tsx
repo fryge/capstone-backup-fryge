@@ -874,7 +874,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <div className="relative w-64">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by plate or date..."
+                  placeholder="Search by plate..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-8"
