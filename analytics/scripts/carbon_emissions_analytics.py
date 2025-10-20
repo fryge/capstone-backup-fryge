@@ -124,7 +124,54 @@ def generate():
             'emissions_per_km': float(row['emissions_per_km'])
         })
     
-    # 7. GLEC Compliance (assuming GLEC framework standard is 0.231 kg CO2/km for light vehicles - Philippines baseline)
+    # 7. Per-Vehicle Emissions Data
+    # Group by vehicle_used (plate number) and calculate emissions
+    ev_per_vehicle = ev_data_raw.groupby('vehicle_used').agg({
+        'Distance(km)': 'sum',
+        'Emissions (kg CO2)': 'sum'
+    }).reset_index()
+    
+    ice_per_vehicle = ice_data_raw.groupby('vehicle_used').agg({
+        'Distance(km)': 'sum',
+        'Emissions (kg CO2)': 'sum'
+    }).reset_index()
+    
+    # Merge EV and ICE data
+    per_vehicle_data = []
+    all_vehicles = set(ev_per_vehicle['vehicle_used'].tolist() + ice_per_vehicle['vehicle_used'].tolist())
+    
+    for vehicle in all_vehicles:
+        ev_row = ev_per_vehicle[ev_per_vehicle['vehicle_used'] == vehicle]
+        ice_row = ice_per_vehicle[ice_per_vehicle['vehicle_used'] == vehicle]
+        
+        distance = float(ev_row['Distance(km)'].iloc[0]) if len(ev_row) > 0 else (float(ice_row['Distance(km)'].iloc[0]) if len(ice_row) > 0 else 0)
+        ev_emissions_kg = float(ev_row['Emissions (kg CO2)'].iloc[0]) if len(ev_row) > 0 else 0
+        ice_emissions_kg = float(ice_row['Emissions (kg CO2)'].iloc[0]) if len(ice_row) > 0 else 0
+        
+        # Calculate prevented emissions and trees saved
+        prevented_kg = ice_emissions_kg - ev_emissions_kg
+        trees_saved = int(prevented_kg / 22) if prevented_kg > 0 else 0  # 22 kg CO2 per tree per year
+        
+        # Calculate risk band based on total emissions in kg
+        total_emissions_kg = ev_emissions_kg + ice_emissions_kg
+        if total_emissions_kg > 25:  # > 25 kg = High Risk
+            risk_band = "High"
+        elif total_emissions_kg > 15:  # 15-25 kg = Medium Risk
+            risk_band = "Medium"
+        else:  # < 15 kg = Low Risk
+            risk_band = "Low"
+        
+        per_vehicle_data.append({
+            'vehicle_plate': vehicle,
+            'total_distance': distance,
+            'ice_emissions_kg': ice_emissions_kg,
+            'ev_emissions_kg': ev_emissions_kg,
+            'prevented_kg': prevented_kg,
+            'trees_saved': trees_saved,
+            'risk_band': risk_band
+        })
+    
+    # 8. GLEC Compliance (assuming GLEC framework standard is 0.231 kg CO2/km for light vehicles - Philippines baseline)
     glec_standard = 0.231  # kg CO2/km (Philippines baseline)
     
     glec_compliance_score_ev = max(0, min(100, (1 - (emissions_intensity_ev / glec_standard)) * 100))
@@ -157,7 +204,7 @@ def generate():
         'emissions_by_road_type': emissions_by_road_data,
         'emissions_by_slope': emissions_by_slope_data,
         'monthly_trend': monthly_trend,
-        'vehicle_comparison': vehicle_comparison
+        'per_vehicle_data': per_vehicle_data
     }
     
     # Save to output directory
