@@ -125,9 +125,35 @@ const getCorrelationMatrix = (analyticsData: PredictiveInsightsAnalyticsData | n
   return analyticsData?.correlation_matrix || [];
 };
 
-const getFeatureImportance = (analyticsData: PredictiveInsightsAnalyticsData | null): FeatureImportanceItem[] => {
-  return analyticsData?.feature_importance || [];
+const getFeatureImportance = (
+  analyticsData: PredictiveInsightsAnalyticsData | null
+): FeatureImportanceItem[] => {
+  const raw: any[] = (analyticsData?.feature_importance as any[]) || [];
+  if (raw.length === 0) return [];
+
+  // If data already in the expected shape, return as-is
+  const looksCorrect =
+    typeof raw[0]?.name === "string" &&
+    typeof raw[0]?.impact === "number" &&
+    typeof raw[0]?.correlation === "number";
+  if (looksCorrect) return raw as FeatureImportanceItem[];
+
+  // Otherwise, adapt from {feature, importance}
+  const total = raw.reduce((s, r) => s + (r?.importance || 0), 0) || 1;
+  const maxImp = Math.max(...raw.map((r) => r?.importance || 0), 1);
+
+  const adapted = raw.map((r) => ({
+    name: r.feature ?? r.name ?? "Unknown",
+    // 0–100 impact percentage for progress bars / model weight
+    impact: ((r?.importance || 0) / total) * 100,
+    // 0–1 proxy so the correlation-based cards render
+    correlation: (r?.importance || 0) / maxImp,
+  }));
+
+  // Sort by strongest first (used by "Strongest Correlation")
+  return adapted.sort((a, b) => b.correlation - a.correlation);
 };
+
 
 const getKeyInsights = (analyticsData: PredictiveInsightsAnalyticsData | null): KeyInsightItem[] => {
   if (!analyticsData?.key_insights) return [];
@@ -373,7 +399,7 @@ export function PredictiveInsightsPanel() {
             value={`${(
             featureImportance
               .slice(0, 3)
-              .reduce((sum: number, item: FeatureImportanceItem) => sum + (item.impact || 0), 0) / 100
+              .reduce((sum: number, item: FeatureImportanceItem) => sum + (item.impact || 0), 0)
           ).toFixed(0)}%`}
             subtitle="Top 3 variables"
             changeType="positive"
