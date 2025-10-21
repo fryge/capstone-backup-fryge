@@ -314,22 +314,22 @@ const carbonReductionTons = carbonReductionKg / 1000;
       >
         <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
           <TabsTrigger value="overview">
-            <BarChart3 className="h-4 w-4" /> Overview
+            <BarChart3 className="h-4 w-4" />&nbsp;Overview
           </TabsTrigger>
           <TabsTrigger value="emissions">
-            <Leaf className="h-4 w-4" /> Carbon Emissions
+            <Leaf className="h-4 w-4" />&nbsp;Carbon Emissions
           </TabsTrigger>
           <TabsTrigger value="route-analysis">
-            <FileText className="h-4 w-4" /> Route Analysis
+            <FileText className="h-4 w-4" />&nbsp;Route Analysis
           </TabsTrigger>
           <TabsTrigger value="energy">
-            <Battery className="h-4 w-4" /> Energy Analysis
+            <Battery className="h-4 w-4" />&nbsp;Energy Analysis
           </TabsTrigger>
           <TabsTrigger value="model-diagnostics">
-            <Lightbulb className="h-4 w-4" /> Predictive Insights
+            <Lightbulb className="h-4 w-4" />&nbsp;Predictive Insights
           </TabsTrigger>
           <TabsTrigger value="optimization">
-            <Target className="h-4 w-4" /> Optimization
+            <Target className="h-4 w-4" />&nbsp;Optimization
           </TabsTrigger>
         </TabsList>
 

@@ -5,6 +5,7 @@ Computes emissions data for the Carbon Emissions dashboard tab
 import sys
 from pathlib import Path
 import json
+import pandas as pd
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -15,10 +16,19 @@ def generate():
     """Generate carbon emissions analytics"""
     combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
     combined_data['vehicle_type'] = combined_data['vehicle_type'].str.strip().str.lower()
-    
+
     # 1. Total Emissions by Vehicle Type
     # Filter out rows where 'Distance(km)' is not positive for combined data
     combined_data_filtered = combined_data_raw[combined_data_raw['Distance(km)'] > 0]
+    
+    # Calculate per-trip emission ranges for Vehicle Emissions Legend
+    ice_trips = ice_data_raw[ice_data_raw['Emissions (kg CO2)'] > 0]
+    ev_trips = ev_data_raw[ev_data_raw['Emissions (kg CO2)'] > 0]
+    
+    ice_emission_min = float(ice_trips['Emissions (kg CO2)'].quantile(0.10))
+    ice_emission_max = float(ice_trips['Emissions (kg CO2)'].quantile(0.90))
+    ev_emission_min = float(ev_trips['Emissions (kg CO2)'].quantile(0.10))
+    ev_emission_max = float(ev_trips['Emissions (kg CO2)'].quantile(0.90))
 
     total_emissions_ice = float(ice_data_raw['Emissions (kg CO2)'].sum())
     total_emissions_ev = float(ev_data_raw['Emissions (kg CO2)'].sum())
@@ -44,13 +54,13 @@ def generate():
     
     # 2. Emissions Intensity (per km)
     total_distance_ice = float(ice_data_raw['Distance(km)'].sum())
-    total_distance_ev = float(ev_data['Distance(km)'].sum())
+    total_distance_ev = float(ev_data_raw['Distance(km)'].sum())
     total_distance_combined = float(combined_data_filtered['Distance(km)'].sum())
     
     total_distance_ev_raw = float(ev_data_raw['Distance(km)'].sum())
     
     emissions_intensity_ice = total_emissions_ice / total_distance_ice if total_distance_ice > 0 else 0
-    emissions_intensity_ev = total_emissions_ev / total_distance_ev_raw if total_distance_ev_raw > 0 else 0
+    emissions_intensity_ev = total_emissions_ev / total_distance_ev if total_distance_ev > 0 else 0
     emissions_intensity_combined = total_emissions_combined / total_distance_combined if total_distance_combined > 0 else 0
     
     # 3. Emissions by Road Type
@@ -94,16 +104,29 @@ def generate():
         })
     
     # 5. Monthly Emissions Trend
-    monthly_emissions = combined_data.groupby(['month', 'vehicle_type']).agg({
-        'Emissions (kg CO2)': 'sum'
-    }).reset_index()
+    monthly_emissions_ice = ice_data_raw.groupby(pd.to_datetime(ice_data_raw['date_id'], format='%m%d%Y').dt.strftime('%Y-%m')).agg(
+        emissions=('Emissions (kg CO2)', 'sum')
+    ).reset_index().rename(columns={'date_id': 'month'})
+    monthly_emissions_ice['vehicle_type'] = 'ice'
+
+    monthly_emissions_ev = ev_data_raw.groupby(pd.to_datetime(ev_data_raw['date_id'], format='%m%d%Y').dt.strftime('%Y-%m')).agg(
+        emissions=('Emissions (kg CO2)', 'sum')
+    ).reset_index().rename(columns={'date_id': 'month'})
+    monthly_emissions_ev['vehicle_type'] = 'ev'
+
+    monthly_emissions = pd.concat([monthly_emissions_ice, monthly_emissions_ev], ignore_index=True)
+    
+    # Sort by year_month to ensure correct chronological order
+    monthly_emissions['month'] = pd.to_datetime(monthly_emissions['month'])
+    monthly_emissions = monthly_emissions.sort_values(by='month').reset_index(drop=True)
+    monthly_emissions['month'] = monthly_emissions['month'].dt.strftime('%Y-%m')
     
     monthly_trend = []
     for _, row in monthly_emissions.iterrows():
         monthly_trend.append({
             'month': row['month'],
             'vehicle_type': row['vehicle_type'],
-            'emissions': float(row['Emissions (kg CO2)'])
+            'emissions': float(row['emissions'])
         })
     
     # 6. Vehicle Comparison Table (top emitters)
@@ -150,17 +173,27 @@ def generate():
         
         # Calculate prevented emissions and trees saved
         prevented_kg = ice_emissions_kg - ev_emissions_kg
-        trees_saved = int(prevented_kg / 22) if prevented_kg > 0 else 0  # 22 kg CO2 per tree per year
+        trees_saved = round(prevented_kg / 22) if prevented_kg > 0 else 0  # 22 kg CO2 per tree per year
         
-        # Calculate risk band based on total emissions in kg
-        total_emissions_kg = ev_emissions_kg + ice_emissions_kg
-        if total_emissions_kg > 25:  # > 25 kg = High Risk
-            risk_band = "High"
-        elif total_emissions_kg > 15:  # 15-25 kg = Medium Risk
-            risk_band = "Medium"
-        else:  # < 15 kg = Low Risk
-            risk_band = "Low"
+        # Determine actual vehicle type based on emissions data
+        actual_vehicle_type = "EV" if ev_emissions_kg > 0 else "ICE"
+
+        # Calculate emissions intensity for EV and ICE separately
+        per_vehicle_emissions_intensity_ev = (ev_emissions_kg / distance) if distance > 0 else 0
+        per_vehicle_emissions_intensity_ice = (ice_emissions_kg / distance) if distance > 0 else 0
+
+        # Risk bands based on comparison to 0.231 kg/km standard
+        def calculate_risk_band(intensity):
+            if intensity > 0.25:  # Worse than industry standard
+                return "High"
+            elif intensity > 0.15:  # Within acceptable range
+                return "Medium"
+            else:  # Better than industry standard
+                return "Low"
         
+        risk_band_ev = calculate_risk_band(per_vehicle_emissions_intensity_ev)
+        risk_band_ice = calculate_risk_band(per_vehicle_emissions_intensity_ice)
+
         per_vehicle_data.append({
             'vehicle_plate': vehicle,
             'total_distance': distance,
@@ -168,7 +201,9 @@ def generate():
             'ev_emissions_kg': ev_emissions_kg,
             'prevented_kg': prevented_kg,
             'trees_saved': trees_saved,
-            'risk_band': risk_band
+            'risk_band_ev': risk_band_ev,
+            'risk_band_ice': risk_band_ice,
+            'actual_vehicle_type': actual_vehicle_type
         })
     
     # 8. GLEC Compliance (assuming GLEC framework standard is 0.231 kg CO2/km for light vehicles - Philippines baseline)
@@ -200,6 +235,17 @@ def generate():
             'glec_compliance_score_all': glec_compliance_score_all,
             'ev_efficiency': ev_efficiency,
             'ice_efficiency': ice_efficiency
+        },
+        'vehicle_emission_ranges': {
+            'ice_min_kg': ice_emission_min,
+            'ice_max_kg': ice_emission_max,
+            'ev_min_kg': ev_emission_min,
+            'ev_max_kg': ev_emission_max
+        },
+        'risk_band_thresholds': {
+            'high': 0.25,  # kg CO2/km
+            'medium': 0.15,  # kg CO2/km
+            'low': 0.0  # kg CO2/km
         },
         'emissions_by_road_type': emissions_by_road_data,
         'emissions_by_slope': emissions_by_slope_data,
