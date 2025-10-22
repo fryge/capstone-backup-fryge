@@ -1,8 +1,8 @@
 {
   "summary": {
-    "total_energy_ice": 139819.9405,
-    "total_energy_ev": 90715.32229999999,
-    "total_energy_all": 230535.2628,
+    "peak_energy_ice": 302.3438,
+    "peak_energy_ev": 2717.6281,
+    "peak_energy_all": 2717.6281,
     "avg_energy_ice": 3.044081401937884,
     "avg_energy_ev": 2.15415658228749,
     "avg_energy_all": 2.6196839105298295,

@@ -17,6 +17,7 @@ interface MetricCardProps {
   colorAccent?: string;
   tooltip?: ReactNode;
   badgeText?: string;
+  valueChangeType?: "positive" | "negative" | "neutral";
 }
 
 export function MetricCard({
@@ -31,6 +32,7 @@ export function MetricCard({
   colorAccent = "border-l-primary",
   tooltip,
   badgeText,
+  valueChangeType = "neutral",
 }: MetricCardProps) {
   const getChangeColor = (type: string) => {
     switch (type) {
@@ -39,7 +41,7 @@ export function MetricCard({
       case "negative":
         return "text-destructive";
       default:
-        return "text-muted-foreground";
+        return "text-foreground";
     }
   };
 
@@ -50,7 +52,7 @@ export function MetricCard({
           <div className="space-y-2 flex-1">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
             <div className="space-y-1">
-              <p className="text-2xl font-bold text-foreground">{value}</p>
+              <p className={cn("text-2xl font-bold", getChangeColor(valueChangeType))}>{value}</p>
               {subtitle && (
                 <p className="text-xs text-muted-foreground">{subtitle}</p>
               )}

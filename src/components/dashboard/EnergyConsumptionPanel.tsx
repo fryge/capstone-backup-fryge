@@ -24,9 +24,9 @@ interface EnergyAnalyticsData {
     avg_energy_ev: number;
     avg_energy_ice: number;
     avg_energy_all: number;
-    total_energy_ev: number;
-    total_energy_ice: number;
-    total_energy_all: number;
+    peak_energy_ev: number;
+    peak_energy_ice: number;
+    peak_energy_all: number;
     energy_efficiency_improvement: number;
     high_consumption_routes_percentage: number;
     high_consumption_routes_percentage_ice: number;
@@ -85,36 +85,44 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           }
           changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.avg_energy_ice > analyticsData.summary.avg_energy_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.avg_energy_ev > analyticsData.summary.avg_energy_ice ? "positive" : "negative") : "neutral"}
           icon={Battery}
+          tooltip={
+            algorithmFilter === 'ev'
+              ? "Average energy consumed per trip segment for Electric Vehicles."
+              : algorithmFilter === 'ice'
+                ? "Average energy consumed per trip segment for Internal Combustion Engine vehicles."
+                : "Average energy consumed per trip segment across all vehicle types."
+          }
         />
         <MetricCard
           title="Peak Consumption"
-          value={algorithmFilter === 'ev' ? analyticsData?.summary?.total_energy_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.total_energy_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.total_energy_all?.toFixed(1) + " kWh" || "N/A"}
+          value={algorithmFilter === 'ev' ? analyticsData?.summary?.peak_energy_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.peak_energy_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.peak_energy_all?.toFixed(1) + " kWh" || "N/A"}
           change={
             algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.total_energy_ev !== 0
-                ? `${(((analyticsData.summary.total_energy_ice - analyticsData.summary.total_energy_ev) / analyticsData.summary.total_energy_ev) * 100).toFixed(1)}% vs ICE`
+              ? (analyticsData?.summary && analyticsData.summary.peak_energy_ev !== 0
+                ? `${(((analyticsData.summary.peak_energy_ice - analyticsData.summary.peak_energy_ev) / analyticsData.summary.peak_energy_ev) * 100).toFixed(1)}% vs ICE`
                 : "")
               : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.total_energy_ice !== 0
-                  ? `${(((analyticsData.summary.total_energy_ev - analyticsData.summary.total_energy_ice) / analyticsData.summary.total_energy_ice) * 100).toFixed(1)}% vs EV`
+                ? (analyticsData?.summary && analyticsData.summary.peak_energy_ice !== 0
+                  ? `${(((analyticsData.summary.peak_energy_ev - analyticsData.summary.peak_energy_ice) / analyticsData.summary.peak_energy_ice) * 100).toFixed(1)}% vs EV`
                   : "")
                 : ""
           }
-          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.total_energy_ice > analyticsData.summary.total_energy_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.total_energy_ev > analyticsData.summary.total_energy_ice ? "positive" : "negative") : "neutral"}
+          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.peak_energy_ice > analyticsData.summary.peak_energy_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.peak_energy_ev > analyticsData.summary.peak_energy_ice ? "positive" : "negative") : "neutral"}
           icon={Zap}
+          tooltip={
+            algorithmFilter === 'ev'
+              ? "Maximum energy consumed in a single trip segment for Electric Vehicles."
+              : algorithmFilter === 'ice'
+                ? "Maximum energy consumed in a single trip segment for Internal Combustion Engine vehicles."
+                : "Maximum energy consumed in a single trip segment across all vehicle types."
+          }
         />
         <MetricCard
           title="Efficiency Score"
           value={analyticsData?.summary?.energy_efficiency_improvement?.toFixed(1) + "%" || "N/A"}
-          change={
-            algorithmFilter === 'ev'
-              ? (analyticsData?.summary ? `${analyticsData.summary.energy_efficiency_improvement > 0 ? "+" : ""}${analyticsData.summary.energy_efficiency_improvement.toFixed(1)}% vs ICE` : "")
-              : algorithmFilter === 'ice'
-                ? (analyticsData?.summary ? `${analyticsData.summary.energy_efficiency_improvement > 0 ? "+" : ""}${analyticsData.summary.energy_efficiency_improvement.toFixed(1)}% vs EV` : "")
-                : ""
-          }
-          changeType={algorithmFilter === 'all' ? "neutral" : (analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement > 0 ? "positive" : "negative")}
           icon={TrendingUp}
+          tooltip="Represents the percentage improvement in energy efficiency of Electric Vehicles compared to Internal Combustion Engine vehicles. A positive score indicates EVs consume less energy per kilometer."
+          valueChangeType={analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement > 0 ? "positive" : analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement < 0 ? "negative" : "neutral"}
         />
         <MetricCard
           title="High Consumption Routes"

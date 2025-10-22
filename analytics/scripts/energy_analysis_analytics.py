@@ -125,9 +125,9 @@ def generate():
     
     # 5. Summary Statistics
     summary = {
-        'total_energy_ice': float(ice_data['Energy (kWh)'].sum()),
-        'total_energy_ev': float(ev_data['Energy (kWh)'].sum()),
-        'total_energy_all': float(combined_data['Energy (kWh)'].sum()),
+        'peak_energy_ice': float(ice_data['Energy (kWh)'].max()),
+        'peak_energy_ev': float(ev_data['Energy (kWh)'].max()),
+        'peak_energy_all': float(combined_data['Energy (kWh)'].max()),
         'avg_energy_ice':  float(ice_data_raw['Energy (kWh)'].mean()),
         'avg_energy_ev': float(ev_data_raw['Energy (kWh)'].mean()),
         'avg_energy_all': float(combined_data_raw['Energy (kWh)'].mean()),
