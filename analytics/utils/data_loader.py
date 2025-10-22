@@ -57,8 +57,9 @@ def preprocess_data(df):
     df['cost_per_route'] = df['Energy (kWh)'] * 0.15  # PHP 0.15 per kWh
     
     # Parse date (format: 3012024 = 30-01-2024)
-    df['date'] = pd.to_datetime(df['date_id'], format='%d%m%Y', errors='coerce')
+    df['date'] = pd.to_datetime(df['date_id'], format='%m%d%Y', errors='coerce')
     df['month'] = df['date'].dt.to_period('M')
+    df['year_month'] = df['date'].dt.strftime('%Y-%m')
     df['week'] = df['date'].dt.isocalendar().week
     
     # Create route identifier and derived location fields

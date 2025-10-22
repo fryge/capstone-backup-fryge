@@ -79,4 +79,131 @@ FROM (
         "Distance(km)" IS NOT NULL AND "Distance(km)"::NUMERIC <> 0
 ) AS combined_data;
 
--- 
+-- Carbon Emission Comparison: EV vs ICE
+SELECT
+    TO_CHAR(TO_DATE(
+        CASE
+            WHEN LENGTH(date_id) = 7 THEN '0' || date_id
+            ELSE date_id
+        END,
+    'MMDDYYYY'), 'YYYY-MM') AS year_month,
+    'EV' AS vehicle_type,
+    ROUND(SUM("Emissions (kg CO2)"::NUMERIC), 3) AS total_emissions
+FROM
+    ev_stops
+GROUP BY
+    TO_CHAR(TO_DATE(
+        CASE
+            WHEN LENGTH(date_id) = 7 THEN '0' || date_id
+            ELSE date_id
+        END,
+    'MMDDYYYY'), 'YYYY-MM')
+UNION ALL
+SELECT
+    TO_CHAR(TO_DATE(
+        CASE
+            WHEN LENGTH(date_id) = 7 THEN '0' || date_id
+            ELSE date_id
+        END,
+    'MMDDYYYY'), 'YYYY-MM') AS year_month,
+    'ICE' AS vehicle_type,
+    ROUND(SUM("Emissions (kg CO2)"::NUMERIC), 3) AS total_emissions
+FROM
+    ice_stops
+GROUP BY
+    TO_CHAR(TO_DATE(
+        CASE
+            WHEN LENGTH(date_id) = 7 THEN '0' || date_id
+            ELSE date_id
+        END,
+    'MMDDYYYY'), 'YYYY-MM')
+ORDER BY
+    year_month, vehicle_type;
+
+-- Trees Saved
+SELECT
+    COALESCE(T1.month, T2.month) AS month,
+    SUM(
+        CASE
+            WHEN (COALESCE(T2.monthly_ice_emissions, 0) - COALESCE(T1.monthly_ev_emissions, 0)) > 0
+            THEN ROUND((COALESCE(T2.monthly_ice_emissions, 0) - COALESCE(T1.monthly_ev_emissions, 0)) / 22)
+            ELSE 0
+        END
+    ) AS trees_saved
+FROM
+    (SELECT
+        TO_CHAR(TO_DATE(date_id, 'MMDDYYYY'), 'YYYY-MM') AS month,
+        SUM("Emissions (kg CO2)"::NUMERIC) AS monthly_ev_emissions
+    FROM
+        ev_stops
+    GROUP BY
+        TO_CHAR(TO_DATE(date_id, 'MMDDYYYY'), 'YYYY-MM')) AS T1
+FULL OUTER JOIN
+    (SELECT
+        TO_CHAR(TO_DATE(date_id, 'MMDDYYYY'), 'YYYY-MM') AS month,
+        SUM("Emissions (kg CO2)"::NUMERIC) AS monthly_ice_emissions
+    FROM
+        ice_stops
+    GROUP BY
+        TO_CHAR(TO_DATE(date_id, 'MMDDYYYY'), 'YYYY-MM')) AS T2
+ON
+    T1.month = T2.month
+GROUP BY
+    COALESCE(T1.month, T2.month)
+ORDER BY
+    month;
+
+-- Per-Vehicle Emissions Data
+WITH AggregatedICE AS (
+    SELECT
+        "vehicle_used",
+        SUM("Distance(km)"::NUMERIC) AS ice_total_distance,
+        SUM("Emissions (kg CO2)"::NUMERIC) AS ice_emissions_kg
+    FROM
+        ice_stops
+    GROUP BY
+        "vehicle_used"
+), AggregatedEV AS (
+    SELECT
+        "vehicle_used",
+        SUM("Distance(km)"::NUMERIC) AS ev_total_distance,
+        SUM("Emissions (kg CO2)"::NUMERIC) AS ev_emissions_kg
+    FROM
+        ev_stops
+    GROUP BY
+        "vehicle_used"
+)
+SELECT
+    COALESCE(ice."vehicle_used", ev."vehicle_used") AS vehicle_plate,
+    -- Total distance for the vehicle, prioritizing EV distance if available, otherwise ICE distance
+    ROUND(COALESCE(ev.ev_total_distance, ice.ice_total_distance, 0), 3) AS total_distance,
+    -- Total ICE emissions for the vehicle
+    ROUND(COALESCE(ice.ice_emissions_kg, 0), 3) AS ice_emissions_kg,
+    -- Total EV emissions for the vehicle
+    ROUND(COALESCE(ev.ev_emissions_kg, 0), 3) AS ev_emissions_kg,
+    -- Emissions prevented (ICE emissions - EV emissions)
+    ROUND((COALESCE(ice.ice_emissions_kg, 0) - COALESCE(ev.ev_emissions_kg, 0)), 3) AS prevented_kg,
+    -- Estimated trees saved (prevented_kg / 22 kg CO2 per tree per year)
+    CASE
+        WHEN (COALESCE(ice.ice_emissions_kg, 0) - COALESCE(ev.ev_emissions_kg, 0)) > 0
+        THEN ROUND((COALESCE(ice.ice_emissions_kg, 0) - COALESCE(ev.ev_emissions_kg, 0)) / 22.0)
+        ELSE 0
+    END AS trees_saved,
+    -- Risk Band EV (actual value): EV CO₂e (kg) / Total Distance (km)
+    ROUND(CASE
+        WHEN COALESCE(ev.ev_total_distance, ice.ice_total_distance, 0) > 0
+        THEN COALESCE(ev.ev_emissions_kg, 0) / COALESCE(ev.ev_total_distance, ice.ice_total_distance, 0)
+        ELSE 0
+    END, 3) AS risk_band_ev_value,
+    -- Risk Band ICE (actual value): ICE CO₂e (kg) / Total Distance (km)
+    ROUND(CASE
+        WHEN COALESCE(ev.ev_total_distance, ice.ice_total_distance, 0) > 0
+        THEN COALESCE(ice.ice_emissions_kg, 0) / COALESCE(ev.ev_total_distance, ice.ice_total_distance, 0)
+        ELSE 0
+    END, 3) AS risk_band_ice_value
+FROM
+    AggregatedICE AS ice
+FULL OUTER JOIN
+    AggregatedEV AS ev
+ON
+    ice."vehicle_used" = ev."vehicle_used";

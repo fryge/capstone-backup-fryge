@@ -1,12 +1,18 @@
 {
   "summary": {
-    "total_energy_ice": 139819.9405,
-    "total_energy_ev": 90715.32229999999,
+    "peak_energy_ice": 302.3438,
+    "peak_energy_ev": 2717.6281,
+    "peak_energy_all": 2717.6281,
     "avg_energy_ice": 3.044081401937884,
     "avg_energy_ev": 2.15415658228749,
-    "avg_energy_per_km_ice": 0.3791108083970406,
-    "avg_energy_per_km_ev": 0.31913309373892623,
-    "energy_efficiency_improvement": 15.820629042920887
+    "avg_energy_all": 2.6196839105298295,
+    "avg_energy_per_km_ice": 0.3648263493086277,
+    "avg_energy_per_km_ev": 0.3191234951979045,
+    "avg_energy_per_km_all": 0.34298439147294146,
+    "energy_efficiency_improvement": 12.527289818110281,
+    "high_consumption_routes_percentage_ev": 0.031195258320735247,
+    "high_consumption_routes_percentage_ice": 0.019769357495881382,
+    "high_consumption_routes_percentage_all": 0.025229936466432717
   },
   "energy_by_distance": [
     {

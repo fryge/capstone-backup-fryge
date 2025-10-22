@@ -53,16 +53,33 @@ interface CarbonAnalyticsData {
     ev_efficiency: number;
     ice_efficiency: number;
   };
+  vehicle_emission_ranges: {
+    ice_min_kg: number;
+    ice_max_kg: number;
+    ev_min_kg: number;
+    ev_max_kg: number;
+  };
+  risk_band_thresholds: {
+    high: number;
+    medium: number;
+    low: number;
+  };
   monthly_trend: Array<{
     month: string;
     vehicle_type: string;
     emissions: number;
   }>;
-  vehicle_comparison: Array<{
+  per_vehicle_data: Array<{
     vehicle_plate: string;
     total_distance: number;
-    vehicle_type: string;
-    total_emissions: number;
+    ice_emissions_kg: number;
+    ev_emissions_kg: number;
+    prevented_kg: number;
+    trees_saved: number;
+    risk_band: string;
+    risk_band_ev: string;
+    risk_band_ice: string;
+    actual_vehicle_type: string;
   }>;
 }
 
@@ -74,6 +91,14 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   const [baseline, setBaseline] = useState("industry");
   const [analyticsData, setAnalyticsData] = useState<CarbonAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Pagination states for charts
+  const [emissionsChartPage, setEmissionsChartPage] = useState(0);
+  const [treesChartPage, setTreesChartPage] = useState(0);
+  const [vehicleTablePage, setVehicleTablePage] = useState(0);
+  
+  const ITEMS_PER_PAGE = 7; // 7 months per page
+  const VEHICLES_PER_PAGE = 10; // 10 vehicles per page
 
   // Fetch carbon emissions analytics data
   useEffect(() => {
@@ -139,18 +164,14 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       if (existingMonth) {
         if (item.vehicle_type === 'ev') {
           existingMonth.evCO2 += item.emissions;
-          existingMonth.evTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
         } else if (item.vehicle_type === 'ice') {
           existingMonth.iceCO2 += item.emissions;
-          existingMonth.iceTrees += Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL);
         }
       } else {
         acc.push({
           month: item.month,
           evCO2: item.vehicle_type === 'ev' ? item.emissions : 0,
           iceCO2: item.vehicle_type === 'ice' ? item.emissions : 0,
-          evTrees: item.vehicle_type === 'ev' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
-          iceTrees: item.vehicle_type === 'ice' ? Math.round(item.emissions / KG_CO2_PER_TREE_ANNUAL) : 0,
         });
       }
       return acc;
@@ -160,7 +181,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       month: data.month,
       evCO2: data.evCO2,
       iceCO2: data.iceCO2,
-      treeSavings: data.iceTrees - data.evTrees, // Calculate the difference here
+      treeSavings: Math.round((data.iceCO2 - data.evCO2) / KG_CO2_PER_TREE_ANNUAL), // Calculate the difference here and then round
     }));
   }, [analyticsData?.monthly_trend]);
 
@@ -195,35 +216,21 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
     });
   }, [filteredMonthlyTrend, unfilteredMonthlyEmissionsData]);
 
-  const filteredVehicleComparison = useMemo(() => {
-    if (!analyticsData?.vehicle_comparison) return [];
-    if (algorithmFilter === "all") return analyticsData.vehicle_comparison;
-    return analyticsData.vehicle_comparison.filter(item => item.vehicle_type.toLowerCase() === algorithmFilter);
-  }, [analyticsData?.vehicle_comparison, algorithmFilter]);
-
-  const vehicleTableData = filteredVehicleComparison.map((item: { vehicle_plate: string; total_distance: number; vehicle_type: string; total_emissions: number }) => {
-    const iceEmissions = item.vehicle_type === 'ice' ? item.total_emissions : 0;
-    const evEmissions = item.vehicle_type === 'ev' ? item.total_emissions : 0;
-    const prevented = iceEmissions - evEmissions; // Simplified, actual calculation might be more complex
-    const trees = Math.round(prevented / KG_CO2_PER_TREE_ANNUAL);
-
-    let riskBand = "Low";
-    if (item.total_emissions > 25000) { // Example threshold, adjust as needed
-      riskBand = "High";
-    } else if (item.total_emissions > 15000) {
-      riskBand = "Medium";
-    }
-
-    return {
+  // Use per_vehicle_data from analytics
+  const vehicleTableData = useMemo(() => {
+    if (!analyticsData?.per_vehicle_data) return [];
+    
+    return analyticsData.per_vehicle_data.map(item => ({
       plate: item.vehicle_plate,
-      distance: item.total_distance,
-      iceCO2: iceEmissions,
-      evCO2: evEmissions,
-      prevented: prevented,
-      trees: trees,
-      riskBand: riskBand,
-    };
-  }) || [];
+      distance: item.total_distance, // Keep as number for proper sorting
+      iceCO2: item.ice_emissions_kg,
+      evCO2: item.ev_emissions_kg,
+      prevented: item.prevented_kg,
+      trees: item.trees_saved,
+      riskBandEv: item.risk_band_ev,
+      riskBandIce: item.risk_band_ice,
+    }));
+  }, [analyticsData?.per_vehicle_data]);
 
   const getComplianceLabel = (score: number) => {
     if (score >= 80) return { label: "Excellent", color: "text-success" };
@@ -232,16 +239,23 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
     return { label: "Poor", color: "text-destructive" };
   };
 
-  const getRiskColor = (riskBand: string) => {
+  const getRiskColor = (riskBand: string, vehicleType?: string) => {
+    let baseStyle = "";
+    if (vehicleType === "EV") {
+      baseStyle = "bg-blue-100 text-blue-800"; // Example: EV specific styling
+    } else if (vehicleType === "ICE") {
+      baseStyle = "bg-red-100 text-red-800"; // Example: ICE specific styling
+    }
+
     switch (riskBand) {
       case "Low":
-        return "bg-green-100 text-green-800";
+        return `${baseStyle} bg-green-100 text-green-800`;
       case "Medium":
-        return "bg-yellow-100 text-yellow-800";
+        return `${baseStyle} bg-yellow-100 text-yellow-800`;
       case "High":
-        return "bg-red-100 text-red-800";
+        return `${baseStyle} bg-red-100 text-red-800`;
       default:
-        return "bg-gray-100 text-gray-800";
+        return `${baseStyle} bg-gray-100 text-gray-800`;
     }
   };
 
@@ -257,7 +271,15 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       const aValue = a[sortField as keyof typeof a];
       const bValue = b[sortField as keyof typeof b];
       const direction = sortDirection === "asc" ? 1 : -1;
-      return aValue < bValue ? -direction : aValue > bValue ? direction : 0;
+
+      // Handle numerical sorting for distance, otherwise string sorting
+      if (sortField === "distance") {
+        return (aValue as number - (bValue as number)) * direction;
+      } else if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return aValue.localeCompare(bValue) * direction;
+      } else {
+        return aValue < bValue ? -direction : aValue > bValue ? direction : 0;
+      }
     });
 
   const handleSort = (field: string) => {
@@ -275,6 +297,29 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       evCO2: d.evCO2 / 100, // Convert to per-km intensity
       iceCO2: d.iceCO2 / 100
     }));
+  
+  // Paginated data for charts
+  const paginatedEmissionsData = useMemo(() => {
+    const start = emissionsChartPage * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    return chartData.slice(start, end);
+  }, [chartData, emissionsChartPage]);
+  
+  const paginatedTreesData = useMemo(() => {
+    const start = treesChartPage * ITEMS_PER_PAGE;
+    const end = start + ITEMS_PER_PAGE;
+    return monthlyEmissionsData.slice(start, end);
+  }, [monthlyEmissionsData, treesChartPage]);
+  
+  const paginatedVehicleData = useMemo(() => {
+    const start = vehicleTablePage * VEHICLES_PER_PAGE;
+    const end = start + VEHICLES_PER_PAGE;
+    return filteredData.slice(start, end);
+  }, [filteredData, vehicleTablePage]);
+  
+  const totalEmissionsPages = Math.ceil(chartData.length / ITEMS_PER_PAGE);
+  const totalTreesPages = Math.ceil(monthlyEmissionsData.length / ITEMS_PER_PAGE);
+  const totalVehiclePages = Math.ceil(filteredData.length / VEHICLES_PER_PAGE);
 
   return (
     <TooltipProvider>
@@ -362,15 +407,29 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               </div>
             </TooltipTrigger>
             <TooltipContent className="w-80">
-              {(() => {
-                if (algorithmFilter === "ev") {
-                  return <p>CO₂e emissions per km for Electric Vehicles.</p>;
-                } else if (algorithmFilter === "ice") {
-                  return <p>CO₂e emissions per km for Internal Combustion Engine vehicles.</p>;
-                } else {
-                  return <p>Average CO₂e emissions per km for the entire fleet (EV and ICE).</p>;
-                }
-              })()}
+              <div className="space-y-2">
+                {(() => {
+                  if (algorithmFilter === "ev") {
+                    return (
+                      <>
+                        <p>CO₂e emissions per km for Electric Vehicles.</p>
+                      </>
+                    );
+                  } else if (algorithmFilter === "ice") {
+                    return (
+                      <>
+                        <p>CO₂e emissions per km for Internal Combustion Engine vehicles.</p>
+                      </>
+                    );
+                  } else {
+                    return (
+                      <>
+                        <p>Average CO₂e emissions per km for the entire fleet (EV and ICE).</p>
+                      </>
+                    );
+                  }
+                })()}
+              </div>
             </TooltipContent>
           </Tooltip>
 
@@ -527,10 +586,36 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                             </TooltipTrigger>
                             <TooltipContent className="w-80">
                               <div className="space-y-2">
-                                <h4 className="font-semibold">Your Fleet's Current ICE Emissions Intensity</h4>
-                                <p className="text-sm text-muted-foreground">
-                                  This value represents your fleet's actual average CO₂e emissions per kilometer for Internal Combustion Engine (ICE) vehicles, calculated by dividing the total ICE CO₂e emissions by the total distance traveled by your ICE fleet over the selected period.
-                                </p>
+                                {(() => {
+                                  if (algorithmFilter === "ev") {
+                                    return (
+                                      <>
+                                        <h4 className="font-semibold">Your Fleet's Current EV Emissions Intensity</h4>
+                                        <p className="text-sm text-muted-foreground">
+                                          This value represents your fleet's actual average CO₂e emissions per kilometer for Electric Vehicles (EVs), calculated by dividing the total EV CO₂e emissions by the total distance traveled by your EV fleet over the selected period.
+                                        </p>
+                                      </>
+                                    );
+                                  } else if (algorithmFilter === "ice") {
+                                    return (
+                                      <>
+                                        <h4 className="font-semibold">Your Fleet's Current ICE Emissions Intensity</h4>
+                                        <p className="text-sm text-muted-foreground">
+                                          This value represents your fleet's actual average CO₂e emissions per kilometer for Internal Combustion Engine (ICE) vehicles, calculated by dividing the total ICE CO₂e emissions by the total distance traveled by your ICE fleet over the selected period.
+                                        </p>
+                                      </>
+                                    );
+                                  } else {
+                                    return (
+                                      <>
+                                        <h4 className="font-semibold">Your Fleet's Current Combined Emissions Intensity</h4>
+                                        <p className="text-sm text-muted-foreground">
+                                          This value represents your fleet's actual average CO₂e emissions per kilometer for all vehicles (EV and ICE), calculated by dividing the total combined CO₂e emissions by the total distance traveled by your entire fleet over the selected period.
+                                        </p>
+                                      </>
+                                    );
+                                  }
+                                })()}
                               </div>
                             </TooltipContent>
                           </Tooltip>
@@ -553,10 +638,10 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                         </div>
                         <div className="pt-2 border-t">
                           <div className="flex justify-between items-center mb-1">
-                            <span className="text-xs font-medium text-success">51.5% Better</span>
+                            <span className="text-xs font-medium text-success">{`${Math.round((1 - emissionsIntensity / industryAvgIntensity) * 100)}% Better`}</span>
                           </div>
                           <div className="w-full bg-muted rounded-full h-2">
-                            <div className="bg-success rounded-full h-2" style={{ width: '51.5%' }}></div>
+                            <div className="bg-success rounded-full h-2" style={{ width: `${Math.round((1 - emissionsIntensity / industryAvgIntensity) * 100)}%` }}></div>
                           </div>
                         </div>
                       </div>
@@ -614,7 +699,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                 </Tooltip>
               </CardTitle>
               <CardDescription className="pb-4">
-                Comparison of carbon emissions between Electric Vehicles (EV) and Internal Combustion Engine (ICE) vehicles over time.
+                Comparison of carbon emissions between EV and ICE vehicles over time.
               </CardDescription>
               <div className="absolute top-4 right-4 flex items-center gap-2">
                 <Switch
@@ -627,7 +712,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                 </Label>
               </div>
             </CardHeader>
-            <CardContent className="flex-1 p-0">
+            <CardContent className="flex-1 p-0 pb-4">
               <ChartContainer
                 config={{
                   evCO2: {
@@ -643,7 +728,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart 
-                    data={chartData} 
+                    data={paginatedEmissionsData} 
                     margin={{ top: 20, right: 30, left: 10, bottom: 5 }}
                   >
                     <CartesianGrid vertical={false} />
@@ -681,6 +766,29 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
+              
+              {/* Pagination for Emissions Chart */}
+              <div className="flex items-center justify-end gap-2 px-4 pt-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setEmissionsChartPage(p => Math.max(0, p - 1))}
+                  disabled={emissionsChartPage === 0}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {emissionsChartPage + 1} of {totalEmissionsPages}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setEmissionsChartPage(p => Math.min(totalEmissionsPages - 1, p + 1))}
+                  disabled={emissionsChartPage >= totalEmissionsPages - 1}
+                >
+                  Next
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
@@ -690,12 +798,22 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <CardTitle className="flex items-center gap-2">
               <TreePine className="h-5 w-5 text-primary" />
               Trees Saved (ICE vs EV)
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p>
+                    Trees Saved values are computed by taking the difference between ICE and EV emissions, dividing by 22 kg CO2 (annual absorption per tree), and then rounding to the nearest whole number.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
             </CardTitle>
             <CardDescription className="pb-4">
               Net equivalent number of trees saved by choosing EV over ICE vehicles.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 p-0">
+          <CardContent className="flex-1 p-0 pb-4">
             <ChartContainer
               config={{
                 treeSavings: {
@@ -707,7 +825,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
             >
               <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={monthlyEmissionsData}
+                    data={paginatedTreesData}
                     margin={{
                       top: 20, right: 30, left: 10, bottom: 5
                     }}
@@ -729,11 +847,33 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                       iconSize={12}
                       wrapperStyle={{ paddingTop: '15px', fontSize: '13px' }}
                     />
-                    <Bar dataKey="treeSavings" fill="var(--color-treeSavings)" radius={4} name="Tree Savings" maxBarSize={20} />
+                    <Bar dataKey="treeSavings" fill="var(--color-treeSavings)" radius={4} name="Tree Savings" maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
-
+              
+              {/* Pagination for Trees Chart */}
+              <div className="flex items-center justify-end gap-2 px-4 pt-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setTreesChartPage(p => Math.max(0, p - 1))}
+                  disabled={treesChartPage === 0}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {treesChartPage + 1} of {totalTreesPages}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setTreesChartPage(p => Math.min(totalTreesPages - 1, p + 1))}
+                  disabled={treesChartPage >= totalTreesPages - 1}
+                >
+                  Next
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -752,52 +892,37 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                     <TooltipContent className="max-w-md" side="bottom">
                       <div className="space-y-4">
                         <div>
-                          <h4 className="font-semibold mb-2 text-sm">Vehicle Emissions Legend</h4>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-4 p-2 bg-[hsl(var(--chart-1))]/10 rounded border border-[hsl(var(--chart-1))]/20">
-                              <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 bg-[hsl(var(--chart-1))] rounded"></div>
-                                <span className="text-xs font-medium">ICE Emissions</span>
-                              </div>
-                              <span className="text-xs text-muted-foreground">16,704 - 36,096g CO₂e</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-4 p-2 bg-success/10 rounded border border-success/20">
-                              <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 bg-success rounded"></div>
-                                <span className="text-xs font-medium">EV Emissions</span>
-                              </div>
-                              <span className="text-xs text-muted-foreground">4,350 - 9,400g CO₂e</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div>
                           <h4 className="font-semibold mb-2 text-sm">Emission Risk Bands</h4>
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-4 p-2 bg-red-100/50 rounded border border-red-200/50">
                               <div className="flex items-center gap-2">
-                                <div className="w-2.5 h-2.5 bg-destructive rounded"></div>
+                                <div className="w-2.5 h-2.5 bg-red-500 rounded"></div>
                                 <span className="text-xs">High Risk</span>
                               </div>
-                              <span className="text-xs text-muted-foreground">&gt; 25,000g</span>
+                              <span className="text-xs text-muted-foreground">&gt; 0.25 kg/km</span>
                             </div>
-                            <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center justify-between gap-4 p-2 bg-yellow-100/50 rounded border border-yellow-200/50">
                               <div className="flex items-center gap-2">
-                                <div className="w-2.5 h-2.5 bg-warning rounded"></div>
+                                <div className="w-2.5 h-2.5 bg-yellow-500 rounded"></div>
                                 <span className="text-xs">Medium Risk</span>
                               </div>
-                              <span className="text-xs text-muted-foreground">15,000 - 25,000g</span>
+                              <span className="text-xs text-muted-foreground">0.15 - 0.25 kg/km</span>
                             </div>
-                            <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center justify-between gap-4 p-2 bg-green-100/50 rounded border border-green-200/50">
                               <div className="flex items-center gap-2">
-                                <div className="w-2.5 h-2.5 bg-success rounded"></div>
+                                <div className="w-2.5 h-2.5 bg-green-500 rounded"></div>
                                 <span className="text-xs">Low Risk</span>
                               </div>
-                              <span className="text-xs text-muted-foreground">&lt; 15,000g</span>
+                              <span className="text-xs text-muted-foreground">&lt; 0.15 kg/km</span>
                             </div>
                           </div>
                         </div>
                         <div className="text-xs text-muted-foreground pt-2 border-t">
-                          * Emissions per trip. Risk bands based on distance and vehicle efficiency.
+                          * Formula for Risk Band EV: EV CO₂e (kg) / Distance (km)
+                          <br />
+                          * Formula for Risk Band ICE: ICE CO₂e (kg) / Distance (km)
+                          <br />
+                          * Emissions intensity per kilometer. Risk bands based on comparison to 0.231 kg CO₂/km industry standard (Philippines logistics sector).
                         </div>
                       </div>
                     </TooltipContent>
@@ -810,7 +935,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               <div className="relative w-64">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by plate or date..."
+                  placeholder="Search by plate..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-8"
@@ -835,31 +960,37 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                         <ArrowUpDown className="ml-1 h-3 w-3" />
                       </Button>
                     </TableHead>
-                    <TableHead className="text-[hsl(var(--chart-1))]">ICE CO₂e (g)</TableHead>
-                    <TableHead className="text-success">EV CO₂e (g)</TableHead>
-                    <TableHead>Prevented (g)</TableHead>
+                    <TableHead className="text-[hsl(var(--chart-1))]">ICE CO₂e (kg)</TableHead>
+                    <TableHead className="text-success">EV CO₂e (kg)</TableHead>
+                    <TableHead>Prevented (kg)</TableHead>
                     <TableHead>Trees (est.)</TableHead>
-                    <TableHead>Risk Band</TableHead>
+                      <TableHead>Risk Band (EV)</TableHead>
+                      <TableHead>Risk Band (ICE)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredData.map((vehicle) => (
+                  {paginatedVehicleData.map((vehicle) => (
                     <TableRow key={vehicle.plate}>
                       <TableCell className="font-medium">{vehicle.plate}</TableCell>
-                      <TableCell>{vehicle.distance} km</TableCell>
+                      <TableCell>{vehicle.distance.toFixed(3)} km</TableCell>
                       <TableCell className="font-semibold" style={{ color: 'hsl(var(--chart-1))' }}>
-                        {vehicle.iceCO2.toLocaleString()}
+                        {typeof vehicle.iceCO2 === 'number' ? vehicle.iceCO2.toFixed(3) : vehicle.iceCO2}
                       </TableCell>
                       <TableCell className="text-success font-semibold">
-                        {vehicle.evCO2.toLocaleString()}
+                        {typeof vehicle.evCO2 === 'number' ? vehicle.evCO2.toFixed(3) : vehicle.evCO2}
                       </TableCell>
                       <TableCell className="text-success font-semibold">
-                        {vehicle.prevented.toLocaleString()}
+                        {typeof vehicle.prevented === 'number' ? vehicle.prevented.toFixed(3) : vehicle.prevented}
                       </TableCell>
                       <TableCell>{vehicle.trees}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={getRiskColor(vehicle.riskBand)}>
-                          {vehicle.riskBand}
+                        <Badge variant="outline" className={getRiskColor(vehicle.riskBandEv, "EV")}>
+                          {vehicle.riskBandEv}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={getRiskColor(vehicle.riskBandIce, "ICE")}>
+                          {vehicle.riskBandIce}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -870,13 +1001,26 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
             
             <div className="flex items-center justify-between mt-4">
               <div className="text-sm text-muted-foreground">
-                Showing {filteredData.length} of {vehicleTableData.length} vehicles
+                Showing {vehicleTablePage * VEHICLES_PER_PAGE + 1}-{Math.min((vehicleTablePage + 1) * VEHICLES_PER_PAGE, filteredData.length)} of {filteredData.length} vehicles
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" disabled>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setVehicleTablePage(p => Math.max(0, p - 1))}
+                  disabled={vehicleTablePage === 0}
+                >
                   Previous
                 </Button>
-                <Button variant="outline" size="sm" disabled>
+                <span className="text-sm text-muted-foreground">
+                  Page {vehicleTablePage + 1} of {totalVehiclePages}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setVehicleTablePage(p => Math.min(totalVehiclePages - 1, p + 1))}
+                  disabled={vehicleTablePage >= totalVehiclePages - 1}
+                >
                   Next
                 </Button>
               </div>

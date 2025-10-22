@@ -15,6 +15,14 @@ from utils.data_loader import load_data, safe_json_serialize
 def generate():
     """Generate energy analysis analytics"""
     combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
+    
+    # Calculate energy_per_km for all relevant dataframes, handling division by zero
+    for df in [combined_data, ice_data, ev_data]:
+        df['energy_per_km'] = df.apply(
+            lambda row: row['Energy (kWh)'] / row['Distance(km)'] if row['Distance(km)'] != 0 else 0,
+            axis=1
+        )
+
     combined_data['vehicle_type'] = combined_data['vehicle_type'].str.strip().str.lower()
     
     # 1. Energy by Segment Distance
@@ -39,8 +47,8 @@ def generate():
         
         energy_by_distance_data.append({
             'category': category,
-            'ice_energy': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0,
+            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
+            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
             'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
             'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
         })
@@ -67,8 +75,8 @@ def generate():
         
         energy_by_elevation_data.append({
             'category': category,
-            'ice_energy': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0,
+            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
+            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
             'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
             'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
         })
@@ -117,15 +125,27 @@ def generate():
     
     # 5. Summary Statistics
     summary = {
-        'total_energy_ice': float(ice_data['Energy (kWh)'].sum()),
-        'total_energy_ev': float(ev_data['Energy (kWh)'].sum()),
+        'peak_energy_ice': float(ice_data['Energy (kWh)'].max()),
+        'peak_energy_ev': float(ev_data['Energy (kWh)'].max()),
+        'peak_energy_all': float(combined_data['Energy (kWh)'].max()),
         'avg_energy_ice':  float(ice_data_raw['Energy (kWh)'].mean()),
         'avg_energy_ev': float(ev_data_raw['Energy (kWh)'].mean()),
+        'avg_energy_all': float(combined_data_raw['Energy (kWh)'].mean()),
         'avg_energy_per_km_ice': float(ice_data['energy_per_km'].mean()),
         'avg_energy_per_km_ev': float(ev_data['energy_per_km'].mean()),
+        'avg_energy_per_km_all': float(combined_data['energy_per_km'].mean()),
         'energy_efficiency_improvement': float(
             ((ice_data['energy_per_km'].mean() - ev_data['energy_per_km'].mean()) / 
              ice_data['energy_per_km'].mean() * 100) if ice_data['energy_per_km'].mean() > 0 else 0
+        ),
+        'high_consumption_routes_percentage_ev': float(
+            (ev_data[ev_data['Energy (kWh)'] > 50].shape[0] / ev_data.shape[0] * 100) if ev_data.shape[0] > 0 else 0
+        ),
+        'high_consumption_routes_percentage_ice': float(
+            (ice_data[ice_data['Energy (kWh)'] > 50].shape[0] / ice_data.shape[0] * 100) if ice_data.shape[0] > 0 else 0
+        ),
+        'high_consumption_routes_percentage_all': float(
+            (combined_data[combined_data['Energy (kWh)'] > 50].shape[0] / combined_data.shape[0] * 100) if combined_data.shape[0] > 0 else 0
         )
     }
     
