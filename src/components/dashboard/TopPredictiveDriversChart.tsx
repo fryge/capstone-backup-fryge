@@ -14,14 +14,6 @@ function normalize(data: { name: string; impact: number; category: string }[]) {
   }));
 }
 
-// 🚫 “All” filter → intentionally zeroed out
-const allData = [
-  { name: "", impact: 0, category: "Route" },
-  { name: "", impact: 0, category: "Route" },
-  { name: "", impact: 0, category: "Route" },
-  { name: "", impact: 0, category: "Route" },
-];
-
 // ⚡ EV Model — Top 4
 const evDataRaw = [
   { name: "Distance (km)", impact: 1.667343, category: "Route" },
@@ -41,7 +33,6 @@ const iceDataRaw = [
 const iceData = normalize(iceDataRaw);
 
 export function TopPredictiveDriversChart({ algorithmFilter }: TopPredictiveDriversChartProps) {
-  // pick dataset based on dashboard filter
   const getFilteredData = () => {
     switch (algorithmFilter) {
       case "ev":
@@ -49,61 +40,72 @@ export function TopPredictiveDriversChart({ algorithmFilter }: TopPredictiveDriv
       case "ice":
         return iceData;
       default:
-        return allData;
+        return [];
     }
   };
 
   const driversData = getFilteredData();
 
-  const label =
-    algorithmFilter === "ev"
-      ? "Electric Vehicles (EV)"
-      : algorithmFilter === "ice"
-      ? "Internal Combustion (ICE)"
-      : "All Vehicles (No Data)";
+  const renderChart = (data: any[], label: string, fullWidth = false) => (
+    <div className={fullWidth ? "w-full" : "w-full md:w-1/2"}>
+      <h3 className="text-center text-sm font-medium mb-2">{label}</h3>
+      <ResponsiveContainer width="100%" height={300}>
+        <BarChart
+          data={data}
+          layout="vertical"
+          barCategoryGap={8}
+          margin={{ left: 40, right: 20, top: 10, bottom: 10 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis type="number" domain={[0, 100]} />
+          <YAxis dataKey="name" type="category" width={160} />
+          <Tooltip
+            formatter={(_, __, item) => {
+              const shapValue = item?.payload?.impact ?? 0;
+              return [`${shapValue.toFixed(3)} |SHAP|`, item.payload.name];
+            }}
+            labelStyle={{ color: "hsl(var(--foreground))" }}
+            contentStyle={{
+              backgroundColor: "hsl(var(--popover))",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "8px",
+            }}
+          />
+          <Bar
+            dataKey="normalizedImpact"
+            fill="hsl(var(--primary))"
+            radius={[0, 8, 8, 0]}
+            isAnimationActive={true}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Top Predictive Drivers</CardTitle>
         <CardDescription>
-          Variables with the strongest influence on energy consumption predictions ({label})
+          Variables with the strongest influence on energy consumption predictions
         </CardDescription>
       </CardHeader>
 
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart
-            data={driversData}
-            layout="vertical"
-            barCategoryGap={8}
-            margin={{ left: 40, right: 20, top: 10, bottom: 10 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis type="number" domain={[0, 100]} />
-            <YAxis dataKey="name" type="category" width={160} />
-
-            <Tooltip
-              formatter={(_, __, item) => {
-                const shapValue = item?.payload?.impact ?? 0;
-                return [`${shapValue.toFixed(3)} |SHAP|`, item.payload.name];
-              }}
-              labelStyle={{ color: "hsl(var(--foreground))" }}
-              contentStyle={{
-                backgroundColor: "hsl(var(--popover))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-              }}
-            />
-
-            <Bar
-              dataKey="normalizedImpact"
-              fill="hsl(var(--primary))"
-              radius={[0, 8, 8, 0]}
-              isAnimationActive={true}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+        {algorithmFilter === "all" ? (
+          <div className="flex flex-col md:flex-row gap-6">
+            {renderChart(evData, "Electric Vehicles (EV)")}
+            {renderChart(iceData, "Internal Combustion (ICE)")}
+          </div>
+        ) : (
+          renderChart(
+            driversData,
+            algorithmFilter === "ev"
+              ? "Electric Vehicles (EV)"
+              : "Internal Combustion (ICE)",
+            true // ✅ full width for single chart
+          )
+        )}
 
         <div className="mt-4 text-sm text-muted-foreground">
           <p>
