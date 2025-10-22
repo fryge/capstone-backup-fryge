@@ -49,8 +49,8 @@ export function ChartWithVehicleLegend({
         <XAxis dataKey="category" />
         <YAxis />
         <Tooltip 
-          formatter={(value, name) => [
-            `${value} kWh`,
+          formatter={(value: number, name) => [
+            `${value.toFixed(3)} kWh`,
             name === 'ev' ? 'Electric Vehicle' : 'ICE Vehicle'
           ]}
         />

@@ -100,15 +100,15 @@ def preprocess_data(df):
     # Categorize elevation gain (FIXED: using correct column name with space)
     df['elevation_category'] = pd.cut(
         df['Elevation Gain (m)'],
-        bins=[-float('inf'), 50, 150, 300, float('inf')],
-        labels=['Low (<50m)', 'Medium (50-150m)', 'High (150-300m)', 'Very High (>300m)']
+        bins=[0, 50, 150, 300, float('inf')],
+        labels=['Flat (0-50m gain)', 'Low Rise (50-150m)', 'Moderate (150-300m)', 'High Climb (300m+)']
     )
     
     # Categorize distance
     df['distance_category'] = pd.cut(
         df['Distance(km)'],
-        bins=[0, 10, 25, 50, float('inf')],
-        labels=['Short (<10km)', 'Medium (10-25km)', 'Long (25-50km)', 'Very Long (>50km)']
+        bins=[0, 5, 10, 20, 50, float('inf')],
+        labels=['0-5km', '5-10km', '10-20km', '20-50km', '50km+']
     )
     
     # Rename Road Type for convenience (remove space for easier access)

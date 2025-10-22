@@ -181,7 +181,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
       month: data.month,
       evCO2: data.evCO2,
       iceCO2: data.iceCO2,
-      treeSavings: Math.round((data.iceCO2 - data.evCO2) / KG_CO2_PER_TREE_ANNUAL), // Calculate the difference here and then round
+      treeSavings: Math.max(0, Math.round((data.iceCO2 - data.evCO2) / KG_CO2_PER_TREE_ANNUAL)), // Ensure tree savings is not negative
     }));
   }, [analyticsData?.monthly_trend]);
 
@@ -321,6 +321,16 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
   const totalTreesPages = Math.ceil(monthlyEmissionsData.length / ITEMS_PER_PAGE);
   const totalVehiclePages = Math.ceil(filteredData.length / VEHICLES_PER_PAGE);
 
+  const overallMaxTreeSavings = useMemo(() => {
+    if (!monthlyEmissionsData || monthlyEmissionsData.length === 0) return 0;
+    return Math.max(...monthlyEmissionsData.map(d => d.treeSavings));
+  }, [monthlyEmissionsData]);
+
+  const yAxisUpperBound = useMemo(() => {
+    if (overallMaxTreeSavings === 0) return 25; // Ensure at least one tick if all values are 0
+    return Math.ceil(overallMaxTreeSavings / 25) * 25;
+  }, [overallMaxTreeSavings]);
+
   return (
     <TooltipProvider>
       <div className="space-y-6">
@@ -397,12 +407,11 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                 <MetricCard
                   title="Emissions Intensity"
                   value={`${emissionsIntensity.toFixed(3)} kg CO₂e/km`}
-                  change={`${
+                  subtitle={`${
                     emissionsIntensity < industryAvgIntensity ? "Current vs Industry: " : ""
                   }${Math.round(
                     (1 - emissionsIntensity / industryAvgIntensity) * 100
                   )}% better`}
-                  subChangeType={emissionsIntensity < industryAvgIntensity ? "positive" : "negative"}
                 />
               </div>
             </TooltipTrigger>
@@ -837,6 +846,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                     <YAxis
                       tick={{ fontSize: 13 }}
                       tickLine={false}
+                      domain={[0, yAxisUpperBound]} // Ensure y-axis starts at 0 and extends beyond max value
+                      tickCount={yAxisUpperBound / 25 + 1} // Consistent increments of 25
+                      interval="preserveStartEnd"
                     />
                     <CartesianGrid vertical={false} />
                     <ChartTooltip content={<ChartTooltipContent />} />

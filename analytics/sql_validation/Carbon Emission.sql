@@ -1,3 +1,97 @@
+-- Safe reset (run if the tables already exist)
+DROP TABLE IF EXISTS public.ev_stops;
+DROP TABLE IF EXISTS public.ice_stops;
+
+-- Import of datasets
+-- Only for Justine (kasi iba ung directory nio)
+COPY public.ev_stops
+FROM 'D:/2021 downloads for school/UST/4ISB/1st Sem/CAPSTONE2/Mober System/capstone/analytics/data/ev_stops_master_updated-2.csv'
+CSV HEADER QUOTE '"' ESCAPE '"' DELIMITER ',';
+
+COPY public.ice_stops
+FROM 'D:/2021 downloads for school/UST/4ISB/1st Sem/CAPSTONE2/Mober System/capstone/analytics/data/ice_stops_master_updated-2.csv'
+CSV HEADER QUOTE '"' ESCAPE '"' DELIMITER ',';
+
+
+-- EV
+CREATE TABLE public.ev_stops (
+  "date_id" TEXT,
+  "Driver Name" TEXT,
+  "Stop Number" TEXT,
+  "Arrive at" TEXT,
+  "Start at" TEXT,
+  "Finish by" TEXT,
+  "Duration" TEXT,
+  "Distance(km)" TEXT,
+  "Load" TEXT,
+  "Driver Phone_normalized" TEXT,
+  "Latitude_new" TEXT,
+  "Longitude_new" TEXT,
+  "display_name" TEXT,
+  "geocode_status" TEXT,
+  "same long lat?" TEXT,
+  "google_status" TEXT,
+  "google_error" TEXT,
+  "Street / Road Name" TEXT,
+  "House / Building Number or Name" TEXT,
+  "Barangay / Village / Estate" TEXT,
+  "City / Municipality" TEXT,
+  "Province / Metro Area" TEXT,
+  "Postal Code" TEXT,
+  "vehicle_used" TEXT,
+  "total_distance" TEXT,
+  "Road Type" TEXT,
+  "Surface Type" TEXT,
+  "Steepness Category" TEXT,
+  "Slope (%)" TEXT,
+  "Elevation Gain (m)" TEXT,
+  "Elevation Loss (m)" TEXT,
+  "Energy (kWh)" TEXT,
+  "Emissions (kg CO2)" TEXT,
+  "Duration (min)" TEXT,
+  "Type" TEXT
+);
+
+-- ICE  (same structure; different table name)
+CREATE TABLE public.ice_stops (
+  "date_id" TEXT,
+  "Driver Name" TEXT,
+  "Stop Number" TEXT,
+  "Arrive at" TEXT,
+  "Start at" TEXT,
+  "Finish by" TEXT,
+  "Duration" TEXT,
+  "Distance(km)" TEXT,
+  "Load" TEXT,
+  "Driver Phone_normalized" TEXT,
+  "Latitude_new" TEXT,
+  "Longitude_new" TEXT,
+  "display_name" TEXT,
+  "geocode_status" TEXT,
+  "same long lat?" TEXT,
+  "google_status" TEXT,
+  "google_error" TEXT,
+  "Street / Road Name" TEXT,
+  "House / Building Number or Name" TEXT,
+  "Barangay / Village / Estate" TEXT,
+  "City / Municipality" TEXT,
+  "Province / Metro Area" TEXT,
+  "Postal Code" TEXT,
+  "vehicle_used" TEXT,
+  "total_distance" TEXT,
+  "Road Type" TEXT,
+  "Surface Type" TEXT,
+  "Steepness Category" TEXT,
+  "Slope (%)" TEXT,
+  "Elevation Gain (m)" TEXT,
+  "Elevation Loss (m)" TEXT,
+  "Energy (kWh)" TEXT,
+  "Emissions (kg CO2)" TEXT,
+  "Duration (min)" TEXT,
+  "Type" TEXT
+);
+
+
 -- Mober FD Analytics Validation
 SELECT * FROM ev_stops;
 SELECT * FROM ice_stops;
@@ -152,6 +246,59 @@ GROUP BY
     COALESCE(T1.month, T2.month)
 ORDER BY
     month;
+
+-- or (use the 2nd option if the 1st command for Trees Saved doesn't work)
+
+WITH ev_month AS (
+  SELECT
+    TO_CHAR(
+      CASE
+        WHEN date_id ~ '^\d{8}$'                       THEN TO_DATE(date_id, 'MMDDYYYY')
+        WHEN date_id ~ '^\d{7}$'                       THEN TO_DATE(LPAD(date_id, 8, '0'), 'MMDDYYYY')
+        WHEN date_id ~ '^\d{4}-\d{2}-\d{2}$'           THEN TO_DATE(date_id, 'YYYY-MM-DD')
+        WHEN date_id ~ '^\d{1,2}/\d{1,2}/\d{4}$'       THEN TO_DATE(date_id, 'MM/DD/YYYY')
+        WHEN date_id ~ '^\d{1,2}-\d{1,2}-\d{4}$'       THEN TO_DATE(date_id, 'MM-DD-YYYY')
+        ELSE NULL
+      END,
+      'YYYY-MM'
+    ) AS month,
+    SUM(NULLIF("Emissions (kg CO2)", '')::NUMERIC) AS monthly_ev_emissions
+  FROM public.ev_stops
+  GROUP BY 1
+),
+ice_month AS (
+  SELECT
+    TO_CHAR(
+      CASE
+        WHEN date_id ~ '^\d{8}$'                       THEN TO_DATE(date_id, 'MMDDYYYY')
+        WHEN date_id ~ '^\d{7}$'                       THEN TO_DATE(LPAD(date_id, 8, '0'), 'MMDDYYYY')
+        WHEN date_id ~ '^\d{4}-\d{2}-\d{2}$'           THEN TO_DATE(date_id, 'YYYY-MM-DD')
+        WHEN date_id ~ '^\d{1,2}/\d{1,2}/\d{4}$'       THEN TO_DATE(date_id, 'MM/DD/YYYY')
+        WHEN date_id ~ '^\d{1,2}-\d{1,2}-\d{4}$'       THEN TO_DATE(date_id, 'MM-DD-YYYY')
+        ELSE NULL
+      END,
+      'YYYY-MM'
+    ) AS month,
+    SUM(NULLIF("Emissions (kg CO2)", '')::NUMERIC) AS monthly_ice_emissions
+  FROM public.ice_stops
+  GROUP BY 1
+)
+
+SELECT
+  COALESCE(e.month, i.month) AS month,
+  SUM(
+    CASE
+      WHEN COALESCE(i.monthly_ice_emissions, 0) - COALESCE(e.monthly_ev_emissions, 0) > 0
+        THEN ROUND( (COALESCE(i.monthly_ice_emissions, 0) - COALESCE(e.monthly_ev_emissions, 0)) / 22.0 )
+      ELSE 0
+    END
+  ) AS trees_saved
+FROM ev_month e
+FULL OUTER JOIN ice_month i
+  ON e.month = i.month
+WHERE COALESCE(e.month, i.month) IS NOT NULL
+GROUP BY COALESCE(e.month, i.month)
+ORDER BY month;
 
 -- Per-Vehicle Emissions Data
 WITH AggregatedICE AS (

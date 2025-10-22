@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricCard } from "./MetricCard";
 import { ChartWithVehicleLegend } from "./ChartWithVehicleLegend";
-import { Battery, Zap, TrendingUp, AlertTriangle } from "lucide-react";
+import { Battery, Zap, TrendingUp, AlertTriangle, Info } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -10,28 +10,35 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
+  Tooltip as RechartsTooltip,
   LineChart,
   Line,
   Legend,
 } from "recharts";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Mock data aligned with PostgreSQL dataset structure
 
 
 interface EnergyAnalyticsData {
   summary: {
-    avg_energy_ev: number;
-    avg_energy_ice: number;
-    avg_energy_all: number;
-    peak_energy_ev: number;
-    peak_energy_ice: number;
-    peak_energy_all: number;
+    total_trips_ev: number;
+    total_trips_ice: number;
+    total_trips_all: number;
+    average_energy_consumption_ev: number;
+    average_energy_consumption_ice: number;
+    average_energy_consumption_all: number;
+    total_energy_consumption_ev: number;
+    total_energy_consumption_ice: number;
+    total_energy_consumption_all: number;
+    peak_energy_consumption_ev: number;
+    peak_energy_consumption_ice: number;
+    peak_energy_consumption_all: number;
     energy_efficiency_improvement: number;
-    high_consumption_routes_percentage: number;
-    high_consumption_routes_percentage_ice: number;
-    high_consumption_routes_percentage_ev: number;
-    high_consumption_routes_percentage_all: number;
+    high_consumption_routes_count_ev: number;
+    high_consumption_routes_count_ice: number;
+    high_consumption_routes_count_all: number;
+    high_consumption_threshold: number;
   };
   insights: {
     high_impact_finding: string;
@@ -39,9 +46,9 @@ interface EnergyAnalyticsData {
     optimization_recommendation: string;
   };
   energy_by_distance: Array<{ category: string; ev_energy: number; ice_energy: number }>;
-  energy_by_elevation: Array<{ elevation_category: string; ev_energy: number; ice_energy: number }>;
+  energy_by_elevation: Array<{ category: string; ev_energy: number; ice_energy: number }>;
   energy_by_road_type: Array<{ road_type: string; ev_energy: number; ice_energy: number }>;
-  energy_by_slope: Array<{ slope_category: string; ev_energy: number; ice_energy: number }>;
+  energy_by_slope: Array<{ slope_category: string; ev_energy_per_km: number; ice_energy_per_km: number }>;
 }
 
 export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFilter?: string }) {
@@ -71,19 +78,19 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Avg Energy Use"
-          value={algorithmFilter === 'ev' ? analyticsData?.summary?.avg_energy_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.avg_energy_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.avg_energy_all?.toFixed(1) + " kWh" || "N/A"}
+          value={algorithmFilter === 'ev' ? analyticsData?.summary?.average_energy_consumption_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.average_energy_consumption_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.average_energy_consumption_all?.toFixed(1) + " kWh" || "N/A"}
           change={
             algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.avg_energy_ev !== 0
-                ? `${(((analyticsData.summary.avg_energy_ice - analyticsData.summary.avg_energy_ev) / analyticsData.summary.avg_energy_ev) * 100).toFixed(1)}% vs ICE`
+              ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ev !== 0
+                ? `${(((analyticsData.summary.average_energy_consumption_ice - analyticsData.summary.average_energy_consumption_ev) / analyticsData.summary.average_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
                 : "")
               : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.avg_energy_ice !== 0
-                  ? `${(((analyticsData.summary.avg_energy_ev - analyticsData.summary.avg_energy_ice) / analyticsData.summary.avg_energy_ice) * 100).toFixed(1)}% vs EV`
+                ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ice !== 0
+                  ? `${(((analyticsData.summary.average_energy_consumption_ev - analyticsData.summary.average_energy_consumption_ice) / analyticsData.summary.average_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
                   : "")
                 : ""
           }
-          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.avg_energy_ice > analyticsData.summary.avg_energy_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.avg_energy_ev > analyticsData.summary.avg_energy_ice ? "positive" : "negative") : "neutral"}
+          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ice > analyticsData.summary.average_energy_consumption_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ev > analyticsData.summary.average_energy_consumption_ice ? "positive" : "negative") : "neutral"}
           icon={Battery}
           tooltip={
             algorithmFilter === 'ev'
@@ -95,19 +102,19 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         />
         <MetricCard
           title="Peak Consumption"
-          value={algorithmFilter === 'ev' ? analyticsData?.summary?.peak_energy_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.peak_energy_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.peak_energy_all?.toFixed(1) + " kWh" || "N/A"}
+          value={algorithmFilter === 'ev' ? analyticsData?.summary?.peak_energy_consumption_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.peak_energy_consumption_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.peak_energy_consumption_all?.toFixed(1) + " kWh" || "N/A"}
           change={
             algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.peak_energy_ev !== 0
-                ? `${(((analyticsData.summary.peak_energy_ice - analyticsData.summary.peak_energy_ev) / analyticsData.summary.peak_energy_ev) * 100).toFixed(1)}% vs ICE`
+              ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ev !== 0
+                ? `${(((analyticsData.summary.peak_energy_consumption_ice - analyticsData.summary.peak_energy_consumption_ev) / analyticsData.summary.peak_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
                 : "")
               : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.peak_energy_ice !== 0
-                  ? `${(((analyticsData.summary.peak_energy_ev - analyticsData.summary.peak_energy_ice) / analyticsData.summary.peak_energy_ice) * 100).toFixed(1)}% vs EV`
+                ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ice !== 0
+                  ? `${(((analyticsData.summary.peak_energy_consumption_ev - analyticsData.summary.peak_energy_consumption_ice) / analyticsData.summary.peak_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
                   : "")
                 : ""
           }
-          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.peak_energy_ice > analyticsData.summary.peak_energy_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.peak_energy_ev > analyticsData.summary.peak_energy_ice ? "positive" : "negative") : "neutral"}
+          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ice > analyticsData.summary.peak_energy_consumption_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ev > analyticsData.summary.peak_energy_consumption_ice ? "positive" : "negative") : "neutral"}
           icon={Zap}
           tooltip={
             algorithmFilter === 'ev'
@@ -125,21 +132,22 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           valueChangeType={analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement > 0 ? "positive" : analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement < 0 ? "negative" : "neutral"}
         />
         <MetricCard
-          title="High Consumption Routes"
-          value={algorithmFilter === 'ev' ? analyticsData?.summary?.high_consumption_routes_percentage_ev?.toFixed(2) + "%" : algorithmFilter === 'ice' ? analyticsData?.summary?.high_consumption_routes_percentage_ice?.toFixed(2) + "%" : analyticsData?.summary?.high_consumption_routes_percentage_all?.toFixed(2) + "%" || "N/A"}
+          title="High Consumption Segments"
+          value={algorithmFilter === 'ev' ? analyticsData?.summary?.high_consumption_routes_count_ev?.toLocaleString() : algorithmFilter === 'ice' ? analyticsData?.summary?.high_consumption_routes_count_ice?.toLocaleString() : analyticsData?.summary?.high_consumption_routes_count_all?.toLocaleString() || "N/A"}
           change={
             algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_percentage_ev !== 0
-                ? `${(((analyticsData.summary.high_consumption_routes_percentage_ice - analyticsData.summary.high_consumption_routes_percentage_ev) / analyticsData.summary.high_consumption_routes_percentage_ev) * 100).toFixed(1)}% vs ICE`
+              ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ev !== 0
+                ? `${(((analyticsData.summary.high_consumption_routes_count_ice - analyticsData.summary.high_consumption_routes_count_ev) / analyticsData.summary.high_consumption_routes_count_ev) * 100).toFixed(1)}% vs ICE`
                 : "")
               : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_percentage_ice !== 0
-                  ? `${(((analyticsData.summary.high_consumption_routes_percentage_ev - analyticsData.summary.high_consumption_routes_percentage_ice) / analyticsData.summary.high_consumption_routes_percentage_ice) * 100).toFixed(1)}% vs EV`
+                ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ice !== 0
+                  ? `${(((analyticsData.summary.high_consumption_routes_count_ev - analyticsData.summary.high_consumption_routes_count_ice) / analyticsData.summary.high_consumption_routes_count_ice) * 100).toFixed(1)}% vs EV`
                   : "")
                 : ""
           }
-          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_percentage_ice > analyticsData.summary.high_consumption_routes_percentage_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_percentage_ev > analyticsData.summary.high_consumption_routes_percentage_ice ? "positive" : "negative") : "neutral"}
+          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ice > analyticsData.summary.high_consumption_routes_count_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ev > analyticsData.summary.high_consumption_routes_count_ice ? "positive" : "negative") : "neutral"}
           icon={AlertTriangle}
+          tooltip={`Number of trip segments where energy consumption exceeded the threshold of ${analyticsData?.summary?.high_consumption_threshold?.toFixed(1) || "N/A"} kWh.`}
         />
       </div>
 
@@ -152,36 +160,42 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {analyticsData?.insights?.high_impact_finding && (
-            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-              <h4 className="font-semibold text-sm text-destructive mb-2">
-                🔥 High Impact Finding
-              </h4>
-              <p className="text-sm text-muted-foreground">
-                {analyticsData.insights.high_impact_finding}
-              </p>
-            </div>
-          )}
-          {analyticsData?.insights?.traffic_analysis && (
-            <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
-              <h4 className="font-semibold text-sm text-warning mb-2">
-                📊 Traffic Analysis
-              </h4>
-              <p className="text-sm text-muted-foreground">
-                {analyticsData.insights.traffic_analysis}
-              </p>
-            </div>
-          )}
-          {analyticsData?.insights?.optimization_recommendation && (
-            <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-              <h4 className="font-semibold text-sm text-primary mb-2">
-                💡 Optimization Recommendation
-              </h4>
-              <p className="text-sm text-muted-foreground">
-                {analyticsData.insights.optimization_recommendation}
-              </p>
-            </div>
-          )}
+          {analyticsData?.insights && Object.entries(analyticsData.insights).map(([key, value]) => {
+            let bgColorClass = "bg-blue-100/20 border border-blue-200/30"; // Default blue
+            let textColorClass = "text-blue-700";
+            let emoji = "💡";
+
+            if (key === "slope_efficiency_advantage") {
+              bgColorClass = "bg-emerald-100/20 border border-emerald-200/40"; // Green for positive
+              textColorClass = "text-emerald-700";
+              emoji = "✅";
+            } else if (key === "elevation_impact_hotspot") {
+              if (value === "EVs demonstrate consistent energy performance across various elevation profiles, often outperforming ICE vehicles, indicating strong adaptability.") {
+                bgColorClass = "bg-sky-100/50 border border-sky-200/30"; // Neutral light blue
+                textColorClass = "text-sky-700";
+                emoji = "💡";
+              } else {
+                bgColorClass = "bg-orange-100/20 border border-orange-200/40"; // Orange for hotspot/challenge
+                textColorClass = "text-orange-700";
+                emoji = "⚠️";
+              }
+            } else if (key === "high_consumption_segment_driver") {
+              bgColorClass = "bg-indigo-100/20 border border-indigo-200/40"; // Indigo for driver/action
+              textColorClass = "text-indigo-700";
+              emoji = "🚗";
+            }
+
+            return (
+              <div key={key} className={`p-4 rounded-lg ${bgColorClass}`}>
+                <h4 className={`font-semibold text-sm mb-2 ${textColorClass}`}>
+                  {emoji} {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {value}
+                </p>
+              </div>
+            );
+          })}
         </CardContent>
       </Card>
 
@@ -190,7 +204,19 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         {/* Energy by Segment Distance */}
         <Card>
           <CardHeader>
-            <CardTitle>Energy Use by Segment Distance</CardTitle>
+            <div className="flex items-center space-x-2">
+              <CardTitle>Energy Use by Segment Distance</CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This graph displays the average energy consumption of Electric Vehicles (EVs) and <br /> Internal Combustion Engine (ICE) vehicles across different segment distance categories. <br /> It helps to visualize how energy usage varies with trip length for each vehicle type.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <CardDescription>
               Dataset-based energy consumption across segment distance categories
             </CardDescription>
@@ -210,35 +236,27 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         {/* Energy by Elevation Profile */}
         <Card>
           <CardHeader>
-            <CardTitle>Energy Use by Elevation Profile</CardTitle>
+            <div className="flex items-center space-x-2">
+              <CardTitle>Energy Use by Elevation Profile</CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This graph illustrates the average energy consumption of Electric Vehicles (EVs) and <br /> Internal Combustion Engine (ICE) vehicles across different elevation gain categories. <br />It helps to visualize how energy usage varies with changes in elevation for each vehicle type.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <CardDescription>
               Impact of elevation gain on energy consumption from segment data
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartWithVehicleLegend
-              data={analyticsData?.energy_by_elevation?.map((item: { elevation_category: string; ev_energy: number; ice_energy: number }) => ({
-                category: item.elevation_category,
-                ev: item.ev_energy,
-                ice: item.ice_energy,
-              })) || []}
-              algorithmFilter={algorithmFilter}
-            />
-          </CardContent>
-        </Card>
-
-        {/* Energy by Road & Surface Type */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Energy Use by Road & Surface Type</CardTitle>
-            <CardDescription>
-              Combined analysis of road type and surface conditions
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartWithVehicleLegend
-              data={analyticsData?.energy_by_road_type?.map((item: { road_type: string; ev_energy: number; ice_energy: number }) => ({
-                category: item.road_type,
+              data={analyticsData?.energy_by_elevation?.map((item: { category: string; ev_energy: number; ice_energy: number }) => ({
+                category: item.category,
                 ev: item.ev_energy,
                 ice: item.ice_energy,
               })) || []}
@@ -248,28 +266,40 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         </Card>
 
         {/* Energy by Slope Category */}
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Energy Use by Slope Category</CardTitle>
+            <div className="flex items-center space-x-2">
+              <CardTitle>Energy Use by Slope Category</CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This graph illustrates the average energy consumption per kilometer of Electric Vehicles (EVs) and <br /> Internal Combustion Engine (ICE) vehicles across different slope categories. <br />It helps to visualize how energy usage per kilometer varies with changes in slope for each vehicle type.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <CardDescription>
-              Energy consumption across steepness categories from segment analysis
+              Energy consumption per kilometer across steepness categories from segment analysis
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={analyticsData?.energy_by_slope?.map((item: { slope_category: string; ev_energy: number; ice_energy: number }) => ({
+              <LineChart data={analyticsData?.energy_by_slope?.map((item: { slope_category: string; ev_energy_per_km: number; ice_energy_per_km: number }) => ({
                 category: item.slope_category,
-                ev_energy: item.ev_energy,
-                ice_energy: item.ice_energy,
+                ev_energy_per_km: item.ev_energy_per_km,
+                ice_energy_per_km: item.ice_energy_per_km,
               })) || []}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="category" />
                 <YAxis />
-                <Tooltip formatter={(value, name) => [`${value} kWh`, name === 'ev_energy' ? 'Electric Vehicle' : 'ICE Vehicle']}/>
-                <Legend formatter={(value) => value === 'ev_energy' ? 'Electric Vehicle' : 'ICE Vehicle'}/>
-                <Bar dataKey="ev_energy" fill="hsl(var(--chart-2))" name="ev_energy" />
-                <Bar dataKey="ice_energy" fill="hsl(var(--chart-1))" name="ice_energy" />
-              </BarChart>
+                <RechartsTooltip formatter={(value: number, name) => [`${value.toFixed(3)} kWh/km`, name === 'ev_energy_per_km' ? 'Electric Vehicle' : 'ICE Vehicle']}/>
+                <Legend formatter={(value) => value === 'ev_energy_per_km' ? 'Electric Vehicle' : 'ICE Vehicle'}/>
+                <Line type="monotone" dataKey="ev_energy_per_km" stroke="hsl(var(--chart-2))" name="ev_energy_per_km" strokeWidth={2} />
+                <Line type="monotone" dataKey="ice_energy_per_km" stroke="hsl(var(--chart-1))" name="ice_energy_per_km" strokeWidth={2} />
+              </LineChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>

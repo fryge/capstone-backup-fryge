@@ -42,20 +42,20 @@ def generate():
     energy_by_distance_data = []
     for category in distance_labels:
         cat_data = energy_by_distance[energy_by_distance['distance_category'] == category]
-        ice_row = cat_data[cat_data['vehicle_type'] == 'ICE']
-        ev_row = cat_data[cat_data['vehicle_type'] == 'EV']
+        ice_row = cat_data[cat_data['vehicle_type'] == 'ice']
+        ev_row = cat_data[cat_data['vehicle_type'] == 'ev']
         
         energy_by_distance_data.append({
             'category': category,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
-            'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
+            'ice_energy': round(float(ice_row['Energy (kWh)'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy': round(float(ev_row['Energy (kWh)'].iloc[0]), 3) if not ev_row.empty else 0,
+            'ice_energy_per_km': round(float(ice_row['energy_per_km'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy_per_km': round(float(ev_row['energy_per_km'].iloc[0]), 3) if not ev_row.empty else 0
         })
     
     # 2. Energy by Elevation Gain
-    elevation_bins = [0, 50, 100, 200, float('inf')]
-    elevation_labels = ['0-50m', '50-100m', '100-200m', '200m+']
+    elevation_bins = [0, 50, 150, 300, float('inf')]
+    elevation_labels = ['Flat (0-50m gain)', 'Low Rise (50-150m)', 'Moderate (150-300m)', 'High Climb (300m+)']
     combined_data['elevation_category'] = pd.cut(
         combined_data['Elevation Gain(m)'], 
         bins=elevation_bins, 
@@ -70,37 +70,15 @@ def generate():
     energy_by_elevation_data = []
     for category in elevation_labels:
         cat_data = energy_by_elevation[energy_by_elevation['elevation_category'] == category]
-        ice_row = cat_data[cat_data['vehicle_type'] == 'ICE']
-        ev_row = cat_data[cat_data['vehicle_type'] == 'EV']
+        ice_row = cat_data[cat_data['vehicle_type'] == 'ice']
+        ev_row = cat_data[cat_data['vehicle_type'] == 'ev']
         
         energy_by_elevation_data.append({
             'category': category,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
-            'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
-        })
-    
-    # 3. Energy by Road Surface/Type
-    energy_by_road = combined_data.groupby(['Road_Type', 'vehicle_type']).agg({
-        'Energy (kWh)': 'mean',
-        'energy_per_km': 'mean',
-        'Distance(km)': 'count'  # Number of segments
-    }).reset_index()
-    
-    energy_by_road_data = []
-    for road_type in energy_by_road['Road_Type'].unique():
-        road_data = energy_by_road[energy_by_road['Road_Type'] == road_type]
-        ice_row = road_data[road_data['vehicle_type'] == 'ICE']
-        ev_row = road_data[road_data['vehicle_type'] == 'EV']
-        
-        energy_by_road_data.append({
-            'road_type': road_type,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
-            'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0,
-            'segment_count': int(ice_row['Distance(km)'].iloc[0]) if len(ice_row) > 0 else 0
+            'ice_energy': round(float(ice_row['Energy (kWh)'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy': round(float(ev_row['Energy (kWh)'].iloc[0]), 3) if not ev_row.empty else 0,
+            'ice_energy_per_km': round(float(ice_row['energy_per_km'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy_per_km': round(float(ev_row['energy_per_km'].iloc[0]), 3) if not ev_row.empty else 0
         })
     
     # 4. Energy by Slope Category (already computed in data_loader)
@@ -112,49 +90,118 @@ def generate():
     energy_by_slope_data = []
     for slope in energy_by_slope['slope_category'].unique():
         slope_data = energy_by_slope[energy_by_slope['slope_category'] == slope]
-        ice_row = slope_data[slope_data['vehicle_type'] == 'ICE']
-        ev_row = slope_data[slope_data['vehicle_type'] == 'EV']
+        ice_row = slope_data[slope_data['vehicle_type'] == 'ice']
+        ev_row = slope_data[slope_data['vehicle_type'] == 'ev']
         
         energy_by_slope_data.append({
             'slope_category': slope,
-            'ice_energy': float(ice_row['Energy (kWh)'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy': float(ev_row['Energy (kWh)'].iloc[0]) if len(ev_row) > 0 else 0,
-            'ice_energy_per_km': float(ice_row['energy_per_km'].iloc[0]) if len(ice_row) > 0 else 0,
-            'ev_energy_per_km': float(ev_row['energy_per_km'].iloc[0]) if len(ev_row) > 0 else 0
+            'ice_energy': round(float(ice_row['Energy (kWh)'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy': round(float(ev_row['Energy (kWh)'].iloc[0]), 3) if not ev_row.empty else 0,
+            'ice_energy_per_km': round(float(ice_row['energy_per_km'].iloc[0]), 3) if not ice_row.empty else 0,
+            'ev_energy_per_km': round(float(ev_row['energy_per_km'].iloc[0]), 3) if not ev_row.empty else 0
         })
     
     # 5. Summary Statistics
+    # Calculate high consumption routes count
+    high_consumption_threshold = combined_data['Energy (kWh)'].quantile(0.90) # 90th percentile as threshold
+    high_consumption_routes_count_ev = ev_data[ev_data['Energy (kWh)'] > high_consumption_threshold].shape[0]
+    high_consumption_routes_count_ice = ice_data[ice_data['Energy (kWh)'] > high_consumption_threshold].shape[0]
+    high_consumption_routes_count_all = combined_data[combined_data['Energy (kWh)'] > high_consumption_threshold].shape[0]
+
     summary = {
-        'peak_energy_ice': float(ice_data['Energy (kWh)'].max()),
-        'peak_energy_ev': float(ev_data['Energy (kWh)'].max()),
-        'peak_energy_all': float(combined_data['Energy (kWh)'].max()),
-        'avg_energy_ice':  float(ice_data_raw['Energy (kWh)'].mean()),
-        'avg_energy_ev': float(ev_data_raw['Energy (kWh)'].mean()),
-        'avg_energy_all': float(combined_data_raw['Energy (kWh)'].mean()),
-        'avg_energy_per_km_ice': float(ice_data['energy_per_km'].mean()),
-        'avg_energy_per_km_ev': float(ev_data['energy_per_km'].mean()),
-        'avg_energy_per_km_all': float(combined_data['energy_per_km'].mean()),
-        'energy_efficiency_improvement': float(
-            ((ice_data['energy_per_km'].mean() - ev_data['energy_per_km'].mean()) / 
-             ice_data['energy_per_km'].mean() * 100) if ice_data['energy_per_km'].mean() > 0 else 0
-        ),
-        'high_consumption_routes_percentage_ev': float(
-            (ev_data[ev_data['Energy (kWh)'] > 50].shape[0] / ev_data.shape[0] * 100) if ev_data.shape[0] > 0 else 0
-        ),
-        'high_consumption_routes_percentage_ice': float(
-            (ice_data[ice_data['Energy (kWh)'] > 50].shape[0] / ice_data.shape[0] * 100) if ice_data.shape[0] > 0 else 0
-        ),
-        'high_consumption_routes_percentage_all': float(
-            (combined_data[combined_data['Energy (kWh)'] > 50].shape[0] / combined_data.shape[0] * 100) if combined_data.shape[0] > 0 else 0
-        )
+        "total_trips_ev": int(ev_data.shape[0]),
+        "total_trips_ice": int(ice_data.shape[0]),
+        "total_trips_all": int(combined_data.shape[0]),
+        "average_energy_consumption_ev": ev_data['Energy (kWh)'].mean() if not ev_data.empty else 0,
+        "average_energy_consumption_ice": ice_data['Energy (kWh)'].mean() if not ice_data.empty else 0,
+        "average_energy_consumption_all": combined_data['Energy (kWh)'].mean() if not combined_data.empty else 0,
+        "total_energy_consumption_ev": ev_data['Energy (kWh)'].sum(),
+        "total_energy_consumption_ice": ice_data['Energy (kWh)'].sum(),
+        "total_energy_consumption_all": combined_data['Energy (kWh)'].sum(),
+        "peak_energy_consumption_ev": ev_data['Energy (kWh)'].max() if not ev_data.empty else 0,
+        "peak_energy_consumption_ice": ice_data['Energy (kWh)'].max() if not ice_data.empty else 0,
+        "peak_energy_consumption_all": combined_data['Energy (kWh)'].max() if not combined_data.empty else 0,
+        "energy_efficiency_improvement": ((ice_data['energy_per_km'].mean() - ev_data['energy_per_km'].mean()) / ice_data['energy_per_km'].mean()) * 100 if not ice_data.empty and not ev_data.empty and ice_data['energy_per_km'].mean() != 0 else 0,
+        "high_consumption_routes_count_ev": high_consumption_routes_count_ev,
+        "high_consumption_routes_count_ice": high_consumption_routes_count_ice,
+        "high_consumption_routes_count_all": high_consumption_routes_count_all,
+        "high_consumption_threshold": high_consumption_threshold,
     }
     
+    def generate_insights(combined_data, ice_data, ev_data, summary):
+        insights = {}
+
+        # Insight 1: Slope Efficiency Advantage
+        # Compare EV vs ICE energy_per_km in steepest uphill slope category
+        steep_slope_ev = combined_data[(combined_data['slope_category'] == 'Steep (>10%)') & (combined_data['vehicle_type'] == 'ev')]['energy_per_km'].mean()
+        steep_slope_ice = combined_data[(combined_data['slope_category'] == 'Steep (>10%)') & (combined_data['vehicle_type'] == 'ice')]['energy_per_km'].mean()
+
+        if not pd.isna(steep_slope_ev) and not pd.isna(steep_slope_ice) and steep_slope_ice > 0:
+            if steep_slope_ev < steep_slope_ice:
+                insights['slope_efficiency_advantage'] = "EVs are more energy efficient than ICE vehicles on steep uphill slopes due to regenerative braking."
+            else:
+                insights['slope_efficiency_advantage'] = "ICE vehicles are comparable or more efficient than EVs on steep uphill slopes."
+        else:
+            insights['slope_efficiency_advantage'] = "Data is insufficient to compare EV and ICE efficiency on steep slopes."
+
+        # Insight 2: Elevation Impact Hotspot
+        # Identify elevation category where EVs consume more energy than ICE, if any.
+        if not ev_data.empty and not ice_data.empty:
+            ev_energy_by_elevation = ev_data.groupby('elevation_category')['Energy (kWh)'].mean()
+            ice_energy_by_elevation = ice_data.groupby('elevation_category')['Energy (kWh)'].mean()
+
+            if not ev_energy_by_elevation.empty and not ice_energy_by_elevation.empty:
+                ev_hotspot_category = None
+                max_ev_consumption_in_hotspot = -1
+
+                for category in ev_energy_by_elevation.index:
+                    ev_consumption = ev_energy_by_elevation.get(category, 0)
+                    ice_consumption = ice_energy_by_elevation.get(category, 0)
+
+                    if ev_consumption > ice_consumption:
+                        if ev_consumption > max_ev_consumption_in_hotspot:
+                            max_ev_consumption_in_hotspot = ev_consumption
+                            ev_hotspot_category = category
+                
+                if ev_hotspot_category:
+                    insights['elevation_impact_hotspot'] = f"EVs face higher energy consumption in '{ev_hotspot_category}' profiles compared to ICE vehicles."
+                else:
+                    insights['elevation_impact_hotspot'] = "EVs demonstrate consistent energy performance across various elevation profiles, often outperforming ICE vehicles, indicating strong adaptability."
+            else:
+                insights['elevation_impact_hotspot'] = "Data is insufficient for EV elevation impact comparison."
+        else:
+            insights['elevation_impact_hotspot'] = "Data is insufficient for EV or ICE elevation impact."
+
+        # Insight 3: High Consumption Segment Driver
+        # Determine if distance or elevation is a stronger driver for high consumption segments (overall)
+        high_consumption_segments = combined_data[combined_data['Energy (kWh)'] > summary['high_consumption_threshold']]
+
+        if not high_consumption_segments.empty:
+            avg_distance_high_consumption = high_consumption_segments['Distance(km)'].mean()
+            avg_elevation_high_consumption = high_consumption_segments['Elevation Gain(m)'].mean()
+
+            avg_distance_all = combined_data['Distance(km)'].mean()
+            avg_elevation_all = combined_data['Elevation Gain(m)'].mean()
+
+            distance_factor = avg_distance_high_consumption / avg_distance_all
+            elevation_factor = avg_elevation_high_consumption / avg_elevation_all
+
+            if distance_factor > elevation_factor:
+                insights['high_consumption_segment_driver'] = "Longer distances are a primary factor contributing to higher energy consumption."
+            else:
+                insights['high_consumption_segment_driver'] = "Higher elevation gains are a primary factor contributing to higher energy consumption."
+        else:
+            insights['high_consumption_segment_driver'] = "Data is insufficient to determine primary drivers for high consumption segments."
+        return insights
+
+    insights = generate_insights(combined_data, ice_data, ev_data, summary)
+
     # Compile results
     analytics = {
         'summary': summary,
+        'insights': insights,
         'energy_by_distance': energy_by_distance_data,
         'energy_by_elevation': energy_by_elevation_data,
-        'energy_by_road_type': energy_by_road_data,
         'energy_by_slope': energy_by_slope_data
     }
     
