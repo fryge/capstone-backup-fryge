@@ -425,7 +425,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                   <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
                     <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
                     <p className="text-sm text-muted-foreground">
-                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.277 kWh/km, compared to 0.346 kWh/km for Internal Combustion Engine (ICE) vehicles.
+                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.222 kWh/km, compared to 0.265 kWh/km for Internal Combustion Engine (ICE) vehicles.
 This highlights the clear advantage of EV routing in reducing total energy consumption across trip
                     </p>
                   </div>
