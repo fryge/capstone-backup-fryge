@@ -139,7 +139,7 @@ const getFilteredOverview = () => {
 
     const totalDistanceEV = 327315.75;
           const totalDistanceICE = 407090.1;
-          const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
+          const totalEnergyEV = overviewData?.executive_summary?.total_energy_ev ?? 0;
           const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
 ;
 
