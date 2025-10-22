@@ -24,7 +24,8 @@ import {
 
 interface RouteAnalyticsData {
   route_distribution: Array<{ range: string; count: number }>;
-  elevation_energy: Array<{ avg_elevation_gain: number; avg_energy: number; route_id: string }>;
+  elevation_energy: Array<{ avg_elevation_gain: number; avg_energy: number; vehicle_type: string }>;
+  elevation_energy_bar: Array<{ elevation_range: string; vehicle_type: string; avg_energy: number }>;
   time_distance: Array<{ distance_range: string; avg_duration: number }>;
   summary: {
     total_routes: number;
@@ -199,13 +200,18 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
                 ...(analyticsData.route_rankings.time_critical || [])];
     }
     
-    // Convert to elevation/energy format
+    // Use actual elevation gain from backend instead of approximating
     return routes.map(r => ({
-      avg_elevation_gain: r.distance * 0.02, // Approximate elevation from distance
-      avg_energy: r.energy,
-      route_id: r.route_id
+        avg_elevation_gain: Number(r.elevation_gain || 0),  // FIX: use real elevation
+        avg_energy: Number(r.energy || 0),
+        route_id: r.route_id
     }));
   }, [analyticsData, algorithmFilter]);
+
+  const elevationEnergyBarData = useMemo(() => {
+    if (!analyticsData?.elevation_energy_bar) return [];
+    return analyticsData.elevation_energy_bar;
+  }, [analyticsData]);
 
   const timeDistanceData = useMemo(() => {
     if (!analyticsData?.time_distance) return [];
@@ -472,36 +478,38 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
           </CardContent>
         </Card>
 
-        {/* Elevation vs Energy Scatter */}
+        {/* Elevation vs Energy - Bar Chart Replacement */}
         <Card>
           <CardHeader>
             <CardTitle>Elevation vs Energy Consumption</CardTitle>
             <CardDescription>
-              Correlation between elevation gain and energy usage
+              Average energy usage by elevation range and vehicle type
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <ScatterChart data={elevationEnergyData}>
+              <BarChart 
+                data={elevationEnergyBarData}
+                margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
-                  dataKey="avg_elevation_gain" 
-                  name="Elevation" 
-                  unit="m"
-                  tickFormatter={(value) => value.toFixed(2)}
+                  dataKey="elevation_range" 
+                  label={{ value: 'Elevation Range', position: 'insideBottom', offset: -5 }} 
                 />
                 <YAxis 
-                  dataKey="avg_energy" 
-                  name="Energy" 
-                  unit="kWh"
+                  label={{ value: 'Avg Energy (kWh)', angle: -90, position: 'insideLeft' }}
                 />
-                <ChartTooltip cursor={{ strokeDasharray: '3 3' }} />
-                <Scatter
-                  dataKey="avg_energy" 
-                  fill="hsl(var(--chart-2))"
-                  opacity={0.7}
+                <ChartTooltip 
+                  formatter={(value: number) => [`${value.toFixed(2)} kWh`, 'Energy']}
+                  labelFormatter={(label) => `Elevation: ${label}`}
                 />
-              </ScatterChart>
+                <Bar 
+                  dataKey="avg_energy" 
+                  name="Energy Consumption"
+                  fill="hsl(var(--chart-1))" 
+                />
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
