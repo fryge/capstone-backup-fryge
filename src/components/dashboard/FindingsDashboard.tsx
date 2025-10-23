@@ -137,6 +137,17 @@ const getFilteredOverview = () => {
   const perf = overviewData.algorithm_performance;
   const vehicle = overviewData.vehicle_analysis;
 
+    const totalDistanceEV = 327315.75;
+          const totalDistanceICE = 407090.1;
+          const totalEnergyEV = overviewData?.executive_summary?.total_energy_ev ?? 0;
+          const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
+;
+
+          // ⚡ Compute average energy efficiency (kWh/km)
+          const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
+          const avgICE =  totalEnergyICE / totalDistanceICE;
+
+
   if (!summary) return null;
 
   // ⚡ ENERGY SAVINGS (dynamic)
@@ -217,7 +228,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
           avg_energy_ev: summary.avg_energy_ev,
           energy_savings_percent: energySavings,
                emissions_reduction_kg: carbonReductionPercent,
-          fleet_avg_efficiency_ev: fleet_all,
+          fleet_avg_efficiency_ev: avgEV.toFixed(3) + ' kWh/km',
         },
         algorithm_performance: {
           ev: perf?.ev,
@@ -235,7 +246,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
           avg_energy_ice: summary.avg_energy_ice,
           energy_savings_percent: energySavings,
              emissions_reduction_kg: carbonReductionPercent,
-          fleet_avg_efficiency_ice: fleet_all,
+          fleet_avg_efficiency_ice: avgICE.toFixed(3) + ' kWh/km', 
         },
         algorithm_performance: {
           ice: perf?.ice,
@@ -382,7 +393,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                       <p className="text-2xl font-bold text-success">
                         {
                         filters.algorithm === "all"
-                          ? filteredOverview?.executive_summary?.fleet_avg_efficiency_all
+                          ? "—"
                         
                           : (
                           filteredOverview?.executive_summary?.fleet_avg_efficiency_ev ||
@@ -414,7 +425,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
                   <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
                     <h4 className="font-semibold text-success mb-2">✅ Top Finding</h4>
                     <p className="text-sm text-muted-foreground">
-                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.277 kWh/km, compared to 0.346 kWh/km for Internal Combustion Engine (ICE) vehicles.
+                      Electric Vehicles (EVs) demonstrated superior energy efficiency, averaging 0.222 kWh/km, compared to 0.265 kWh/km for Internal Combustion Engine (ICE) vehicles.
 This highlights the clear advantage of EV routing in reducing total energy consumption across trip
                     </p>
                   </div>
@@ -440,158 +451,7 @@ This highlights the clear advantage of EV routing in reducing total energy consu
 
 
             {/* Performance Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-             {/* ⚙️ Algorithm Performance */}
-<Card>
-  <CardHeader>
-    <CardTitle className="text-lg">Algorithm Performance</CardTitle>
-    <CardDescription>
-      Comparative average energy efficiency achieved by each routing algorithm,
-      based on the total energy and total distance of all optimized routes.
-    </CardDescription>
-  </CardHeader>
 
-  <CardContent>
-    {loading ? (
-      <div className="text-center py-4 text-muted-foreground">Loading...</div>
-    ) : (
-      <div className="space-y-3">
-        {(() => {
-          // ✅ Use the same logic from Vehicle Type Analysis
-          const totalDistanceEV = 327315.75;
-          const totalDistanceICE = 407090.1;
-          const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
-          const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
-;
-
-          // ⚡ Compute average energy efficiency (kWh/km)
-          const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
-          const avgICE =  totalEnergyICE / totalDistanceICE;
-
-          // 🌟 Determine which algorithm performs better
-          const evBetter = avgEV < avgICE;
-
-          return (
-            <>
-              {/* ⚡ EV Algorithm */}
-              <div
-                className={`flex justify-between items-center p-3 border rounded-lg ${
-                  evBetter
-                    ? 'bg-success/20 border-success/40 shadow-md shadow-success/20'
-                    : 'bg-secondary/10 border-secondary/20'
-                }`}
-              >
-                <div>
-                  <p className="font-semibold text-sm flex items-center">
-                    EV Algorithm
-                    {evBetter && (
-                      <span className="ml-2 text-xs font-bold text-success">
-                        Best Performance 🚀
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Optimized for higher efficiency and lower energy consumption.
-                  </p>
-                </div>
-                <span className="text-lg font-bold text-success">
-                  {avgEV.toFixed(3)} kWh/km
-                </span>
-              </div>
-
-              {/* 🛢️ ICE Algorithm */}
-              <div
-                className={`flex justify-between items-center p-3 border rounded-lg ${
-                  !evBetter
-                    ? 'bg-warning/20 border-warning/40 shadow-md shadow-warning/20'
-                    : 'bg-secondary/10 border-secondary/20'
-                }`}
-              >
-                <div>
-                  <p className="font-semibold text-sm">ICE Algorithm</p>
-                  <p className="text-xs text-muted-foreground">
-                    Higher consumption rate compared to EV algorithm.
-                  </p>
-                </div>
-                <span className="text-lg font-bold text-warning">
-                  {avgICE.toFixed(3)} kWh/km
-                </span>
-              </div>
-            </>
-          );
-        })()}
-      </div>
-    )}
-  </CardContent>
-</Card>
-
-
-
-<Card>
-  <CardHeader>
-    <CardTitle className="text-lg">Vehicle Type Analysis</CardTitle>
-    <CardDescription>
-      Average energy consumed per kilometer, calculated from the total energy and total distance of all trips.
-    </CardDescription>
-  </CardHeader>
-
-  <CardContent>
-    {loading ? (
-      <div className="text-center py-4 text-muted-foreground">Loading...</div>
-    ) : (
-      <div className="space-y-3">
-        {(() => {
-          // 🧩 Hardcoded total distances (replace with real values if available)
-          const totalDistanceEV = 327315.75;
-          const totalDistanceICE = 407090.10;
-
-          // ⚡ Extract energy values from your JSON summary (correct path!)
-// ⚡ Extract energy values from energy analysis JSON
-        const totalEnergyEV = energyData?.summary?.total_energy_ev ?? 0;
-         const totalEnergyICE =  overviewData?.executive_summary?.total_energy_ice 
-
-
-          // 🧮 Compute average energy consumption per km
-          const avgEV = totalDistanceEV > 0 ? totalEnergyEV / totalDistanceEV : 0;
-          const avgICE = totalDistanceICE > 0 ? totalEnergyICE / totalDistanceICE : 0;
-
-          return (
-            <>
-              {/* ⚡ Electric Vehicles */}
-              <div className="flex justify-between items-center p-3 bg-success/10 border border-success/20 rounded-lg">
-                <div>
-                  <p className="font-semibold text-sm">Electric Vehicles</p>
-                  <p className="text-xs text-muted-foreground">
-                    
-                  </p>
-                </div>
-                <span className="text-lg font-bold text-success">
-                  {avgEV.toFixed(3)} kWh
-                </span>
-              </div>
-
-              {/* 🛢️ ICE Vehicles */}
-              <div className="flex justify-between items-center p-3 bg-warning/10 border border-warning/20 rounded-lg">
-                <div>
-                  <p className="font-semibold text-sm">ICE Vehicles</p>
-                  <p className="text-xs text-muted-foreground">
-                 
-                  </p>
-                </div>
-                <span className="text-lg font-bold text-warning">
-                  {avgICE.toFixed(3)} kWh
-                </span>
-              </div>
-            </>
-          );
-        })()}
-      </div>
-    )}
-  </CardContent>
-</Card>
-
-
-            </div>
           </div>
         </TabsContent>
 

@@ -35,7 +35,7 @@ def calculate_mcda_score(routes, weights):
 
 def generate():
     """Generate route analysis analytics"""
-    combined_data, _, _, _, _, _ = load_data()
+    combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
     combined_data['vehicle_type'] = combined_data['vehicle_type'].str.lower()
     print("Combined Data Columns:", combined_data.columns)
     
@@ -61,25 +61,28 @@ def generate():
         combined_data['cum_dist'] = combined_data.groupby('route_id')['Distance(km)'].cumsum()
         combined_data = combined_data.sort_values(['route_id', 'cum_dist'])
     
-    # 1. Summary Statistics
-    total_routes = len(combined_data['route_id'].unique())
-    avg_distance = float(combined_data['Distance(km)'].mean())
+    # 1. Summary Statistics (using same approach as overview)
+    ice_distance_count = ice_data_raw['total_distance'].apply(lambda x: pd.notnull(x) and x != "").sum()
+    ev_distance_count = ev_data_raw['total_distance'].apply(lambda x: pd.notnull(x) and x != "").sum()
+    
+    total_routes = int(ice_distance_count) + int(ev_distance_count)
+    total_routes_ice = int(ice_distance_count)
+    total_routes_ev = int(ev_distance_count)
+    
+    avg_distance = float(combined_data['total_distance'].mean())
     avg_elevation = float(combined_data['Elevation Gain(m)'].mean())
     avg_duration = float(combined_data['Duration (min)'].mean())
 
-    # EV and ICE specific summaries
-    ev_data = combined_data[combined_data['vehicle_type'] == 'ev']
-    ice_data = combined_data[combined_data['vehicle_type'] == 'ice']
+    # EV and ICE specific summaries (using filtered processed data for averages)
+    ev_data_filtered = combined_data[combined_data['vehicle_type'] == 'ev']
+    ice_data_filtered = combined_data[combined_data['vehicle_type'] == 'ice']
 
-    total_routes_ev = len(ev_data['route_id'].unique()) if not ev_data.empty else 0
-    avg_distance_ev = float(ev_data['Distance(km)'].mean()) if not ev_data.empty else 0.0
-    avg_elevation_ev = float(ev_data['Elevation Gain(m)'].mean()) if not ev_data.empty else 0.0
-    avg_duration_ev = float(ev_data['Duration (min)'].mean()) if not ev_data.empty else 0.0
-
-    total_routes_ice = len(ice_data['route_id'].unique()) if not ice_data.empty else 0
-    avg_distance_ice = float(ice_data['Distance(km)'].mean()) if not ice_data.empty else 0.0
-    avg_elevation_ice = float(ice_data['Elevation Gain(m)'].mean()) if not ice_data.empty else 0.0
-    avg_duration_ice = float(ice_data['Duration (min)'].mean()) if not ice_data.empty else 0.0
+    avg_distance_ev = float(ev_data_filtered['total_distance'].mean()) if not ev_data_filtered.empty else 0.0
+    avg_elevation_ev = float(ev_data_filtered['Elevation Gain(m)'].mean()) if not ev_data_filtered.empty else 0.0
+    avg_duration_ev = float(ev_data_filtered['Duration (min)'].mean()) if not ev_data_filtered.empty else 0.0
+    avg_distance_ice = float(ice_data_filtered['total_distance'].mean()) if not ice_data_filtered.empty else 0.0
+    avg_elevation_ice = float(ice_data_filtered['Elevation Gain(m)'].mean()) if not ice_data_filtered.empty else 0.0
+    avg_duration_ice = float(ice_data_filtered['Duration (min)'].mean()) if not ice_data_filtered.empty else 0.0
     
     # 2. Route Ranking with MCDA Scenarios
     # Aggregate by route_id
@@ -157,29 +160,30 @@ def generate():
             'avg_distance': float(route_data['Distance(km)'].mean())
         })
     
-    print(f"\n--- Heatmap Data Diagnostics ---")
-    print(f"Unique Lat values in combined_data: {combined_data['Lat'].nunique()}")
-    print(f"Unique Lon values in combined_data: {combined_data['Lon'].nunique()}")
-    print(f"Energy (kWh) descriptive stats in combined_data:\n{combined_data['Energy (kWh)'].describe()}")
-
-    # 4. Heatmap Data (route energy by coordinates)
-    # Use all coordinates to ensure accurate representation
-    heatmap_data = combined_data.groupby(['Lat', 'Lon']).agg({
-        'Energy (kWh)': 'mean',
-        'route_id': 'count'  # Add frequency
-    }).reset_index()
-    heatmap_data['intensity'] = heatmap_data['Energy (kWh)'] * np.log1p(heatmap_data['route_id'])  # Weighted intensity
-
-    print(f"First 5 rows of heatmap_data:\n{heatmap_data.head()}")
-    print(f"Heatmap data descriptive stats for intensity:\n{heatmap_data['intensity'].describe()}")
-    print(f"--------------------------------")
+    # 4. Heatmap Data (road segments with high energy consumption)
+    # Use all coordinates to ensure accurate representation of road segments
+    heatmap_data = combined_data[['Lat', 'Lon', 'Energy (kWh)']].copy()
+    
+    # Add a segment identifier based on coordinates (since we don't have actual segment IDs)
+    heatmap_data['segment_id'] = heatmap_data['Lat'].round(4).astype(str) + '_' + heatmap_data['Lon'].round(4).astype(str)
+    
+    # Group by segments to identify high energy consumption segments
+    segment_energy = heatmap_data.groupby('segment_id')['Energy (kWh)'].mean().reset_index()
+    high_energy_segments = segment_energy.sort_values('Energy (kWh)', ascending=False).head(100)
+    
+    # Filter heatmap data to focus on high energy road segments
+    heatmap_data = heatmap_data[heatmap_data['segment_id'].isin(high_energy_segments['segment_id'])]
+    
+    # Calculate intensity based on energy consumption
+    heatmap_data = heatmap_data.groupby(['Lat', 'Lon'])['Energy (kWh)'].mean().reset_index(name='intensity')
 
     heatmap_points = []
     for _, point in heatmap_data.iterrows():
         heatmap_points.append({
             'lat': float(point['Lat']),
             'lon': float(point['Lon']),
-            'intensity': float(point['intensity'])
+            'intensity': float(point['intensity']),
+            'segment_type': 'high_energy'
         })
     
     # 5. Routing Factor Importance (correlation with energy)
@@ -198,11 +202,26 @@ def generate():
     route_distribution_data.columns = ['range', 'count']
     
     # 7. Elevation Energy Data (for chart)
-    elevation_energy_data = combined_data.groupby('Steepness Category').agg({
-        'Elevation Gain(m)': 'mean',  # Corrected column name
-        'Energy (kWh)': 'mean'
+    # Create a comprehensive elevation vs energy dataset using individual route data
+    elevation_energy_data = combined_data[['Elevation Gain(m)', 'Energy (kWh)', 'vehicle_type']].copy()
+    elevation_energy_data.columns = ['avg_elevation_gain', 'avg_energy', 'vehicle_type']
+    
+    # Create elevation ranges for bar chart visualization
+    elevation_ranges = [0, 50, 100, 200, 500, float('inf')]
+    elevation_labels = ['0-50m', '50-100m', '100-200m', '200-500m', '500m+']
+    
+    # Add elevation range category for bar chart
+    elevation_energy_data['elevation_range'] = pd.cut(
+        elevation_energy_data['avg_elevation_gain'], 
+        bins=elevation_ranges, 
+        labels=elevation_labels, 
+        right=False
+    )
+    
+    # Create aggregated data for bar chart
+    elevation_energy_bar_data = elevation_energy_data.groupby(['elevation_range', 'vehicle_type']).agg({
+        'avg_energy': 'mean'
     }).reset_index()
-    elevation_energy_data.columns = ['steepness_category', 'avg_elevation_gain', 'avg_energy']
 
     # 8. Time Distance Data (aggregated by distance ranges)
     time_distance_data = combined_data.copy()
@@ -239,6 +258,7 @@ def generate():
         'routing_factor_importance': correlations,
         'route_distribution': route_distribution_data.to_dict(orient='records'),
         'elevation_energy': elevation_energy_data.to_dict(orient='records'),
+        'elevation_energy_bar': elevation_energy_bar_data.to_dict(orient='records'),
         'time_distance': time_distance_data.to_dict(orient='records'),
         'top_routes': most_traveled_routes,
         'key_insights': {

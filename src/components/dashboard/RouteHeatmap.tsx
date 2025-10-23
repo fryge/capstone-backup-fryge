@@ -6,6 +6,7 @@ interface HeatmapPoint {
   lat: number;
   lon: number;
   intensity: number;
+  segment_type?: string;
 }
 
 interface Route {
@@ -168,9 +169,9 @@ const RouteHeatmap = () => {
         );
       })}
       
-      {/* Render heatmap points as hotspots if available (optional, for additional context) */}
+      {/* Render heatmap points as road segments with high energy consumption */}
       {heatmapData.length > 0 && heatmapData
-        .filter(point => point.intensity > 0)  // Lowered threshold for testing
+        .filter(point => point.intensity > 0)
         .map((point, index) => (
           <CircleMarker
             key={`marker-${index}`}
@@ -183,8 +184,8 @@ const RouteHeatmap = () => {
           >
             <Popup>
               <div className="text-sm">
-                <strong>High Traffic Point</strong>
-                <div>Intensity: {point.intensity.toFixed(1)}</div>
+                <strong>High Energy Road Segment</strong>
+                <div>Energy Consumption: {point.intensity.toFixed(1)} kWh</div>
                 <div className="text-xs text-muted-foreground mt-1">
                   {point.lat.toFixed(4)}, {point.lon.toFixed(4)}
                 </div>

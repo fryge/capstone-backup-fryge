@@ -1,25 +1,25 @@
 {
-  "generated_at": "2025-10-18T22:40:58.702425",
+  "generated_at": "2025-10-23T05:30:42.642379",
   "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
   "executive_summary": {
-    "total_routes": 14938,
-    "total_ice_routes": 7469,
-    "total_ev_routes": 7469,
-    "total_ice_emissions": 52488.69359999999,
-    "total_ev_emissions": 29509.9749,
-    "total_energy_ice": 140746.1477,
-    "total_energy_ev": 90799.8541,
-    "avg_emissions_ice": 1.135234,
-    "avg_emissions_ev": 0.700101,
-    "avg_energy_ice": 3.044081,
-    "avg_energy_ev": 2.154157,
-    "energy_savings_percent": 29.2,
-    "emissions_reduction_kg": 22978.72,
-    "emissions_reduction_percent": 43.8,
-    "fleet_avg_efficiency_ev": 0.319,
-    "fleet_avg_efficiency_ice": 0.379,
-    "total_distance_km": 686260.36,
-    "avg_distance_per_route": 7.87
+    "total_routes": 13246,
+    "total_ice_routes": 6625,
+    "total_ev_routes": 6621,
+    "total_ice_emissions": 40346.27500000001,
+    "total_ev_emissions": 23582.994000000002,
+    "total_energy_ice": 107904.72769999999,
+    "total_energy_ev": 72563.0031,
+    "avg_emissions_ice": 0.967467,
+    "avg_emissions_ev": 0.619464,
+    "avg_energy_ice": 2.587457,
+    "avg_energy_ev": 1.906042,
+    "energy_savings_percent": 26.3,
+    "emissions_reduction_kg": 16763.28,
+    "emissions_reduction_percent": 41.5,
+    "fleet_avg_efficiency_ev": 0.32,
+    "fleet_avg_efficiency_ice": 0.38,
+    "total_distance_km": 535659.15,
+    "avg_distance_per_route": 6.81
   },
   "kpis": {
     "most_efficient_route": {
@@ -47,296 +47,196 @@
     },
     "most_frequent_route": {
       "route": "Pasay City \u2192 2838 P. Zamora St, Pasay City, 1303 Metro Manila, Philippines",
-      "count": 3479
+      "count": 3012
     }
   },
   "vehicle_comparison": [
     {
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.18,
-      "Distance(km)": 7.06,
-      "Emissions (kg CO2)": 0.71,
-      "Duration (min)": 16.02,
+      "Energy (kWh)": 1.93,
+      "Distance(km)": 6.23,
+      "Emissions (kg CO2)": 0.63,
+      "Duration (min)": 14.53,
       "energy_per_km": 0.32
     },
     {
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.07,
-      "Distance(km)": 8.61,
-      "Emissions (kg CO2)": 1.15,
-      "Duration (min)": 17.15,
+      "Energy (kWh)": 2.61,
+      "Distance(km)": 7.33,
+      "Emissions (kg CO2)": 0.97,
+      "Duration (min)": 15.2,
       "energy_per_km": 0.38
     }
   ],
   "monthly_trend": [
     {
-      "month": "2024-01",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 1.8477216292134833
-    },
-    {
-      "month": "2024-01",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 2.9404670094258782
-    },
-    {
-      "month": "2024-02",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 1.864880045351474
-    },
-    {
-      "month": "2024-02",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 2.5317559375000003
-    },
-    {
       "month": "2024-03",
       "vehicle_type": "EV",
-      "Energy (kWh)": 1.8325520050125315
+      "Energy (kWh)": 1.353813755354593
     },
     {
       "month": "2024-03",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.8235858597285066
+      "Energy (kWh)": 1.8166965150871226
     },
     {
       "month": "2024-04",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.099227334235453
+      "Energy (kWh)": 1.3171017888055396
     },
     {
       "month": "2024-04",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.8473543103448278
+      "Energy (kWh)": 1.891045423340961
     },
     {
       "month": "2024-05",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.338592335437331
+      "Energy (kWh)": 1.125367670157068
     },
     {
       "month": "2024-05",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.421731288888889
+      "Energy (kWh)": 1.6411453543307088
     },
     {
       "month": "2024-06",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.0785954476479516
+      "Energy (kWh)": 1.662861139896373
     },
     {
       "month": "2024-06",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.2220069863013694
+      "Energy (kWh)": 1.8705003017096882
     },
     {
       "month": "2024-07",
       "vehicle_type": "EV",
-      "Energy (kWh)": 1.6769571830985914
+      "Energy (kWh)": 2.0737456108597283
     },
     {
       "month": "2024-07",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.4104462610899873
+      "Energy (kWh)": 2.5441902160101653
     },
     {
       "month": "2024-08",
       "vehicle_type": "EV",
-      "Energy (kWh)": 1.8273411558669004
+      "Energy (kWh)": 1.834211073156846
     },
     {
       "month": "2024-08",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.8226944565217393
+      "Energy (kWh)": 2.744482240082966
     },
     {
       "month": "2024-09",
       "vehicle_type": "EV",
-      "Energy (kWh)": 1.9488159957627118
+      "Energy (kWh)": 1.6400514748409485
     },
     {
       "month": "2024-09",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.084263777994158
+      "Energy (kWh)": 2.434404402515723
     },
     {
       "month": "2024-10",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.408228849902534
+      "Energy (kWh)": 1.8887072966507177
     },
     {
       "month": "2024-10",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.940713851653262
+      "Energy (kWh)": 2.711680861244019
     },
     {
       "month": "2024-11",
       "vehicle_type": "EV",
-      "Energy (kWh)": 1.7984630681818181
+      "Energy (kWh)": 2.173320143884892
     },
     {
       "month": "2024-11",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.9497638606676344
-    },
-    {
-      "month": "2024-12",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 1.973768082663605
-    },
-    {
-      "month": "2024-12",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.2636199380165287
-    },
-    {
-      "month": "2025-01",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 2.102725289017341
-    },
-    {
-      "month": "2025-01",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.267991926345609
-    },
-    {
-      "month": "2025-02",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 2.4280582278481013
-    },
-    {
-      "month": "2025-02",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.7464837479270314
+      "Energy (kWh)": 3.6716807560137457
     },
     {
       "month": "2025-03",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.40955476673428
+      "Energy (kWh)": 2.24883427071616
     },
     {
       "month": "2025-03",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.29349842519685
+      "Energy (kWh)": 1.8255208414491624
     },
     {
       "month": "2025-04",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.255648837209302
+      "Energy (kWh)": 2.0979117831074037
     },
     {
       "month": "2025-04",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.3875460030165914
+      "Energy (kWh)": 3.019599357945425
     },
     {
       "month": "2025-05",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.7019668621700883
+      "Energy (kWh)": 2.045984461709212
     },
     {
       "month": "2025-05",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.570505006954103
+      "Energy (kWh)": 3.1145692616104244
     },
     {
       "month": "2025-06",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.0378496420047734
+      "Energy (kWh)": 2.2620205425553945
     },
     {
       "month": "2025-06",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 2.9555617346938776
+      "Energy (kWh)": 3.313692003727866
     },
     {
       "month": "2025-07",
       "vehicle_type": "EV",
-      "Energy (kWh)": 2.1223655692729766
+      "Energy (kWh)": 2.267716684024162
     },
     {
       "month": "2025-07",
       "vehicle_type": "ICE",
-      "Energy (kWh)": 3.46884558629776
-    },
-    {
-      "month": "2025-08",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 2.2781647807637904
-    },
-    {
-      "month": "2025-08",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.7635566360052564
-    },
-    {
-      "month": "2025-09",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 2.155541015089163
-    },
-    {
-      "month": "2025-09",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.2977258186397984
-    },
-    {
-      "month": "2025-10",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 1.9996881508078994
-    },
-    {
-      "month": "2025-10",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.07971239242685
-    },
-    {
-      "month": "2025-11",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 3.4842313953488375
-    },
-    {
-      "month": "2025-11",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.1517308510638298
-    },
-    {
-      "month": "2025-12",
-      "vehicle_type": "EV",
-      "Energy (kWh)": 2.476117543859649
-    },
-    {
-      "month": "2025-12",
-      "vehicle_type": "ICE",
-      "Energy (kWh)": 3.553718153364632
+      "Energy (kWh)": 3.250803398501736
     }
   ],
   "top_efficient_routes": [
     {
+      "route_pair": "Las Pi\u00c3\u00b1as \u2192 FXCX+397, Acacia Drive, Las Pi\u00c3\u00b1as, 1700 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Quezon City \u2192 M2PQ+CR4, Quezon City, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Pasay City \u2192 Metropolitan Park, Diosdado Macapagal Blvd, Bay Area, Pasay City, 1226 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Marikina \u2192 12 Padre Gomez, Marikina, 1800 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
       "route_pair": "Caloocan \u2192 Rizal Ave Ext, Grace Park West, Caloocan, Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Valenzuela \u2192 109 Pio Valenzuela, Valenzuela, 1440 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Para\u00c3\u00b1aque \u2192 Pajero, Para\u00c3\u00b1aque, 1709 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Manila \u2192 13 Agudo, Manila, Kalakhang Maynila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Quezon City \u2192 15 Marang, Quezon City, 1102 Kalakhang Maynila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -348,13 +248,7 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Valenzuela \u2192 Jasmin, Valenzuela, Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Quezon City \u2192 1 Bolton, Novaliches, Quezon City, Metro Manila, Philippines",
+      "route_pair": "Las Pi\u00c3\u00b1as \u2192 PNB Homes, Augusto Barcelon, Las Pi\u00c3\u00b1as, 1747 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -366,7 +260,13 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Quezon City \u2192 4 Cedar St, Novaliches, Quezon City, Metro Manila, Philippines",
+      "route_pair": "Valenzuela \u2192 109 Pio Valenzuela, Valenzuela, 1440 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "San Juan City \u2192 1504, 17 Annapolis St, San Juan City, 1111 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -376,175 +276,175 @@
     {
       "driver": "distance_category",
       "type": "categorical",
-      "impact": 26.727,
+      "impact": 28.651,
       "details": {
-        "Short (<10km)": 1.15,
-        "Medium (10-25km)": 5.07,
-        "Long (25-50km)": 11.1,
-        "Very Long (>50km)": 27.88
+        "Short (<10km)": 1.12,
+        "Medium (10-25km)": 5.01,
+        "Long (25-50km)": 10.86,
+        "Very Long (>50km)": 29.77
       }
     },
     {
       "driver": "elevation_category",
       "type": "categorical",
-      "impact": 16.891,
+      "impact": 15.73,
       "details": {
-        "Low (<50m)": 1.17,
-        "Medium (50-150m)": 4.47,
-        "High (150-300m)": 9.23,
-        "Very High (>300m)": 18.07
+        "Low (<50m)": 1.14,
+        "Medium (50-150m)": 4.31,
+        "High (150-300m)": 8.88,
+        "Very High (>300m)": 16.87
       }
     },
     {
       "driver": "slope_category",
       "type": "categorical",
-      "impact": 2.142,
+      "impact": 1.786,
       "details": {
-        "Flat (0-2%)": 2.68,
-        "Gentle (2-5%)": 2.05,
-        "Moderate (5-10%)": 0.96,
+        "Flat (0-2%)": 2.32,
+        "Gentle (2-5%)": 1.49,
+        "Moderate (5-10%)": 0.83,
         "Steep (>10%)": 0.54
       }
     },
     {
       "driver": "Distance(km)",
       "type": "numerical",
-      "impact": 0.996
+      "impact": 0.998
     },
     {
       "driver": "Duration (min)",
       "type": "numerical",
-      "impact": 0.986
+      "impact": 0.994
     },
     {
       "driver": "Road_Type",
       "type": "categorical",
-      "impact": 0.894,
+      "impact": 0.682,
       "details": {
-        "Other/Unknown": 3.07,
-        "State road": 2.18
+        "Other/Unknown": 2.61,
+        "State road": 1.93
       }
     },
     {
       "driver": "vehicle_type",
       "type": "categorical",
-      "impact": 0.894,
+      "impact": 0.682,
       "details": {
-        "EV": 2.18,
-        "ICE": 3.07
+        "EV": 1.93,
+        "ICE": 2.61
       }
     },
     {
       "driver": "time_of_day",
       "type": "categorical",
-      "impact": 0.546,
+      "impact": 0.621,
       "details": {
-        "Afternoon": 2.34,
-        "Evening": 2.34,
-        "Morning": 2.88
+        "Afternoon": 1.92,
+        "Evening": 2.11,
+        "Morning": 2.54
       }
     },
     {
       "driver": "Elevation Gain (m)",
       "type": "numerical",
-      "impact": 0.375
+      "impact": 0.274
     },
     {
       "driver": "Slope (%)",
       "type": "numerical",
-      "impact": 0.006
+      "impact": 0.005
     }
   ],
   "algorithm_performance": {
-    "ev_algorithm_efficiency": 0.319,
-    "ice_algorithm_efficiency": 0.379,
+    "ev_algorithm_efficiency": 0.32,
+    "ice_algorithm_efficiency": 0.38,
     "efficiency_difference": 0.06
   },
   "vehicle_type_analysis": {
     "ICE": {
-      "average_energy_per_km": 0.379,
-      "average_distance_km": 8.61,
-      "average_duration_min": 17.15,
-      "total_routes": 45525,
+      "average_energy_per_km": 0.38,
+      "average_distance_km": 7.33,
+      "average_duration_min": 15.2,
+      "total_routes": 41079,
       "top_impact_factors": [
         {
           "driver": "distance_category",
-          "impact": 23.7,
+          "impact": 21.619,
           "details": {
-            "Short (<10km)": 1.26,
-            "Medium (10-25km)": 5.44,
-            "Long (25-50km)": 11.73,
-            "Very Long (>50km)": 24.96
+            "Short (<10km)": 1.23,
+            "Medium (10-25km)": 5.37,
+            "Long (25-50km)": 11.43,
+            "Very Long (>50km)": 22.84
           }
         },
         {
           "driver": "slope_category",
-          "impact": 2.594,
+          "impact": 2.142,
           "details": {
-            "Flat (0-2%)": 3.1,
-            "Gentle (2-5%)": 2.64,
-            "Moderate (5-10%)": 0.92,
+            "Flat (0-2%)": 2.65,
+            "Gentle (2-5%)": 1.84,
+            "Moderate (5-10%)": 0.79,
             "Steep (>10%)": 0.51
           }
         },
         {
           "driver": "time_of_day",
-          "impact": 0.609,
+          "impact": 0.701,
           "details": {
-            "Afternoon": 2.74,
-            "Evening": 2.72,
-            "Morning": 3.33
+            "Afternoon": 2.2,
+            "Evening": 2.41,
+            "Morning": 2.9
           }
         },
         {
           "driver": "Road_Type",
           "impact": 0.0,
           "details": {
-            "Other/Unknown": 3.07
+            "Other/Unknown": 2.61
           }
         }
       ]
     },
     "EV": {
-      "average_energy_per_km": 0.319,
-      "average_distance_km": 7.06,
-      "average_duration_min": 16.02,
-      "total_routes": 41673,
+      "average_energy_per_km": 0.32,
+      "average_distance_km": 6.23,
+      "average_duration_min": 14.53,
+      "total_routes": 37627,
       "top_impact_factors": [
         {
           "driver": "distance_category",
-          "impact": 32.855,
+          "impact": 44.35,
           "details": {
-            "Short (<10km)": 1.05,
-            "Medium (10-25km)": 4.6,
-            "Long (25-50km)": 9.67,
-            "Very Long (>50km)": 33.9
+            "Short (<10km)": 1.02,
+            "Medium (10-25km)": 4.54,
+            "Long (25-50km)": 9.52,
+            "Very Long (>50km)": 45.37
           }
         },
         {
           "driver": "slope_category",
-          "impact": 1.611,
+          "impact": 1.361,
           "details": {
-            "Flat (0-2%)": 2.21,
-            "Gentle (2-5%)": 1.41,
-            "Moderate (5-10%)": 1.02,
+            "Flat (0-2%)": 1.96,
+            "Gentle (2-5%)": 1.1,
+            "Moderate (5-10%)": 0.88,
             "Steep (>10%)": 0.6
           }
         },
         {
           "driver": "time_of_day",
-          "impact": 0.495,
+          "impact": 0.533,
           "details": {
-            "Afternoon": 1.9,
-            "Evening": 1.94,
-            "Morning": 2.39
+            "Afternoon": 1.61,
+            "Evening": 1.79,
+            "Morning": 2.15
           }
         },
         {
           "driver": "Road_Type",
           "impact": 0.0,
           "details": {
-            "State road": 2.18
+            "State road": 1.93
           }
         }
       ]

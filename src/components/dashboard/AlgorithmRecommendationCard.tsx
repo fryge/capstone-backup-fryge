@@ -210,7 +210,7 @@ export function AlgorithmRecommendationCard() {
           <div className="flex items-start space-x-2">
             <AlertTriangle className="h-4 w-4 text-warning mt-0.5" />
             <div>
-              <h4 className="text-sm font-semibold mb-1">When to Reconsider</h4>
+              <h4 className="text-sm font-semibold mb-1">When to Reconsider using ICE algorithm</h4>
               <p className="text-sm text-muted-foreground">{recommendation.reconsiderWhen}</p>
             </div>
           </div>
