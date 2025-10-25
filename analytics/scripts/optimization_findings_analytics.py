@@ -14,7 +14,7 @@ from utils.data_loader import load_data, safe_json_serialize
 
 def generate():
     """Generate optimization findings analytics"""
-    combined_data, ice_data, ev_data = load_data()
+    combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
     
     # 1. Algorithm Performance Comparison (EV vs ICE)
     ice_performance = {
