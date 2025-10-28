@@ -313,7 +313,7 @@ const carbonReductionTons = carbonReductionKg / 1000;
       </div>
 
       {/* Filters */}
-      {localActiveTab !== "optimization" && (
+      {localActiveTab !== "optimization" && localActiveTab !== "model-diagnostics" && (
         <DashboardFilters onFiltersChange={handleFiltersChange} />
       )}
 
@@ -324,17 +324,14 @@ const carbonReductionTons = carbonReductionKg / 1000;
         className="space-y-4 sm:space-y-6"
       >
         <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
-          <TabsTrigger value="overview">
-            <BarChart3 className="h-4 w-4" />&nbsp;Overview
-          </TabsTrigger>
-          <TabsTrigger value="emissions">
-            <Leaf className="h-4 w-4" />&nbsp;Carbon Emissions
-          </TabsTrigger>
           <TabsTrigger value="route-analysis">
             <FileText className="h-4 w-4" />&nbsp;Route Analysis
           </TabsTrigger>
           <TabsTrigger value="energy">
             <Battery className="h-4 w-4" />&nbsp;Energy Analysis
+          </TabsTrigger>
+          <TabsTrigger value="emissions">
+            <Leaf className="h-4 w-4" />&nbsp;Carbon Emissions
           </TabsTrigger>
           <TabsTrigger value="model-diagnostics">
             <Lightbulb className="h-4 w-4" />&nbsp;Predictive Insights
@@ -342,7 +339,36 @@ const carbonReductionTons = carbonReductionKg / 1000;
           <TabsTrigger value="optimization">
             <Target className="h-4 w-4" />&nbsp;Optimization
           </TabsTrigger>
+          <TabsTrigger value="overview">
+            <BarChart3 className="h-4 w-4" />&nbsp;Overview
+          </TabsTrigger>
         </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="route-analysis">
+          <RouteAnalysisPanel algorithmFilter={filters.algorithm} />
+        </TabsContent>
+
+        {/* Energy Analysis Tab */}
+        <TabsContent value="energy">
+          <EnergyConsumptionPanel algorithmFilter={filters.algorithm} />
+        </TabsContent>
+
+        {/* Carbon Emissions Tab */}
+        {/* Other Tabs */}
+        <TabsContent value="emissions">
+          <CarbonEmissionsPanel algorithmFilter={filters.algorithm} />
+        </TabsContent>
+
+        {/* Predictive Insights Tab */}
+        <TabsContent value="model-diagnostics">
+          <PredictiveInsightsPanel />
+        </TabsContent>
+
+        {/* Optimization Findings Tab */}
+        <TabsContent value="optimization">
+          <OptimizationFindingsPanel />
+        </TabsContent>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4 sm:space-y-6">
@@ -453,32 +479,6 @@ This highlights the clear advantage of EV routing in reducing total energy consu
             {/* Performance Overview */}
 
           </div>
-        </TabsContent>
-
-        {/* Carbon Emissions Tab */}
-        {/* Other Tabs */}
-        <TabsContent value="emissions">
-          <CarbonEmissionsPanel algorithmFilter={filters.algorithm} />
-        </TabsContent>
-
-        {/* Route Analysis Tab */}
-        <TabsContent value="route-analysis">
-          <RouteAnalysisPanel algorithmFilter={filters.algorithm} />
-        </TabsContent>
-
-        {/* Energy Analysis Tab */}
-        <TabsContent value="energy">
-          <EnergyConsumptionPanel algorithmFilter={filters.algorithm} />
-        </TabsContent>
-
-        {/* Predictive Insights Tab */}
-        <TabsContent value="model-diagnostics">
-          <PredictiveInsightsPanel />
-        </TabsContent>
-
-        {/* Optimization Findings Tab */}
-        <TabsContent value="optimization">
-          <OptimizationFindingsPanel />
         </TabsContent>
       </Tabs>
     </div>
