@@ -146,15 +146,6 @@ const handleVehicleAdded = (newVehicle: any) => {
     return "text-destructive";
   };
 
-  const filteredVehicles = fleetVehicles.filter(vehicle => { // Use fleetVehicles here
-    const matchesSearch = vehicle.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         vehicle.registration.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         vehicle.driver.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         vehicle.model.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || vehicle.status.toLowerCase() === statusFilter;
-    const matchesType = typeFilter === "all" || vehicle.type.toLowerCase().includes(typeFilter);
-    return matchesSearch && matchesStatus && matchesType;
-  });
   const filteredVehicles = vehicles; // Filtering is already done on backend
 
   return (
@@ -397,119 +388,10 @@ const handleVehicleAdded = (newVehicle: any) => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
-            {loading ? (
-              <p className="p-4 text-muted-foreground">Loading vehicles...</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Vehicle Info</TableHead>
-                    <TableHead>Status & Battery</TableHead>
-                    <TableHead>Assignment</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Performance</TableHead>
-                    <TableHead>Available</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredVehicles.map((vehicle) => (
-                    <TableRow key={vehicle.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{vehicle.id}</p>
-                          <p className="text-sm text-muted-foreground">{vehicle.registration}</p>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                            <span>{vehicle.model}</span>
-                            <span>•</span>
-                            <span>{vehicle.capacity}t capacity</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-2">
-                          <Badge className={getStatusColor(vehicle.status)}>
-                            {vehicle.status}
-                          </Badge>
-                          <div className="flex items-center gap-2">
-                            <Battery className={`h-4 w-4 ${getBatteryColor(vehicle.batteryLevel)}`} />
-                            <span className={`text-sm font-medium ${getBatteryColor(vehicle.batteryLevel)}`}>
-                              {vehicle.batteryLevel}%
-                            </span>
-                          </div>
-                          <div className="w-full bg-muted rounded-full h-1.5">
-                            <div 
-                              className={`h-1.5 rounded-full ${
-                                vehicle.batteryLevel >= 60 ? 'bg-success' : 
-                                vehicle.batteryLevel >= 30 ? 'bg-warning' : 'bg-destructive'
-                              }`}
-                              style={{ width: `${vehicle.batteryLevel}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium text-sm">{vehicle.driver}</p>
-                          <p className="text-xs text-muted-foreground">Driver</p>
-                          <p className="text-sm text-muted-foreground mt-1">{vehicle.helper}</p>
-                          <p className="text-xs text-muted-foreground">Helper</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">{vehicle.location}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="text-sm font-medium">{vehicle.efficiency}% Efficiency</p>
-                          <p className="text-xs text-muted-foreground">{vehicle.totalDistance}</p>
-                          <p className="text-xs text-muted-foreground">Last service: {vehicle.lastMaintenance}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Switch checked={vehicle.isAvailable} 
-                        onCheckedChange={(checked) => handleToggleAvailable(vehicle.id, checked)}
-                        />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit Vehicle
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <User className="h-4 w-4 mr-2" />
-                              Assign Driver
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Settings className="h-4 w-4 mr-2" />
-                              Maintenance
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Remove
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>

@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase/firebaseConfig";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -370,12 +368,6 @@ useEffect(() => {
           <CardContent className="max-h-[300px] min-h-[300px] overflow-y-auto">
             <div className="space-y-3">
               {currentRoutes.map((route) => (
-              {[ // static example
-                { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City", progress: 75 },
-                { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City", progress: 0 },
-                { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City", progress: 45 },
-                { id: "R004", status: "Completed", vehicle: "EV #5", location: "Manila", progress: 100 },
-              ].map((route) => (
                 <div key={route.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-primary"></div>
