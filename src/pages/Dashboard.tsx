@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase/firebaseConfig";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,6 +57,56 @@ export default function Dashboard() {
   // Pagination state for Today's Routes
   const [currentPage, setCurrentPage] = useState(1);
   const routesPerPage = 5; // Display 5 routes per page
+  // ✅ State for Active Routes metrics
+  const [activeRoutes, setActiveRoutes] = useState({
+    today: 0,
+    yesterday: 0,
+    percentage_change: 0
+  });
+
+  // ✅ Fetch metrics from backend
+  useEffect(() => {
+    const fetchActiveRoutes = async () => {
+      try {
+        const res = await axios.get("http://localhost:3001/api/metrics/active-routes");
+        setActiveRoutes(res.data);
+      } catch (err) {
+        console.error("Error fetching active routes metrics:", err);
+      }
+    };
+
+    fetchActiveRoutes();
+
+    // Optional: auto-refresh every 30 seconds
+    const interval = setInterval(fetchActiveRoutes, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // ✅ State for Pending Orders metrics
+const [pendingOrders, setPendingOrders] = useState({
+  today: 0,
+  yesterday: 0,
+  percentage_change: 0
+});
+
+// ✅ Fetch pending orders metrics
+useEffect(() => {
+  const fetchPendingOrders = async () => {
+    try {
+      const res = await axios.get("http://localhost:3001/api/metrics/pending-orders");
+      setPendingOrders(res.data);
+    } catch (err) {
+      console.error("Error fetching pending orders metrics:", err);
+    }
+  };
+
+  fetchPendingOrders();
+
+  // Auto-refresh every 30 seconds (real-time feel)
+  const interval = setInterval(fetchPendingOrders, 30000);
+  return () => clearInterval(interval);
+}, []);
+
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
@@ -137,24 +190,36 @@ export default function Dashboard() {
       </div>
 
       {/* Key Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* ✅ Active Routes Card (Dynamic) */}
         <StatCard
           title="Active Routes"
-          value="18"
-          subtitle="+3 from yesterday"
+          value={activeRoutes.today}
+          subtitle={`${activeRoutes.yesterday} from yesterday`}
           icon={<Route className="h-6 w-6" />}
-          variant="success"
-          trend="up"
-          info="Represents the total number of routes currently in progress. The change is compared to the previous day."
+          variant={activeRoutes.percentage_change >= 0 ? "success" : "destructive"}
+          trend={activeRoutes.percentage_change >= 0 ? "up" : "down"}
+          trendValue={`${activeRoutes.percentage_change >= 0 ? "+" : ""}${activeRoutes.percentage_change}%`}
         />
+
         <StatCard
           title="Pending Orders"
-          value="156"
-          subtitle="138 yesterday"
+          value={pendingOrders.today}
+          subtitle={`${pendingOrders.yesterday} from yesterday`}
           icon={<Package className="h-6 w-6" />}
-          variant="default"
+          variant={pendingOrders.percentage_change >= 0 ? "warning" : "success"}
+          trend={pendingOrders.percentage_change >= 0 ? "up" : "down"}
+          trendValue={`${pendingOrders.percentage_change >= 0 ? "+" : ""}${pendingOrders.percentage_change}%`}
+        />
+
+        <StatCard
+          title="Route Efficiency"
+          value="94.2%"
+          subtitle="This week"
+          icon={<TrendingUp className="h-6 w-6" />}
+          variant="warning"
           trend="up"
-          info="Shows the total count of orders that are waiting to be assigned to a delivery route. The change is compared to the previous day."
+          trendValue="+2.1%"
         />
         <StatCard
           title="Distance Saved"
@@ -305,6 +370,12 @@ export default function Dashboard() {
           <CardContent className="max-h-[300px] min-h-[300px] overflow-y-auto">
             <div className="space-y-3">
               {currentRoutes.map((route) => (
+              {[ // static example
+                { id: "R001", status: "Active", vehicle: "EV #1", location: "Quezon City", progress: 75 },
+                { id: "R002", status: "Planned", vehicle: "EV #3", location: "Makati City", progress: 0 },
+                { id: "R003", status: "Active", vehicle: "EV #2", location: "Pasig City", progress: 45 },
+                { id: "R004", status: "Completed", vehicle: "EV #5", location: "Manila", progress: 100 },
+              ].map((route) => (
                 <div key={route.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-primary"></div>
@@ -337,8 +408,8 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Recent Activity & Alerts */}
-      <div className="grid gap-6 md:grid-cols-2">
+      {/* Alerts and Performance */}
+      <div className="grid gap-6 md:grid-cols-3">
         {/* Quick Actions */}
         <Card>
           <CardHeader>
@@ -368,8 +439,36 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              Performance Breakdown
+              <AlertTriangle className="h-5 w-5 text-warning" />
+              System Alerts
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-start gap-3 p-3 bg-warning/10 rounded-lg border border-warning/20">
+              <div className="w-2 h-2 rounded-full bg-warning mt-2"></div>
+              <div>
+                <p className="text-sm font-medium">Low Battery Alert</p>
+                <p className="text-xs text-muted-foreground">EV #4 battery at 15%</p>
+                <p className="text-xs text-muted-foreground">2 minutes ago</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
+              <div className="w-2 h-2 rounded-full bg-muted-foreground mt-2"></div>
+              <div>
+                <p className="text-sm font-medium">Route Completed</p>
+                <p className="text-xs text-muted-foreground">R003 finished successfully</p>
+                <p className="text-xs text-muted-foreground">15 minutes ago</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Performance */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-success" />
+              Performance
             </CardTitle>
             <CardDescription>Key metrics for route optimization</CardDescription>
           </CardHeader>
@@ -429,7 +528,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Dialogs */}
+      {/* Dialog */}
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
     </div>
   );

@@ -32,87 +32,6 @@ import { NewOrderDialog } from "@/components/dialogs/NewOrderDialog";
 import { ScheduleBulkDialog } from "@/components/dialogs/ScheduleBulkDialog";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
 
-const orders = [
-  {
-    id: "ORD001",
-    customerRef: "S649250136980",
-    location: "IKEA Pasay City", 
-    deliveryDate: "8/15/2025",
-    deliveryWindow: "05:01 PM - 10:00 PM",
-    serviceType: "Delivery",
-    status: "Vehicle assigned",
-    barangay: "Hagdang Bato Itaas, Mandaluyong City",
-    vehicleId: "NIW1253",
-    driverName: "Michael Jugo",
-    priority: "High",
-  },
-  {
-    id: "ORD002",
-    customerRef: "S649250136962",
-    location: "IKEA Pasay City",
-    deliveryDate: "8/15/2025", 
-    deliveryWindow: "05:01 PM - 10:00 PM",
-    serviceType: "Delivery",
-    status: "Vehicle assigned",
-    barangay: "Roxas, Quezon City",
-    vehicleId: "UTG125",
-    driverName: "Rogelio Angeles",
-    priority: "Medium",
-  },
-  {
-    id: "ORD003",
-    customerRef: "S649250137040",
-    location: "IKEA Pasay City",
-    deliveryDate: "8/15/2025",
-    deliveryWindow: "05:01 PM - 10:00 PM", 
-    serviceType: "Delivery",
-    status: "In transit",
-    barangay: "Kapitolyo, Pasig City",
-    vehicleId: "UTG165",
-    driverName: "Domingo Versoza",
-    priority: "Medium",
-  },
-  {
-    id: "ORD004",
-    customerRef: "S649250136836",
-    location: "IKEA Pasay City",
-    deliveryDate: "8/15/2025",
-    deliveryWindow: "05:01 PM - 10:00 PM",
-    serviceType: "Delivery", 
-    status: "Completed",
-    barangay: "Kapitolyo, Pasig City",
-    vehicleId: "UTG165",
-    driverName: "Domingo Versoza",
-    priority: "Low",
-  },
-  {
-    id: "ORD005",
-    customerRef: "S649250136776",
-    location: "IKEA Pasay City",
-    deliveryDate: "8/15/2025",
-    deliveryWindow: "05:01 PM - 10:00 PM",
-    serviceType: "Delivery",
-    status: "Failed",
-    barangay: "Barangay 91, Caloocan City",
-    vehicleId: "UTG125",
-    driverName: "Rogelio Angeles",
-    priority: "High",
-  },
-  {
-    id: "ORD006",
-    customerRef: "S649250136918", 
-    location: "IKEA Pasay City",
-    deliveryDate: "8/15/2025",
-    deliveryWindow: "05:01 PM - 10:00 PM",
-    serviceType: "Delivery",
-    status: "Scheduled",
-    barangay: "Roxas, Quezon City",
-    vehicleId: "UTG125",
-    driverName: "Rogelio Angeles", 
-    priority: "Medium",
-  },
-];
-
 export default function OrderManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -120,25 +39,24 @@ export default function OrderManagement() {
   const [exportOpen, setExportOpen] = useState(false);
   const [scheduleBulkOpen, setScheduleBulkOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [orders, setOrders] = useState<any[]>([]);
   const location = useLocation();
 
-  useEffect(() => {
-    if (location.state?.openNewOrderDialog) {
-      setNewOrderOpen(true);
-    }
-  }, [location.state]);
-
+  // Helper: map status -> badge classes
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Completed":
+    switch ((status || "").toLowerCase()) {
+      case "completed":
         return "bg-success text-success-foreground";
-      case "In transit":
+      case "in transit":
+      case "inprogress":
+      case "in progress":
         return "bg-primary text-primary-foreground";
-      case "Vehicle assigned":
+      case "vehicle assigned":
+      case "assigned":
         return "bg-warning text-warning-foreground";
-      case "Scheduled":
+      case "scheduled":
         return "bg-secondary text-secondary-foreground";
-      case "Failed":
+      case "failed":
         return "bg-destructive text-destructive-foreground";
       default:
         return "bg-muted text-muted-foreground";
@@ -146,25 +64,80 @@ export default function OrderManagement() {
   };
 
   const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "High":
+    switch ((priority || "").toLowerCase()) {
+      case "high":
         return "bg-destructive text-destructive-foreground";
-      case "Medium":
+      case "medium":
         return "bg-warning text-warning-foreground";
-      case "Low":
+      case "low":
         return "bg-success text-success-foreground";
       default:
         return "bg-muted text-muted-foreground";
     }
   };
 
-  const filteredOrders = orders.filter(order => {
-    const matchesSearch = order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customerRef.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.driverName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.barangay.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || order.status.toLowerCase() === statusFilter;
-    const matchesPriority = priorityFilter === "all" || order.priority.toLowerCase() === priorityFilter;
+  // Fetcher (used on mount and after dialog closes)
+  const fetchOrders = async () => {
+    try {
+      const res = await fetch("http://localhost:3001/api/orders");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      console.log("Raw API response:", data);
+
+      // Map API rows to UI-friendly objects
+      const mapped = data.map((o: any) => ({
+        id: o.order_code || (o.id ? `ORD${o.id}` : ""),
+        customerRef: o.customer_ref || "",
+        location: o.customer_location || "",
+        deliveryDate: o.delivery_date ? new Date(o.delivery_date).toLocaleDateString("en-US") : (o.delivery_date || ""),
+        deliveryWindow: o.delivery_window || "",
+        serviceType: o.service_type || "",
+        status: o.status || "",
+        barangay: o.barangay || "",
+        vehicleId: o.vehicle_id || "",
+        driverName: o.driver_name || "",
+        priority: o.priority || ""
+      }));
+      console.log("Mapped orders:", mapped);
+      setOrders(mapped);
+    } catch (err) {
+      console.error("Failed to fetch orders:", err.message);
+    }
+  };
+
+  // On mount (and if location triggers opening dialog) fetch orders
+  useEffect(() => {
+    console.log("Running useEffect for fetchOrders, location.state:", location.state);
+    if (location.state?.openNewOrderDialog) {
+      setNewOrderOpen(true);
+    }
+    fetchOrders();
+  }, [location.state]);
+
+  // When NewOrderDialog closes, refresh list to pick up new order(s)
+  useEffect(() => {
+    console.log("NewOrderOpen changed:", newOrderOpen);
+    if (!newOrderOpen) {
+      setTimeout(fetchOrders, 300);
+    }
+  }, [newOrderOpen]);
+
+  // Filtering logic
+  const st = (searchTerm || "").toLowerCase().trim();
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch =
+      !st ||
+      (order.id || "").toLowerCase().includes(st) ||
+      (order.customerRef || "").toLowerCase().includes(st) ||
+      (order.driverName || "").toLowerCase().includes(st) ||
+      (order.barangay || "").toLowerCase().includes(st);
+    console.log("Order:", order, "Search Term:", st, "Matches Search:", matchesSearch);
+    const matchesStatus =
+      statusFilter === "all" ||
+      ((order.status || "").toLowerCase() === statusFilter.toLowerCase());
+    const matchesPriority =
+      priorityFilter === "all" ||
+      ((order.priority || "").toLowerCase() === priorityFilter.toLowerCase());
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
@@ -202,7 +175,7 @@ export default function OrderManagement() {
               <Package className="h-5 w-5 text-primary" />
               <div>
                 <p className="text-sm text-muted-foreground">Total Orders</p>
-                <p className="text-2xl font-bold">648</p>
+                <p className="text-2xl font-bold">{orders.length}</p>
               </div>
             </div>
           </CardContent>
@@ -213,7 +186,7 @@ export default function OrderManagement() {
               <Truck className="h-5 w-5 text-warning" />
               <div>
                 <p className="text-sm text-muted-foreground">In Transit</p>
-                <p className="text-2xl font-bold">24</p>
+                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "in transit").length}</p>
               </div>
             </div>
           </CardContent>
@@ -224,7 +197,7 @@ export default function OrderManagement() {
               <Clock className="h-5 w-5 text-secondary" />
               <div>
                 <p className="text-sm text-muted-foreground">Scheduled</p>
-                <p className="text-2xl font-bold">89</p>
+                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "scheduled").length}</p>
               </div>
             </div>
           </CardContent>
@@ -235,7 +208,7 @@ export default function OrderManagement() {
               <Package className="h-5 w-5 text-success" />
               <div>
                 <p className="text-sm text-muted-foreground">Completed Today</p>
-                <p className="text-2xl font-bold">156</p>
+                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "completed").length}</p>
               </div>
             </div>
           </CardContent>
@@ -258,7 +231,10 @@ export default function OrderManagement() {
                 <Input
                   placeholder="Search orders, customer ref, driver, or location..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {
+                    console.log("Search term changed to:", e.target.value);
+                    setSearchTerm(e.target.value);
+                  }}
                   className="pl-10"
                 />
               </div>
@@ -307,91 +283,94 @@ export default function OrderManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredOrders.map((order) => (
-                  <TableRow key={order.id}>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{order.id}</p>
-                        <p className="text-sm text-muted-foreground">{order.customerRef}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{order.serviceType}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium text-sm">{order.location}</p>
-                        <div className="flex items-center gap-1 mt-1">
-                          <MapPin className="h-3 w-3 text-muted-foreground" />
-                          <p className="text-xs text-muted-foreground">{order.barangay}</p>
+                {filteredOrders.map((order) => {
+                  console.log("Rendering order:", order);
+                  return (
+                    <TableRow key={order.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{order.id}</p>
+                          <p className="text-sm text-muted-foreground">{order.customerRef}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{order.serviceType}</p>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3 text-muted-foreground" />
-                          <p className="text-sm">{order.deliveryDate}</p>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium text-sm">{order.location}</p>
+                          <div className="flex items-center gap-1 mt-1">
+                            <MapPin className="h-3 w-3 text-muted-foreground" />
+                            <p className="text-xs text-muted-foreground">{order.barangay}</p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1 mt-1">
-                          <Clock className="h-3 w-3 text-muted-foreground" />
-                          <p className="text-xs text-muted-foreground">{order.deliveryWindow}</p>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-muted-foreground" />
+                            <p className="text-sm">{order.deliveryDate}</p>
+                          </div>
+                          <div className="flex items-center gap-1 mt-1">
+                            <Clock className="h-3 w-3 text-muted-foreground" />
+                            <p className="text-xs text-muted-foreground">{order.deliveryWindow}</p>
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="flex items-center gap-1">
-                          <Truck className="h-3 w-3 text-muted-foreground" />
-                          <p className="text-sm font-medium">{order.vehicleId}</p>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="flex items-center gap-1">
+                            <Truck className="h-3 w-3 text-muted-foreground" />
+                            <p className="text-sm font-medium">{order.vehicleId}</p>
+                          </div>
+                          <div className="flex items-center gap-1 mt-1">
+                            <User className="h-3 w-3 text-muted-foreground" />
+                            <p className="text-xs text-muted-foreground">{order.driverName}</p>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1 mt-1">
-                          <User className="h-3 w-3 text-muted-foreground" />
-                          <p className="text-xs text-muted-foreground">{order.driverName}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusColor(order.status)}>
-                        {order.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={getPriorityColor(order.priority)}>
-                        {order.priority}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Order
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Truck className="h-4 w-4 mr-2" />
-                            Reassign Vehicle
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Clock className="h-4 w-4 mr-2" />
-                            Reschedule
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Cancel Order
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(order.status)}>
+                          {order.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={getPriorityColor(order.priority)}>
+                          {order.priority}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Order
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Truck className="h-4 w-4 mr-2" />
+                              Reassign Vehicle
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Clock className="h-4 w-4 mr-2" />
+                              Reschedule
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Cancel Order
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>

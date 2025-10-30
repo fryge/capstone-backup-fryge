@@ -1,0 +1,18 @@
+{
+  "orders": [
+    {
+      "latitude": 14.5547,
+      "longitude": 121.0244,
+      "address": "Makati City",
+      "service_time_minutes": 15
+    },
+    {
+      "latitude": 14.5995,
+      "longitude": 120.9842,
+      "address": "Manila",
+      "service_time_minutes": 15
+    }
+  ],
+  "epsilonKm": 5,
+  "minPoints": 1
+}

@@ -34,90 +34,9 @@ import { AddVehicleDialog } from "@/components/dialogs/AddVehicleDialog";
 import { FleetSettingsDialog } from "@/components/dialogs/FleetSettingsDialog";
 import { AddDriverDialog } from "@/components/dialogs/AddDriverDialog";
 
-const vehicles = [
-  {
-    id: "EV001",
-    registration: "NIW1253",
-    type: "Electric Truck",
-    model: "Tesla Semi",
-    capacity: "2.1",
-    batteryLevel: 85,
-    status: "Active",
-    driver: "Michael Jugo",
-    helper: "Mark Anthony",
-    location: "Quezon City",
-    lastMaintenance: "2024-07-15",
-    totalDistance: "15,420 km",
-    efficiency: 94,
-    isAvailable: true,
-  },
-  {
-    id: "EV002", 
-    registration: "UTG125",
-    type: "Electric Van",
-    model: "Ford E-Transit",
-    capacity: "1.5",
-    batteryLevel: 92,
-    status: "Active",
-    driver: "Rogelio Angeles",
-    helper: "John R. Jay",
-    location: "Makati City",
-    lastMaintenance: "2024-07-10",
-    totalDistance: "12,350 km",
-    efficiency: 89,
-    isAvailable: true,
-  },
-  {
-    id: "EV003",
-    registration: "ROUTIVO9",
-    type: "Electric Van", 
-    model: "Mercedes eSprinter",
-    capacity: "1.5",
-    batteryLevel: 15,
-    status: "Charging",
-    driver: "Romel Trigerro",
-    helper: "Mark Anthony",
-    location: "Charging Station A",
-    lastMaintenance: "2024-07-20",
-    totalDistance: "8,970 km",
-    efficiency: 91,
-    isAvailable: false,
-  },
-  {
-    id: "EV004",
-    registration: "ROUTIVO1",
-    type: "Electric Truck",
-    model: "Rivian EDV",
-    capacity: "2.1",
-    batteryLevel: 67,
-    status: "In Transit",
-    driver: "Virgilio Bolotano",
-    helper: "Carlo Concepcion",
-    location: "En route to Pasig",
-    lastMaintenance: "2024-07-05",
-    totalDistance: "18,450 km",
-    efficiency: 87,
-    isAvailable: true,
-  },
-  {
-    id: "EV005",
-    registration: "ROUTIVO2",
-    type: "Electric Truck",
-    model: "BYD T7",
-    capacity: "2.0",
-    batteryLevel: 44,
-    status: "Maintenance",
-    driver: "Arvin Pagarao",
-    helper: "Carl Joeyre",
-    location: "Service Center",
-    lastMaintenance: "2024-08-01",
-    totalDistance: "22,100 km",
-    efficiency: 85,
-    isAvailable: false,
-  },
-];
-
 export default function VehicleManagement() {
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -126,6 +45,69 @@ export default function VehicleManagement() {
   const [addDriverOpen, setAddDriverOpen] = useState(false); // Add this state
   const [fleetVehicles, setFleetVehicles] = useState(vehicles); // Convert vehicles to state
   const location = useLocation();
+  const handleToggleAvailable = async (vehicleId: string, newValue: boolean) => {
+  try {
+    // Optimistic update (update UI immediately)
+    setVehicles(prev =>
+      prev.map(v =>
+        v.id === vehicleId ? { ...v, isAvailable: newValue } : v
+      )
+    );
+
+    // Send update to backend
+    const res = await fetch(`http://localhost:3001/api/vehicles/${vehicleId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isAvailable: newValue }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to update availability");
+    }
+
+    const updatedVehicle = await res.json();
+
+    // Sync state with backend response
+    setVehicles(prev =>
+      prev.map(v => (v.id === vehicleId ? updatedVehicle : v))
+    );
+  } catch (err) {
+    console.error("Error updating availability:", err);
+  }
+};
+
+//for auto reload of newly added vehicle
+const handleVehicleAdded = (newVehicle: any) => {
+    // Option 1: safer → re-fetch backend
+    //fetchVehicles();
+
+    // Option 2: instant → append new one
+    setVehicles((prev) => [...prev, newVehicle]);
+  };
+
+
+  // Fetch vehicles from backend
+  useEffect(() => {
+    const fetchVehicles = async () => {
+      try {
+        setLoading(true);
+        const query = new URLSearchParams();
+        if (searchTerm) query.append("search", searchTerm);
+        if (statusFilter !== "all") query.append("status", statusFilter);
+        if (typeFilter !== "all") query.append("type", typeFilter);
+
+        const res = await fetch(`http://localhost:3001/api/vehicles?${query.toString()}`);
+        const data = await res.json();
+        setVehicles(data);
+      } catch (err) {
+        console.error("Error fetching vehicles:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchVehicles();
+  }, [searchTerm, statusFilter, typeFilter]);
 
   useEffect(() => {
     if (location.state?.openAddVehicleDialog) {
@@ -173,6 +155,7 @@ export default function VehicleManagement() {
     const matchesType = typeFilter === "all" || vehicle.type.toLowerCase().includes(typeFilter);
     return matchesSearch && matchesStatus && matchesType;
   });
+  const filteredVehicles = vehicles; // Filtering is already done on backend
 
   return (
     <div className="space-y-6">
@@ -208,7 +191,7 @@ export default function VehicleManagement() {
               <Truck className="h-5 w-5 text-primary" />
               <div>
                 <p className="text-sm text-muted-foreground">Total Fleet</p>
-                <p className="text-2xl font-bold">30</p>
+                <p className="text-2xl font-bold">{vehicles.length}</p>
               </div>
             </div>
           </CardContent>
@@ -219,7 +202,9 @@ export default function VehicleManagement() {
               <Zap className="h-5 w-5 text-success" />
               <div>
                 <p className="text-sm text-muted-foreground">Active Vehicles</p>
-                <p className="text-2xl font-bold">24</p>
+                <p className="text-2xl font-bold">
+                  {vehicles.filter(v => v.status === "Active").length}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -230,7 +215,13 @@ export default function VehicleManagement() {
               <Battery className="h-5 w-5 text-warning" />
               <div>
                 <p className="text-sm text-muted-foreground">Avg. Battery</p>
-                <p className="text-2xl font-bold">73%</p>
+                <p className="text-2xl font-bold">
+                  {vehicles.length > 0
+                    ? `${Math.round(
+                        vehicles.reduce((sum, v) => sum + v.batteryLevel, 0) / vehicles.length
+                      )}%`
+                    : "0%"}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -241,7 +232,9 @@ export default function VehicleManagement() {
               <AlertTriangle className="h-5 w-5 text-destructive" />
               <div>
                 <p className="text-sm text-muted-foreground">Alerts</p>
-                <p className="text-2xl font-bold">3</p>
+                <p className="text-2xl font-bold">
+                  {vehicles.filter(v => v.batteryLevel < 20 || v.status === "Maintenance").length}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -404,15 +397,128 @@ export default function VehicleManagement() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
+            {loading ? (
+              <p className="p-4 text-muted-foreground">Loading vehicles...</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Vehicle Info</TableHead>
+                    <TableHead>Status & Battery</TableHead>
+                    <TableHead>Assignment</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Performance</TableHead>
+                    <TableHead>Available</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filteredVehicles.map((vehicle) => (
+                    <TableRow key={vehicle.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{vehicle.id}</p>
+                          <p className="text-sm text-muted-foreground">{vehicle.registration}</p>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <span>{vehicle.model}</span>
+                            <span>•</span>
+                            <span>{vehicle.capacity}t capacity</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-2">
+                          <Badge className={getStatusColor(vehicle.status)}>
+                            {vehicle.status}
+                          </Badge>
+                          <div className="flex items-center gap-2">
+                            <Battery className={`h-4 w-4 ${getBatteryColor(vehicle.batteryLevel)}`} />
+                            <span className={`text-sm font-medium ${getBatteryColor(vehicle.batteryLevel)}`}>
+                              {vehicle.batteryLevel}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-1.5">
+                            <div 
+                              className={`h-1.5 rounded-full ${
+                                vehicle.batteryLevel >= 60 ? 'bg-success' : 
+                                vehicle.batteryLevel >= 30 ? 'bg-warning' : 'bg-destructive'
+                              }`}
+                              style={{ width: `${vehicle.batteryLevel}%` }}
+                            ></div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium text-sm">{vehicle.driver}</p>
+                          <p className="text-xs text-muted-foreground">Driver</p>
+                          <p className="text-sm text-muted-foreground mt-1">{vehicle.helper}</p>
+                          <p className="text-xs text-muted-foreground">Helper</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">{vehicle.location}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="text-sm font-medium">{vehicle.efficiency}% Efficiency</p>
+                          <p className="text-xs text-muted-foreground">{vehicle.totalDistance}</p>
+                          <p className="text-xs text-muted-foreground">Last service: {vehicle.lastMaintenance}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Switch checked={vehicle.isAvailable} 
+                        onCheckedChange={(checked) => handleToggleAvailable(vehicle.id, checked)}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Vehicle
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <User className="h-4 w-4 mr-2" />
+                              Assign Driver
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Settings className="h-4 w-4 mr-2" />
+                              Maintenance
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Remove
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      <AddVehicleDialog open={addVehicleOpen} onOpenChange={setAddVehicleOpen} />
+      <AddVehicleDialog 
+        open={addVehicleOpen} 
+        onOpenChange={setAddVehicleOpen} 
+        onVehicleAdded={handleVehicleAdded}
+      />
       <FleetSettingsDialog open={fleetSettingsOpen} onOpenChange={setFleetSettingsOpen} />
       <AddDriverDialog isOpen={addDriverOpen} onClose={() => setAddDriverOpen(false)} />
     </div>
