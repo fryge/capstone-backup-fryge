@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FindingsDashboard } from "@/components/dashboard/FindingsDashboard";
 
 const Index = () => {
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSection] = useState("route-analysis");
 
   return (
     <div className="min-h-screen w-full bg-background">
