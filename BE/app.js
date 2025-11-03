@@ -3,6 +3,17 @@ const cors = require('cors');
 const { Pool } = require('pg');
 require('dotenv').config();
 
+// Database connection
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
+
+// Test database connection
+pool.query('SELECT NOW()')
+  .then(res => console.log('✅ Connected to PostgreSQL:', res.rows[0]))
+  .catch(err => console.error('❌ Database connection failed:', err));
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -10,13 +21,7 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-// Database connection
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false
-  }
-});
+
 
 // Test database connection
 pool.connect((err, client, release) => {
