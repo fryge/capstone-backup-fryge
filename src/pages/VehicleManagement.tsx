@@ -159,10 +159,7 @@ const handleVehicleAdded = (newVehicle: any) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setFleetSettingsOpen(true)}>
-            <Settings className="h-4 w-4 mr-2" />
-            Fleet Settings
-          </Button>
+
           <Button size="sm" onClick={() => setAddVehicleOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Vehicle
@@ -175,6 +172,7 @@ const handleVehicleAdded = (newVehicle: any) => {
       </div>
 
       {/* Fleet Overview */}
+            {/* Fleet Overview */}
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardContent className="p-4">
@@ -200,37 +198,38 @@ const handleVehicleAdded = (newVehicle: any) => {
             </div>
           </CardContent>
         </Card>
+
+                {/* 🔁 Replaced Alerts → Assigned to Routes */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <Battery className="h-5 w-5 text-warning" />
+              <MapPin className="h-5 w-5 text-blue-500" />
               <div>
-                <p className="text-sm text-muted-foreground">Avg. Battery</p>
+                <p className="text-sm text-muted-foreground">Assigned to Routes</p>
                 <p className="text-2xl font-bold">
-                  {vehicles.length > 0
-                    ? `${Math.round(
-                        vehicles.reduce((sum, v) => sum + v.batteryLevel, 0) / vehicles.length
-                      )}%`
-                    : "0%"}
+                  {vehicles.filter(v => v.status === "Assigned").length}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
+        {/* 🔁 Replaced Avg. Battery → Inactive Vehicles */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
+              <Truck className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Alerts</p>
+                <p className="text-sm text-muted-foreground">Inactive Vehicles</p>
                 <p className="text-2xl font-bold">
-                  {vehicles.filter(v => v.batteryLevel < 20 || v.status === "Maintenance").length}
+                  {vehicles.filter(v => v.status === "Inactive").length}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
+
       </div>
+
 
       {/* Vehicle Management Table */}
       <Card>
@@ -254,19 +253,19 @@ const handleVehicleAdded = (newVehicle: any) => {
               </div>
             </div>
             <div className="flex gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="in transit">In Transit</SelectItem>
-                  <SelectItem value="charging">Charging</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                </SelectContent>
-              </Select>
+             <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[180px]">
+              <Filter className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="assigned">Assigned to Route</SelectItem>
+            </SelectContent>
+          </Select>
+
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue placeholder="Vehicle Type" />
@@ -286,10 +285,10 @@ const handleVehicleAdded = (newVehicle: any) => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Vehicle Info</TableHead>
-                  <TableHead>Status & Battery</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Assignment</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Performance</TableHead>
+                  <TableHead>Vehicle Type</TableHead>
+                  <TableHead>Designated Route</TableHead>
                   <TableHead>Available</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -297,6 +296,7 @@ const handleVehicleAdded = (newVehicle: any) => {
               <TableBody>
                 {filteredVehicles.map((vehicle) => (
                   <TableRow key={vehicle.id}>
+                    {/* Vehicle Info */}
                     <TableCell>
                       <div>
                         <p className="font-medium">{vehicle.id}</p>
@@ -308,55 +308,53 @@ const handleVehicleAdded = (newVehicle: any) => {
                         </div>
                       </div>
                     </TableCell>
+
+                    {/* Status */}
                     <TableCell>
-                      <div className="space-y-2">
-                        <Badge className={getStatusColor(vehicle.status)}>
-                          {vehicle.status}
-                        </Badge>
-                        <div className="flex items-center gap-2">
-                          <Battery className={`h-4 w-4 ${getBatteryColor(vehicle.batteryLevel)}`} />
-                          <span className={`text-sm font-medium ${getBatteryColor(vehicle.batteryLevel)}`}>
-                            {vehicle.batteryLevel}%
-                          </span>
-                        </div>
-                        <div className="w-full bg-muted rounded-full h-1.5">
-                          <div 
-                            className={`h-1.5 rounded-full ${
-                              vehicle.batteryLevel >= 60 ? 'bg-success' : 
-                              vehicle.batteryLevel >= 30 ? 'bg-warning' : 'bg-destructive'
-                            }`}
-                            style={{ width: `${vehicle.batteryLevel}%` }}
-                          ></div>
-                        </div>
-                      </div>
+                      <Badge className={getStatusColor(vehicle.status)}>
+                        {vehicle.status === "assigned" ? "Assigned to Route" : vehicle.status}
+                      </Badge>
                     </TableCell>
+
+                    {/* Assignment (Driver/Helper) */}
                     <TableCell>
                       <div>
-                        <p className="font-medium text-sm">{vehicle.driver}</p>
+                        <p className="font-medium text-sm">{vehicle.driver || "Unassigned"}</p>
                         <p className="text-xs text-muted-foreground">Driver</p>
-                        <p className="text-sm text-muted-foreground mt-1">{vehicle.helper}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{vehicle.helper || "N/A"}</p>
                         <p className="text-xs text-muted-foreground">Helper</p>
                       </div>
                     </TableCell>
+
+                    {/* Vehicle Type */}
+{/* Vehicle Type */}
                     <TableCell>
-                      <div className="flex items-center gap-1">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">{vehicle.location}</span>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <span className="text-lg">
+                          {vehicle.type?.toLowerCase() === "van" ? "🚐" : "🚚"}
+                        </span>
+                        <span className="text-sm capitalize">{vehicle.type || "Unknown"}</span>
                       </div>
                     </TableCell>
+
+
+                    {/* Designated Route */}
                     <TableCell>
                       <div>
-                        <p className="text-sm font-medium">{vehicle.efficiency}% Efficiency</p>
-                        <p className="text-xs text-muted-foreground">{vehicle.totalDistance}</p>
-                        <p className="text-xs text-muted-foreground">Last service: {vehicle.lastMaintenance}</p>
+                        <p className="text-sm font-medium">{vehicle.routeName || "No Route Assigned"}</p>
+                        <p className="text-xs text-muted-foreground">{vehicle.routeDescription || ""}</p>
                       </div>
                     </TableCell>
+
+                    {/* Availability Switch */}
                     <TableCell>
                       <Switch
                         checked={vehicle.isAvailable}
                         onCheckedChange={(isChecked) => handleAvailabilityChange(vehicle.id, isChecked)}
                       />
                     </TableCell>
+
+                    {/* Actions */}
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -392,6 +390,7 @@ const handleVehicleAdded = (newVehicle: any) => {
                 ))}
               </TableBody>
             </Table>
+
           </div>
         </CardContent>
       </Card>
