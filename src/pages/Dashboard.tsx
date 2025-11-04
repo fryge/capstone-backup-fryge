@@ -176,10 +176,7 @@ useEffect(() => {
         </div>
         <div className="flex gap-2 items-center">
           <span className="text-sm text-muted-foreground">{formattedDateTime}</span>
-          <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
-            <BarChart3 className="h-4 w-4 mr-2" />
-            Export Report
-          </Button>
+
           <Button size="sm" onClick={handleNewRouteClick}>
             <Route className="h-4 w-4 mr-2" />
             Plan New Route
@@ -428,32 +425,7 @@ useEffect(() => {
         </Card>
 
         {/* Performance Breakdown */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning" />
-              System Alerts
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-start gap-3 p-3 bg-warning/10 rounded-lg border border-warning/20">
-              <div className="w-2 h-2 rounded-full bg-warning mt-2"></div>
-              <div>
-                <p className="text-sm font-medium">Low Battery Alert</p>
-                <p className="text-xs text-muted-foreground">EV #4 battery at 15%</p>
-                <p className="text-xs text-muted-foreground">2 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
-              <div className="w-2 h-2 rounded-full bg-muted-foreground mt-2"></div>
-              <div>
-                <p className="text-sm font-medium">Route Completed</p>
-                <p className="text-xs text-muted-foreground">R003 finished successfully</p>
-                <p className="text-xs text-muted-foreground">15 minutes ago</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+
 
         {/* Performance */}
         <Card>

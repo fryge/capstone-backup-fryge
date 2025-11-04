@@ -6,10 +6,6 @@ import {
   Truck,
   Package,
   Settings,
-  BarChart3,
-  Map,
-  Users,
-  FileText,
   Leaf,
 } from "lucide-react";
 import moberLogo from "@/assets/mober-logo.png";
@@ -59,33 +55,16 @@ const menuItems = [
   },
 ];
 
-const reportsItems = [
-  { 
-    title: "Route Analytics", 
-    url: "/analytics", 
-    icon: BarChart3,
-    description: "Performance Reports"
-  },
-  { 
-    title: "Efficiency Report", 
-    url: "/efficiency", 
-    icon: FileText,
-    description: "Route Optimization"
-  },
-];
-
 export function AppSidebar() {
   const { state } = useSidebar();
   const location = useLocation();
   const currentPath = location.pathname;
   const collapsed = state === "collapsed";
 
-  const isActive = (path: string) => currentPath === path;
-
   const getNavClasses = ({ isActive }: { isActive: boolean }) =>
-    isActive 
-      ? "bg-accent text-primary font-medium hover:bg-accent/90 border-l-4 border-warning" 
-      : "hover:bg-primary hover:text-white text-white/90 hover:border-l-4 hover:border-warning";
+    isActive
+      ? "bg-white text-primary font-semibold border-l-4 border-warning shadow-md transition-all duration-200"
+      : "hover:bg-white/10 hover:text-white text-white/90 transition-all duration-200";
 
   return (
     <Sidebar className={collapsed ? "w-16" : "w-64"} collapsible="icon">
@@ -123,40 +102,11 @@ export function AppSidebar() {
                     <NavLink 
                       to={item.url} 
                       end 
-                      className={getNavClasses}
+                      className={({ isActive }) => 
+                        `flex items-center gap-3 rounded-md px-3 py-2 ${getNavClasses({ isActive })}`
+                      }
                     >
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && (
-                        <div className="flex flex-col">
-                          <span className="font-medium">{item.title}</span>
-                          <span className="text-xs opacity-75">{item.description}</span>
-                        </div>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Reports Section */}
-        <SidebarGroup className="px-3 py-4">
-          <SidebarGroupLabel className="text-xs font-semibold text-white/70 uppercase tracking-wider">
-            {!collapsed ? "Reports" : ""}
-          </SidebarGroupLabel>
-          
-          <SidebarGroupContent>
-            <SidebarMenu className="space-y-1">
-              {reportsItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink 
-                      to={item.url} 
-                      end 
-                      className={getNavClasses}
-                    >
-                      <item.icon className="h-4 w-4 shrink-0" />
+                      <item.icon className={`h-4 w-4 shrink-0 ${collapsed ? "mx-auto" : ""}`} />
                       {!collapsed && (
                         <div className="flex flex-col">
                           <span className="font-medium">{item.title}</span>
