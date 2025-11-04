@@ -5,7 +5,6 @@ import {
   Route,
   Truck,
   Package,
-  Settings,
   Leaf,
 } from "lucide-react";
 import moberLogo from "@/assets/mober-logo.png";
@@ -22,6 +21,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
+// Menu Items
 const menuItems = [
   { 
     title: "Route Dashboard", 
@@ -61,10 +61,11 @@ export function AppSidebar() {
   const currentPath = location.pathname;
   const collapsed = state === "collapsed";
 
-  const getNavClasses = ({ isActive }: { isActive: boolean }) =>
+  // Function to set classes for active and inactive links
+  const getNavClasses = (isActive: boolean) =>
     isActive
-      ? "bg-white text-primary font-semibold border-l-4 border-warning shadow-md transition-all duration-200"
-      : "hover:bg-white/10 hover:text-white text-white/90 transition-all duration-200";
+      ? "bg-white text-primary font-semibold border-l-4 border-yellow-400 shadow-md transition-all duration-200"
+      : "text-white/90 hover:bg-white/10 hover:text-white transition-all duration-200";
 
   return (
     <Sidebar className={collapsed ? "w-16" : "w-64"} collapsible="icon">
@@ -96,27 +97,29 @@ export function AppSidebar() {
           
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink 
-                      to={item.url} 
-                      end 
-                      className={({ isActive }) => 
-                        `flex items-center gap-3 rounded-md px-3 py-2 ${getNavClasses({ isActive })}`
-                      }
-                    >
-                      <item.icon className={`h-4 w-4 shrink-0 ${collapsed ? "mx-auto" : ""}`} />
-                      {!collapsed && (
-                        <div className="flex flex-col">
-                          <span className="font-medium">{item.title}</span>
-                          <span className="text-xs opacity-75">{item.description}</span>
-                        </div>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {menuItems.map((item) => {
+                // Detect if current route is active (including nested routes)
+                const isActive = currentPath.startsWith(item.url);
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to={item.url}
+                        end
+                        className={`flex items-center gap-3 rounded-md px-5 py-5 ${getNavClasses(isActive)}`}
+                      >
+                        <item.icon className={`h-4 w-4 shrink-0 ${collapsed ? "mx-auto" : ""}`} />
+                        {!collapsed && (
+                          <div className="flex flex-col">
+                            <span className="font-medium">{item.title}</span>
+                            <span className="text-xs opacity-75">{item.description}</span>
+                          </div>
+                        )}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
