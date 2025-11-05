@@ -90,7 +90,7 @@ export default function OrderManagement() {
         customerRef: o.customer_ref || "",
         location: o.customer_location || "",
         deliveryDate: o.delivery_date ? new Date(o.delivery_date).toLocaleDateString("en-US") : (o.delivery_date || ""),
-        deliveryWindow: o.delivery_window || "",
+        deliveryWindow: o.time_slot || "",
         serviceType: o.service_type || "",
         status: o.status || "",
         barangay: o.barangay || "",
@@ -152,10 +152,7 @@ export default function OrderManagement() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
-            <Download className="h-4 w-4 mr-2" />
-            Export Orders
-          </Button>
+
           <Button variant="outline" size="sm" onClick={() => setScheduleBulkOpen(true)}>
             <Calendar className="h-4 w-4 mr-2" />
             Schedule Bulk
@@ -168,52 +165,62 @@ export default function OrderManagement() {
       </div>
 
       {/* Order Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-sm text-muted-foreground">Total Orders</p>
-                <p className="text-2xl font-bold">{orders.length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-warning" />
-              <div>
-                <p className="text-sm text-muted-foreground">In Transit</p>
-                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "in transit").length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-secondary" />
-              <div>
-                <p className="text-sm text-muted-foreground">Scheduled</p>
-                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "scheduled").length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-success" />
-              <div>
-                <p className="text-sm text-muted-foreground">Completed Today</p>
-                <p className="text-2xl font-bold">{orders.filter(o => (o.status||"").toLowerCase() === "completed").length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+<div className="grid gap-4 md:grid-cols-4">
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Package className="h-5 w-5 text-primary" />
+        <div>
+          <p className="text-sm text-muted-foreground">Total Orders</p>
+          <p className="text-2xl font-bold">{orders.length}</p>
+        </div>
       </div>
+    </CardContent>
+  </Card>
+
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Truck className="h-5 w-5 text-warning" />
+        <div>
+          <p className="text-sm text-muted-foreground">Pending</p>
+          <p className="text-2xl font-bold">
+            {orders.filter(o => (o.status || "").toLowerCase() === "pending").length}
+          </p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Clock className="h-5 w-5 text-secondary" />
+        <div>
+          <p className="text-sm text-muted-foreground">Assigned to Route</p>
+          <p className="text-2xl font-bold">
+            {orders.filter(o => (o.status || "").toLowerCase() === "assigned").length}
+          </p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Package className="h-5 w-5 text-destructive" />
+        <div>
+          <p className="text-sm text-muted-foreground">Cancelled</p>
+          <p className="text-2xl font-bold">
+            {orders.filter(o => (o.status || "").toLowerCase() === "cancelled").length}
+          </p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+</div>
+
 
       {/* Order Management Table */}
       <Card>
@@ -247,24 +254,12 @@ export default function OrderManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="scheduled">Scheduled</SelectItem>
-                  <SelectItem value="vehicle assigned">Assigned</SelectItem>
-                  <SelectItem value="in transit">In Transit</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="failed">Failed</SelectItem>
+                  <SelectItem value="assigned">Assigned</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priority</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
+             
             </div>
           </div>
 
@@ -276,9 +271,7 @@ export default function OrderManagement() {
                   <TableHead>Order Details</TableHead>
                   <TableHead>Customer & Location</TableHead>
                   <TableHead>Delivery Schedule</TableHead>
-                  <TableHead>Assignment</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Priority</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -315,26 +308,10 @@ export default function OrderManagement() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="flex items-center gap-1">
-                            <Truck className="h-3 w-3 text-muted-foreground" />
-                            <p className="text-sm font-medium">{order.vehicleId}</p>
-                          </div>
-                          <div className="flex items-center gap-1 mt-1">
-                            <User className="h-3 w-3 text-muted-foreground" />
-                            <p className="text-xs text-muted-foreground">{order.driverName}</p>
-                          </div>
-                        </div>
-                      </TableCell>
+                     
                       <TableCell>
                         <Badge className={getStatusColor(order.status)}>
                           {order.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={getPriorityColor(order.priority)}>
-                          {order.priority}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">

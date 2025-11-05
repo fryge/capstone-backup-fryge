@@ -346,20 +346,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
           {/* Priority + Load */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="priority">Priority</Label>
-              <Select onValueChange={setPriority}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="High">High</SelectItem>
-                  <SelectItem value="Medium">Medium</SelectItem>
-                  <SelectItem value="Low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
+         
             <div className="space-y-2">
               <Label htmlFor="load">Load</Label>
               <Select onValueChange={(val) => setLoad(parseInt(val))}>
@@ -369,7 +356,6 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
                 <SelectContent>
                   <SelectItem value="1">Load 1 - ≤ 0.8 — 1</SelectItem>
                   <SelectItem value="2">Load 2 - &gt; 0.8 — 2 cm</SelectItem>
-                  <SelectItem value="3">Load 3 - Other</SelectItem>
                 </SelectContent>
               </Select>
             </div>
