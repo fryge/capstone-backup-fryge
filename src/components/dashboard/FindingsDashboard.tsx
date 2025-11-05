@@ -310,12 +310,11 @@ const carbonReductionTons = carbonReductionKg / 1000;
             Analyze route performance, energy consumption, and optimization insights
           </p>
         </div>
+        {/* Filters */}
+        {localActiveTab !== "optimization" && localActiveTab !== "model-diagnostics" && (
+          <DashboardFilters onFiltersChange={handleFiltersChange} />
+        )}
       </div>
-
-      {/* Filters */}
-      {localActiveTab !== "optimization" && localActiveTab !== "model-diagnostics" && (
-        <DashboardFilters onFiltersChange={handleFiltersChange} />
-      )}
 
       {/* Tabs */}
       <Tabs
