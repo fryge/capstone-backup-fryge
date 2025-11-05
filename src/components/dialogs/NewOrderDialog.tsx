@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
@@ -60,6 +59,8 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   // ✅ states for form fields
   const [orderId, setOrderId] = useState("");
   const [customerRef, setCustomerRef] = useState("");
+  const [customerName, setCustomerName] = useState(""); // ✅ NEW FIELD
+  const [contactNumber, setContactNumber] = useState(""); // ✅ NEW FIELD
   const [deliveryDate, setDeliveryDate] = useState<Date>();
   const [timeSlot, setTimeSlot] = useState("");
   const [priority, setPriority] = useState("");
@@ -79,28 +80,29 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const [vehicles, setVehicles] = useState<any[]>([]);
 
   const resetForm = () => {
-  setOrderId("");
-  setCustomerRef("");
-  setDeliveryDate(undefined);
-  setTimeSlot("");
-  setPriority("");
-  setLoad(null);
-  setAddress("");
-  setLat(14.5995); // Manila default
-  setLng(120.9842);
+    setOrderId("");
+    setCustomerRef("");
+    setCustomerName(""); // ✅ reset
+    setContactNumber(""); // ✅ reset
+    setDeliveryDate(undefined);
+    setTimeSlot("");
+    setPriority("");
+    setLoad(null);
+    setAddress("");
+    setLat(14.5995); // Manila default
+    setLng(120.9842);
 
-  // reset map/marker
-  mapInstance.current = null;
-  markerInstance.current = null;
-};
+    // reset map/marker
+    mapInstance.current = null;
+    markerInstance.current = null;
+  };
 
-  
   useEffect(() => {
-      if (open) {
-    fetch("http://localhost:3001/api/vehicles")
-      .then((res) => res.json())
-      .then((data) => setVehicles(data))
-      .catch((err) => console.error("Error fetching vehicles:", err));
+    if (open) {
+      fetch("http://localhost:3001/api/vehicles")
+        .then((res) => res.json())
+        .then((data) => setVehicles(data))
+        .catch((err) => console.error("Error fetching vehicles:", err));
     }
     if (!open) return;
 
@@ -208,6 +210,8 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
         body: JSON.stringify({
           order_code: orderId,
           customer_ref: customerRef,
+          customer_name: customerName, // ✅ include in payload
+          contact_number: contactNumber, // ✅ include in payload
           customer_location: address,
           barangay: "Metro Manila",
           delivery_date: deliveryDate
@@ -242,18 +246,17 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   };
 
   return (
-      <Dialog
-    open={open}
-    onOpenChange={(isOpen) => {
-      if (!isOpen) {
-        resetForm(); // clear all form fields
-        const pac = document.querySelector(".pac-container");
-        if (pac) pac.remove(); // cleanup autocomplete dropdown
-      }
-      onOpenChange(isOpen); // still call the parent handler
-    }}
-  >
-
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          resetForm(); // clear all form fields
+          const pac = document.querySelector(".pac-container");
+          if (pac) pac.remove(); // cleanup autocomplete dropdown
+        }
+        onOpenChange(isOpen); // still call the parent handler
+      }}
+    >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Order</DialogTitle>
@@ -281,6 +284,28 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
                 placeholder="S649250136980"
                 value={customerRef}
                 onChange={(e) => setCustomerRef(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* ✅ Customer Name + Contact Number */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="customerName">Customer Name</Label>
+              <Input
+                id="customerName"
+                placeholder="Juan Dela Cruz"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contactNumber">Contact Number</Label>
+              <Input
+                id="contactNumber"
+                placeholder="09171234567"
+                value={contactNumber}
+                onChange={(e) => setContactNumber(e.target.value)}
               />
             </div>
           </div>
@@ -336,9 +361,15 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
                   <SelectValue placeholder="Select time slot" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="morning">Morning (08:00 - 12:00)</SelectItem>
-                  <SelectItem value="afternoon">Afternoon (12:00 - 17:00)</SelectItem>
-                  <SelectItem value="evening">Evening (17:00 - 20:00)</SelectItem>
+                  <SelectItem value="morning">
+                    Morning (08:00 - 12:00)
+                  </SelectItem>
+                  <SelectItem value="afternoon">
+                    Afternoon (12:00 - 17:00)
+                  </SelectItem>
+                  <SelectItem value="evening">
+                    Evening (17:00 - 20:00)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -346,7 +377,6 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
           {/* Priority + Load */}
           <div className="grid grid-cols-2 gap-4">
-         
             <div className="space-y-2">
               <Label htmlFor="load">Load</Label>
               <Select onValueChange={(val) => setLoad(parseInt(val))}>
@@ -360,25 +390,23 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
               </Select>
             </div>
           </div>
-
-
         </div>
 
         <DialogFooter>
-        <Button
-          variant="outline"
-          onClick={() => {
-            resetForm();           // clear all fields
-            onOpenChange(false);   // close the dialog
-          }}
-        >
-          Cancel
-        </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              resetForm(); // clear all fields
+              onOpenChange(false); // close the dialog
+            }}
+          >
+            Cancel
+          </Button>
 
           <Button
             onClick={() => {
-              handleSave();   // run the save logic
-              resetForm();    // clear the form right after clicking save
+              handleSave(); // run the save logic
+              resetForm(); // clear the form right after clicking save
             }}
           >
             Create Order
