@@ -146,10 +146,7 @@ export default function RoutePlanning() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Export Routes
-          </Button>
+
           <RoutePlanningDialog onRouteCreated={() => {
               // Optionally refresh routes list
               toast.success("Route created! Refresh the page to see updates.");
@@ -158,52 +155,55 @@ export default function RoutePlanning() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <RouteIcon className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-sm text-muted-foreground">Total Routes</p>
-                <p className="text-2xl font-bold">23</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Map className="h-5 w-5 text-success" />
-              <div>
-                <p className="text-sm text-muted-foreground">Optimized Routes</p>
-                <p className="text-2xl font-bold">18</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-warning" />
-              <div>
-                <p className="text-sm text-muted-foreground">Avg. Planning Time</p>
-                <p className="text-2xl font-bold">2.5h</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Truck className="h-5 w-5 text-accent" />
-              <div>
-                <p className="text-sm text-muted-foreground">Efficiency Gain</p>
-                <p className="text-2xl font-bold">+23%</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+<div className="grid gap-4 md:grid-cols-4">
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <RouteIcon className="h-5 w-5 text-primary" />
+        <div>
+          <p className="text-sm text-muted-foreground">Total Orders Assigned</p>
+          <p className="text-2xl font-bold">137</p>
+        </div>
       </div>
+    </CardContent>
+  </Card>
+  
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Truck className="h-5 w-5 text-success" />
+        <div>
+          <p className="text-sm text-muted-foreground">Vehicles Used</p>
+          <p className="text-2xl font-bold">12</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+  
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Map className="h-5 w-5 text-warning" />
+        <div>
+          <p className="text-sm text-muted-foreground">Avg. Orders per Vehicle</p>
+          <p className="text-2xl font-bold">11</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+  
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center gap-2">
+        <Clock className="h-5 w-5 text-accent" />
+        <div>
+          <p className="text-sm text-muted-foreground">Efficiency Gain</p>
+          <p className="text-2xl font-bold">+23%</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+</div>
 
       {/* Map View */}
       <Card>
@@ -215,7 +215,7 @@ export default function RoutePlanning() {
       {/* Main Route Planning Interface */}
       <Card>
         <CardHeader>
-          <CardTitle>Route Planning & Optimization</CardTitle>
+          <CardTitle>Route Planning & Optlllimization</CardTitle>
           <CardDescription>
             Plan, create, and optimize delivery routes with advanced algorithms
           </CardDescription>
@@ -241,22 +241,11 @@ export default function RoutePlanning() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="planned">Planned</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="Priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priority</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
+              
               <Button variant="outline" size="sm">
                 <Calendar className="h-4 w-4 mr-2" />
                 Date Range
@@ -272,7 +261,7 @@ export default function RoutePlanning() {
                   <TableHead>Route Information</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Assignment</TableHead>
-                  <TableHead>Optimization</TableHead>
+                 
                   <TableHead>Locations</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -317,16 +306,7 @@ export default function RoutePlanning() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div>
-                        <p className={`font-medium text-sm ${getOptimizationColor(route.optimizationLevel)}`}>
-                          {route.optimizationLevel} Priority
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {route.efficiency}% Efficiency
-                        </p>
-                      </div>
-                    </TableCell>
+
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {route.locations.slice(0, 2).map((location) => (
@@ -381,27 +361,8 @@ export default function RoutePlanning() {
       </Card>
 
       {/* Quick Action Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="cursor-pointer hover:bg-accent/5 transition-colors">
-          <CardContent className="p-6 text-center">
-            <Plus className="h-8 w-8 text-primary mx-auto mb-3" />
-            <h3 className="font-semibold mb-2">Plan New Route</h3>
-            <p className="text-sm text-muted-foreground">
-              Create and optimize new delivery routes
-            </p>
-          </CardContent>
-        </Card>
+     
 
-        <Card className="cursor-pointer hover:bg-accent/5 transition-colors">
-          <CardContent className="p-6 text-center">
-            <Map className="h-8 w-8 text-success mx-auto mb-3" />
-            <h3 className="font-semibold mb-2">View Route Details</h3>
-            <p className="text-sm text-muted-foreground">
-              Interactive map with optimized EV routes and delivery locations
-            </p>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }

@@ -58,7 +58,7 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
 
   const filteredOrders = orders.filter(order => 
     order.order_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.customer_ref.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    order.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_location.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.barangay.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -130,7 +130,7 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
       </DialogTrigger>
       <DialogContent className="max-w-6xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Plan & Optimize Routes</DialogTitle>
+          <DialogTitle>Plan & Optimizlllle Routes</DialogTitle>
           <DialogDescription>
             Select orders from the table and optimize routes using smart DBSCAN clustering
           </DialogDescription>
@@ -172,10 +172,9 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
                     </TableHead>
                     <TableHead>Order Code</TableHead>
                     <TableHead>Customer</TableHead>
-                    <TableHead>Location</TableHead>
+                    <TableHead>City</TableHead>
                     <TableHead>Barangay</TableHead>
                     <TableHead>Delivery Date</TableHead>
-                    <TableHead>Priority</TableHead>
                     <TableHead>Load</TableHead>
                     <TableHead>Coordinates</TableHead>
                   </TableRow>
@@ -201,8 +200,8 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
                           />
                         </TableCell>
                         <TableCell className="font-medium">{order.order_code}</TableCell>
-                        <TableCell>{order.customer_ref}</TableCell>
-                        <TableCell className="max-w-xs truncate">{order.customer_location}</TableCell>
+                        <TableCell>{order.customer_id}</TableCell>
+                        <TableCell className="max-w-xs truncate">{order.city}</TableCell>
                         <TableCell>{order.barangay}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm">
@@ -210,12 +209,8 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
                             {new Date(order.delivery_date).toLocaleDateString()}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <Badge className={getPriorityColor(order.priority)}>
-                            {order.priority}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{order.load} kg</TableCell>
+                       
+                        <TableCell>{order.load_kg} kg</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <MapPin className="h-3 w-3" />

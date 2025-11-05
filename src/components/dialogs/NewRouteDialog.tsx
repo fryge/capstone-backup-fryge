@@ -49,7 +49,7 @@ export function NewRouteDialog({ open, onOpenChange }: NewRouteDialogProps) {
         <DialogHeader>
           <DialogTitle>Create New Route</DialogTitle>
           <DialogDescription>
-            Plan and optimize a new delivery route for your fleet
+            Plan and optimize a newkkk delivery route for your fleet
           </DialogDescription>
         </DialogHeader>
 
@@ -88,19 +88,7 @@ export function NewRouteDialog({ open, onOpenChange }: NewRouteDialogProps) {
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="priority">Priority Level</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="high">High Priority</SelectItem>
-                  <SelectItem value="medium">Medium Priority</SelectItem>
-                  <SelectItem value="low">Low Priority</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          
           </div>
 
           <div className="grid grid-cols-2 gap-4">
