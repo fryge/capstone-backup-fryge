@@ -22,7 +22,7 @@ import {
   MoreHorizontal,
   AlertTriangle,
   Zap,
-  UserPlus // Add this import
+  UserPlus
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,51 +42,42 @@ export default function VehicleManagement() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
   const [fleetSettingsOpen, setFleetSettingsOpen] = useState(false);
-  const [addDriverOpen, setAddDriverOpen] = useState(false); // Add this state
-  const [fleetVehicles, setFleetVehicles] = useState(vehicles); // Convert vehicles to state
+  const [addDriverOpen, setAddDriverOpen] = useState(false);
+  const [fleetVehicles, setFleetVehicles] = useState(vehicles);
   const location = useLocation();
+
   const handleToggleAvailable = async (vehicleId: string, newValue: boolean) => {
-  try {
-    // Optimistic update (update UI immediately)
-    setVehicles(prev =>
-      prev.map(v =>
-        v.id === vehicleId ? { ...v, isAvailable: newValue } : v
-      )
-    );
+    try {
+      setVehicles(prev =>
+        prev.map(v =>
+          v.id === vehicleId ? { ...v, isAvailable: newValue } : v
+        )
+      );
 
-    // Send update to backend
-    const res = await fetch(`http://localhost:3001/api/vehicles/${vehicleId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isAvailable: newValue }),
-    });
+      const res = await fetch(`http://localhost:3001/api/vehicles/${vehicleId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isAvailable: newValue }),
+      });
 
-    if (!res.ok) {
-      throw new Error("Failed to update availability");
+      if (!res.ok) {
+        throw new Error("Failed to update availability");
+      }
+
+      const updatedVehicle = await res.json();
+
+      setVehicles(prev =>
+        prev.map(v => (v.id === vehicleId ? updatedVehicle : v))
+      );
+    } catch (err) {
+      console.error("Error updating availability:", err);
     }
+  };
 
-    const updatedVehicle = await res.json();
-
-    // Sync state with backend response
-    setVehicles(prev =>
-      prev.map(v => (v.id === vehicleId ? updatedVehicle : v))
-    );
-  } catch (err) {
-    console.error("Error updating availability:", err);
-  }
-};
-
-//for auto reload of newly added vehicle
-const handleVehicleAdded = (newVehicle: any) => {
-    // Option 1: safer → re-fetch backend
-    //fetchVehicles();
-
-    // Option 2: instant → append new one
+  const handleVehicleAdded = (newVehicle: any) => {
     setVehicles((prev) => [...prev, newVehicle]);
   };
 
-
-  // Fetch vehicles from backend
   useEffect(() => {
     const fetchVehicles = async () => {
       try {
@@ -115,13 +106,40 @@ const handleVehicleAdded = (newVehicle: any) => {
     }
   }, [location.state]);
 
-  const handleAvailabilityChange = (vehicleId: string, isChecked: boolean) => {
-    setFleetVehicles(prevVehicles =>
+  // ✅ FIXED: use correct state (vehicles) and ensure clickable
+const handleAvailabilityChange = async (vehicleId: string, isChecked: boolean) => {
+  try {
+    const newStatus = isChecked ? "Active" : "Inactive";
+
+    // Update UI immediately
+    setVehicles(prevVehicles =>
       prevVehicles.map(vehicle =>
-        vehicle.id === vehicleId ? { ...vehicle, isAvailable: isChecked } : vehicle
+        vehicle.id === vehicleId ? { ...vehicle, status: newStatus } : vehicle
       )
     );
-  };
+
+    // Update backend (status only)
+    const res = await fetch(`http://localhost:3001/api/vehicles/${vehicleId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: newStatus }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to update status");
+    }
+
+    const updatedVehicle = await res.json();
+
+    // Sync state with backend
+    setVehicles(prev =>
+      prev.map(v => (v.id === vehicleId ? updatedVehicle : v))
+    );
+  } catch (err) {
+    console.error("Error updating status:", err);
+  }
+};
+
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -146,11 +164,10 @@ const handleVehicleAdded = (newVehicle: any) => {
     return "text-destructive";
   };
 
-  const filteredVehicles = vehicles; // Filtering is already done on backend
+  const filteredVehicles = vehicles;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Vehicle Management</h1>
@@ -159,20 +176,14 @@ const handleVehicleAdded = (newVehicle: any) => {
           </p>
         </div>
         <div className="flex gap-2">
-
           <Button size="sm" onClick={() => setAddVehicleOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Vehicle
           </Button>
-          <Button size="sm" onClick={() => setAddDriverOpen(true)}>
-            <UserPlus className="h-4 w-4 mr-2" />
-            Add Driver
-          </Button>
+
         </div>
       </div>
 
-      {/* Fleet Overview */}
-            {/* Fleet Overview */}
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardContent className="p-4">
@@ -198,8 +209,6 @@ const handleVehicleAdded = (newVehicle: any) => {
             </div>
           </CardContent>
         </Card>
-
-                {/* 🔁 Replaced Alerts → Assigned to Routes */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
@@ -213,7 +222,6 @@ const handleVehicleAdded = (newVehicle: any) => {
             </div>
           </CardContent>
         </Card>
-        {/* 🔁 Replaced Avg. Battery → Inactive Vehicles */}
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
@@ -227,11 +235,8 @@ const handleVehicleAdded = (newVehicle: any) => {
             </div>
           </CardContent>
         </Card>
-
       </div>
 
-
-      {/* Vehicle Management Table */}
       <Card>
         <CardHeader>
           <CardTitle>Fleet Overview</CardTitle>
@@ -253,19 +258,18 @@ const handleVehicleAdded = (newVehicle: any) => {
               </div>
             </div>
             <div className="flex gap-2">
-             <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px]">
-              <Filter className="h-4 w-4 mr-2" />
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-              <SelectItem value="assigned">Assigned to Route</SelectItem>
-            </SelectContent>
-          </Select>
-
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[180px]">
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                  <SelectItem value="assigned">Assigned to Route</SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue placeholder="Vehicle Type" />
@@ -279,14 +283,13 @@ const handleVehicleAdded = (newVehicle: any) => {
             </div>
           </div>
 
-          {/* Vehicles Table */}
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Vehicle Info</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Assignment</TableHead>
+            
                   <TableHead>Vehicle Type</TableHead>
                   <TableHead>Designated Route</TableHead>
                   <TableHead>Available</TableHead>
@@ -296,7 +299,6 @@ const handleVehicleAdded = (newVehicle: any) => {
               <TableBody>
                 {filteredVehicles.map((vehicle) => (
                   <TableRow key={vehicle.id}>
-                    {/* Vehicle Info */}
                     <TableCell>
                       <div>
                         <p className="font-medium">{vehicle.id}</p>
@@ -308,26 +310,15 @@ const handleVehicleAdded = (newVehicle: any) => {
                         </div>
                       </div>
                     </TableCell>
+                      <TableCell>
+                        <div className="flex items-left gap-2 text-xs text-muted-foreground mt-1 justify-start">
+                          <Badge className={getStatusColor(vehicle.status)}>
+                            {vehicle.status === "assigned" ? "Assigned to Route" : vehicle.status}
+                          </Badge>
+                        </div>
+                      </TableCell>
 
-                    {/* Status */}
-                    <TableCell>
-                      <Badge className={getStatusColor(vehicle.status)}>
-                        {vehicle.status === "assigned" ? "Assigned to Route" : vehicle.status}
-                      </Badge>
-                    </TableCell>
 
-                    {/* Assignment (Driver/Helper) */}
-                    <TableCell>
-                      <div>
-                        <p className="font-medium text-sm">{vehicle.driver || "Unassigned"}</p>
-                        <p className="text-xs text-muted-foreground">Driver</p>
-                        <p className="text-sm text-muted-foreground mt-1">{vehicle.helper || "N/A"}</p>
-                        <p className="text-xs text-muted-foreground">Helper</p>
-                      </div>
-                    </TableCell>
-
-                    {/* Vehicle Type */}
-{/* Vehicle Type */}
                     <TableCell>
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <span className="text-lg">
@@ -337,8 +328,6 @@ const handleVehicleAdded = (newVehicle: any) => {
                       </div>
                     </TableCell>
 
-
-                    {/* Designated Route */}
                     <TableCell>
                       <div>
                         <p className="text-sm font-medium">{vehicle.routeName || "No Route Assigned"}</p>
@@ -346,15 +335,16 @@ const handleVehicleAdded = (newVehicle: any) => {
                       </div>
                     </TableCell>
 
-                    {/* Availability Switch */}
-                    <TableCell>
-                      <Switch
-                        checked={vehicle.isAvailable}
-                        onCheckedChange={(isChecked) => handleAvailabilityChange(vehicle.id, isChecked)}
-                      />
-                    </TableCell>
+                    {/* ✅ FIXED: Clickable and working switch */}
+                  <TableCell className="relative z-10 p-4 text-left">
+                    <Switch
+                      checked={vehicle.status === "Active"}
+                      onCheckedChange={(isChecked) => handleAvailabilityChange(vehicle.id, isChecked)}
+                      className="cursor-pointer"
+                    />
+                  </TableCell>
 
-                    {/* Actions */}
+
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -371,14 +361,6 @@ const handleVehicleAdded = (newVehicle: any) => {
                             <Edit className="h-4 w-4 mr-2" />
                             Edit Vehicle
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <User className="h-4 w-4 mr-2" />
-                            Assign Driver
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Settings className="h-4 w-4 mr-2" />
-                            Maintenance
-                          </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" />
                             Remove
@@ -390,7 +372,6 @@ const handleVehicleAdded = (newVehicle: any) => {
                 ))}
               </TableBody>
             </Table>
-
           </div>
         </CardContent>
       </Card>

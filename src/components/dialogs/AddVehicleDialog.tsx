@@ -34,16 +34,16 @@ export function AddVehicleDialog({
   const [formData, setFormData] = useState({
     vehicleId: "",
     registration: "",
-    make: "",
+    type: "",        // Truck / Van
     model: "",
-    capacity: "",
+    make: "",        // Manufacturer
+    capacity: "",    // loadCapacity
     batteryCapacity: "",
-    range: "",
-    year: "",
-    location: "",
+    range: "",       // maxRange
     driverName: "",
     isAvailable: true,
   });
+
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -55,20 +55,21 @@ export function AddVehicleDialog({
     try {
       setLoading(true);
 
-      // 🔑 map camelCase → snake_case for backend
-      const payload = {
-        vehicleId: formData.vehicleId,
-        registration: formData.registration,
-        type: formData.make, // or "Truck"/"Van" if you plan to have vehicle types
-        model: formData.model,
-        capacity: Number(formData.capacity),
-        batteryLevel: 100, // default
-        status: "Active",  // default
-        driverName: formData.driverName,
-        helperName: null,
-        location: formData.location,
-        efficiency: 90
-      };
+const payload = {
+  vehicleId: formData.vehicleId.trim(),
+  registration: formData.registration.trim(),
+  vehicleType: formData.type.trim(),
+  model: formData.model.trim(),
+  make: formData.make.trim(),
+  loadCapacity: Math.round(Number(formData.capacity)) || 0,
+  batteryCapacity: Math.round(Number(formData.batteryCapacity)) || 0,
+  maxRange: Math.round(Number(formData.range)) || 0,
+  driverName: formData.driverName?.trim() || null,
+  helperName: null,
+  isAvailable: formData.isAvailable,
+  status: "Active"
+};
+
 
       const res = await fetch("http://localhost:3001/api/vehicles", {
         method: "POST",
@@ -91,16 +92,16 @@ export function AddVehicleDialog({
       setFormData({
         vehicleId: "",
         registration: "",
-        make: "",
+        type: "",
         model: "",
+        make: "",
         capacity: "",
         batteryCapacity: "",
         range: "",
-        year: "",
-        location: "",
         driverName: "",
         isAvailable: true,
       });
+
       onOpenChange(false);
     } catch (err) {
       console.error("Error adding vehicle:", err);
@@ -147,8 +148,23 @@ export function AddVehicleDialog({
             </div>
           </div>
 
-          {/* Make + Model */}
+          {/* Vehicle Type + Make */}
           <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="type">Vehicle Type</Label>
+              <Select
+                value={formData.type}
+                onValueChange={(val) => handleChange("type", val)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Truck">Truck</SelectItem>
+                  <SelectItem value="Van">Van</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="make">Make</Label>
               <Select
@@ -167,6 +183,10 @@ export function AddVehicleDialog({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          {/* Model + Capacity */}
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="model">Model</Label>
               <Input
@@ -176,12 +196,8 @@ export function AddVehicleDialog({
                 onChange={(e) => handleChange("model", e.target.value)}
               />
             </div>
-          </div>
-
-          {/* Capacity + Battery */}
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="capacity">Capacity (cm)</Label>
+              <Label htmlFor="capacity">Load Capacity (cm)</Label>
               <Input
                 id="capacity"
                 type="number"
@@ -190,6 +206,10 @@ export function AddVehicleDialog({
                 onChange={(e) => handleChange("capacity", e.target.value)}
               />
             </div>
+          </div>
+
+          {/* Battery + Range */}
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="batteryCapacity">Battery Capacity (kWh)</Label>
               <Input
@@ -197,17 +217,11 @@ export function AddVehicleDialog({
                 type="number"
                 placeholder="500"
                 value={formData.batteryCapacity}
-                onChange={(e) =>
-                  handleChange("batteryCapacity", e.target.value)
-                }
+                onChange={(e) => handleChange("batteryCapacity", e.target.value)}
               />
             </div>
-          </div>
-
-          {/* Range + Year */}
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="range">Range (km)</Label>
+              <Label htmlFor="range">Max Range (km)</Label>
               <Input
                 id="range"
                 type="number"
@@ -216,41 +230,9 @@ export function AddVehicleDialog({
                 onChange={(e) => handleChange("range", e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="year">Year</Label>
-              <Input
-                id="year"
-                type="number"
-                placeholder="2024"
-                value={formData.year}
-                onChange={(e) => handleChange("year", e.target.value)}
-              />
-            </div>
           </div>
 
-          {/* Location */}
-          <div className="space-y-2">
-            <Label htmlFor="location">Current Location</Label>
-            <Input
-              id="location"
-              placeholder="Manila Depot"
-              value={formData.location}
-              onChange={(e) => handleChange("location", e.target.value)}
-            />
-          </div>
-
-          {/* Driver */}
-          <div className="space-y-2">
-            <Label htmlFor="driverName">Assigned Driver</Label>
-            <Input
-              id="driverName"
-              placeholder="Driver name (optional)"
-              value={formData.driverName}
-              onChange={(e) => handleChange("driverName", e.target.value)}
-            />
-          </div>
-
-          {/* Availability */}
+          {/* Driver + Availability */}
           <div className="flex items-center space-x-2">
             <Switch
               id="active"

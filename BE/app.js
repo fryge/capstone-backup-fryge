@@ -33,74 +33,6 @@ pool.connect((err, client, release) => {
   }
 });
 
-// Route DAHSBORD
-// ==================== ACTIVE ROUTES METRICS ====================
-
-app.get('/api/metrics/active-routes', async (req, res) => {
-  try {
-    const result = await pool.query(`
-      WITH current_day AS (
-        SELECT COUNT(*) AS count_today
-        FROM routes
-        WHERE is_active = TRUE
-          AND (created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
-      ),
-      previous_day AS (
-        SELECT COUNT(*) AS count_yesterday
-        FROM routes
-        WHERE is_active = TRUE
-          AND (created_at AT TIME ZONE 'Asia/Manila')::date = ((CURRENT_TIMESTAMP - INTERVAL '1 day') AT TIME ZONE 'Asia/Manila')::date
-      )
-      SELECT 
-        c.count_today::INT AS today,
-        p.count_yesterday::INT AS yesterday,
-        CASE 
-          WHEN p.count_yesterday = 0 THEN 0
-          ELSE ROUND(((c.count_today - p.count_yesterday)::DECIMAL / p.count_yesterday) * 100, 2)
-        END AS percentage_change
-      FROM current_day c, previous_day p;
-    `);
-
-    res.json(result.rows[0]);
-  } catch (error) {
-    console.error("Error fetching active routes metrics:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-app.get('/api/metrics/pending-orders', async (req, res) => {
-  try {
-    const result = await pool.query(`
-      WITH current_day AS (
-        SELECT COUNT(*) AS count_today
-        FROM orders
-        WHERE status = 'pending'
-          AND (created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
-      ),
-      previous_day AS (
-        SELECT COUNT(*) AS count_yesterday
-        FROM orders
-        WHERE status = 'pending'
-          AND (created_at AT TIME ZONE 'Asia/Manila')::date = ((CURRENT_TIMESTAMP - INTERVAL '1 day') AT TIME ZONE 'Asia/Manila')::date
-      )
-      SELECT 
-        c.count_today::INT AS today,
-        p.count_yesterday::INT AS yesterday,
-        CASE 
-          WHEN p.count_yesterday = 0 THEN 0
-          ELSE ROUND(((c.count_today - p.count_yesterday)::DECIMAL / p.count_yesterday) * 100, 2)
-        END AS percentage_change
-      FROM current_day c, previous_day p;
-    `);
-
-    res.json(result.rows[0]);
-  } catch (error) {
-    console.error("Error fetching pending orders metrics:", error);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-
 
 
 
@@ -235,131 +167,160 @@ app.get('/api/vehicles/:id', async (req, res) => {
   }
 });
 
-// POST new vehicle
+
+// POST new vehicle - FIXED VERSION
 app.post('/api/vehicles', async (req, res) => {
   const client = await pool.connect();
-  
+
   try {
     await client.query('BEGIN');
-    
+
+    // Log incoming payload for debugging
+    console.log('POST /api/vehicles - Received body:', JSON.stringify(req.body, null, 2));
+
     const {
       vehicleId,
       registration,
-      type,
+      vehicleType,
       model,
-      capacity,
+      make,
+      loadCapacity,
       batteryCapacity,
-      status = 'Active',
+      maxRange,
       driverName,
-      helperName,
-      location = 'Depot',
-      efficiency = 90
+      helperName = null,
+      isAvailable = true,
+      status = 'Active'
     } = req.body;
-    
-    // Validate required fields
-    if (!vehicleId || !registration || !type || !model || !capacity) {
-      return res.status(400).json({ 
-        error: 'Missing required fields: vehicleId, registration, type, model, capacity' 
-      });
-    }
-    
-    // Check if vehicle ID or registration already exists
-    const existingVehicle = await client.query(
+
+    // === VALIDATION: Required fields ===
+    if (!vehicleId?.trim()) return res.status(400).json({ error: 'Vehicle ID is required' });
+    if (!registration?.trim()) return res.status(400).json({ error: 'Registration is required' });
+    if (!vehicleType?.trim()) return res.status(400).json({ error: 'Vehicle type is required' });
+    if (!model?.trim()) return res.status(400).json({ error: 'Model is required' });
+    if (!make?.trim()) return res.status(400).json({ error: 'Make is required' });
+
+    const loadCap = Math.round(Number(loadCapacity));
+    const battCap = Math.round(Number(batteryCapacity));
+    const range = Math.round(Number(maxRange) || 0);
+
+    if (isNaN(loadCap) || loadCap <= 0) return res.status(400).json({ error: 'Load capacity must be a positive number' });
+    if (isNaN(battCap) || battCap <= 0) return res.status(400).json({ error: 'Battery capacity must be a positive number' });
+
+    // === Check for duplicates ===
+    const existing = await client.query(
       'SELECT id FROM vehicles WHERE vehicle_id = $1 OR registration = $2',
-      [vehicleId, registration]
+      [vehicleId.trim(), registration.trim()]
     );
-    
-    if (existingVehicle.rows.length > 0) {
+    if (existing.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ 
-        error: 'Vehicle with this ID or registration already exists' 
-      });
+      return res.status(409).json({ error: 'Vehicle ID or registration already exists' });
     }
-    
+
+    // === Handle Driver ===
     let driverId = null;
-    let helperId = null;
-    
-    // Handle driver assignment
-    if (driverName) {
-      let driverResult = await client.query(
-        'SELECT id FROM drivers WHERE name = $1',
-        [driverName]
-      );
-      
-      if (driverResult.rows.length === 0) {
-        // Create new driver
-        driverResult = await client.query(
+    if (driverName?.trim()) {
+      let driverRes = await client.query('SELECT id FROM drivers WHERE LOWER(name) = LOWER($1)', [driverName.trim()]);
+      if (driverRes.rows.length === 0) {
+        driverRes = await client.query(
           'INSERT INTO drivers (name, status) VALUES ($1, $2) RETURNING id',
-          [driverName, 'available']
+          [driverName.trim(), 'available']
         );
       }
-      driverId = driverResult.rows[0].id;
+      driverId = driverRes.rows[0].id;
     }
-    
-    // Handle helper assignment
-    if (helperName) {
-      let helperResult = await client.query(
-        'SELECT id FROM helpers WHERE name = $1',
-        [helperName]
-      );
-      
-      if (helperResult.rows.length === 0) {
-        // Create new helper
-        helperResult = await client.query(
+
+    // === Handle Helper (if provided) ===
+    let helperId = null;
+    if (helperName?.trim()) {
+      let helperRes = await client.query('SELECT id FROM helpers WHERE LOWER(name) = LOWER($1)', [helperName.trim()]);
+      if (helperRes.rows.length === 0) {
+        helperRes = await client.query(
           'INSERT INTO helpers (name, status) VALUES ($1, $2) RETURNING id',
-          [helperName, 'available']
+          [helperName.trim(), 'available']
         );
       }
-      helperId = helperResult.rows[0].id;
+      helperId = helperRes.rows[0].id;
     }
-    
-    // Insert vehicle
-    const vehicleQuery = `
+
+    // === Auto-increment primary key `id` ===
+    const idResult = await client.query('SELECT MAX(id) AS max_id FROM vehicles');
+    const nextId = (idResult.rows[0].max_id || 0) + 1;
+
+    const now = new Date().toISOString();
+
+    // === INSERT into vehicles ===
+    const insertQuery = `
       INSERT INTO vehicles (
-        vehicle_id, registration, vehicle_type, model, capacity, 
-        battery_capacity, status, driver_id, helper_id, current_location,
-        total_distance, efficiency, is_available, last_maintenance
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        helper_id, updated_at, consumption_per_km, max_range, soc_level, odo_reading,
+        driver_id, id, load_capacity, battery_capacity, is_available, created_at,
+        vehicle_id, registration, vehicle_type, model, current_location, make, status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
       RETURNING *
     `;
-    
-    const vehicleValues = [
-      vehicleId, registration, type, model, capacity,
-      batteryCapacity, status, driverId, helperId, location,
-      '0 km', efficiency, true, new Date().toISOString().split('T')[0]
+
+    const values = [
+      helperId,           // $1
+      now,                // $2
+      1,                  // $3 consumption_per_km (default)
+      range,              // $4 max_range
+      100,                // $5 soc_level (default)
+      0,                  // $6 odo_reading (default)
+      driverId,           // $7
+      nextId,             // $8 primary key
+      loadCap,            // $9 load_capacity
+      battCap,            // $10 battery_capacity
+      isAvailable,        // $11
+      now,                // $12 created_at
+      vehicleId.trim(),   // $13 vehicle_id
+      registration.trim(),// $14
+      vehicleType.trim(), // $15
+      model.trim(),       // $16
+      'Depot',            // $17 current_location
+      make.trim(),        // $18
+      status              // $19
     ];
-    
-    const result = await client.query(vehicleQuery, vehicleValues);
-    
+
+    const result = await client.query(insertQuery, values);
     await client.query('COMMIT');
-    
-    // Return formatted response
-    const newVehicle = result.rows[0];
+
+    const v = result.rows[0];
+
+    // === Return formatted response ===
     res.status(201).json({
-      id: newVehicle.vehicle_id,
-      registration: newVehicle.registration,
-      type: newVehicle.vehicle_type,
-      model: newVehicle.model,
-      capacity: newVehicle.capacity,
-      batteryCapacity: newVehicle.battery_capacity,
-      status: newVehicle.status,
-      driver: driverName || 'Unassigned',
-      helper: helperName || 'Unassigned',
-      location: newVehicle.current_location,
-      lastMaintenance: newVehicle.last_maintenance,
-      totalDistance: newVehicle.total_distance,
-      efficiency: newVehicle.efficiency,
-      isAvailable: newVehicle.is_available
+      id: v.vehicle_id,
+      registration: v.registration,
+      type: v.vehicle_type,
+      model: v.model,
+      make: v.make,
+      loadCapacity: v.load_capacity,
+      batteryCapacity: v.battery_capacity,
+      maxRange: v.max_range,
+      consumptionPerKm: v.consumption_per_km,
+      socLevel: v.soc_level,
+      odoReading: v.odo_reading,
+      status: v.status,
+      isAvailable: v.is_available,
+      driver: driverName?.trim() || 'Unassigned',
+      helper: helperName?.trim() || 'Unassigned',
+      currentLocation: v.current_location,
+      createdAt: v.created_at,
+      updatedAt: v.updated_at
     });
-    
-  } catch (error) {
+
+  } catch (err) {
     await client.query('ROLLBACK');
-    console.error('Error creating vehicle:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    console.error('Error creating vehicle:', err.message || err);
+    res.status(500).json({ 
+      error: 'Failed to create vehicle', 
+      details: process.env.NODE_ENV === 'development' ? err.message : undefined 
+    });
   } finally {
     client.release();
   }
 });
+
+
 
 // PUT update vehicle
 app.put('/api/vehicles/:id', async (req, res) => {
@@ -523,30 +484,35 @@ app.get('/api/helpers', async (req, res) => {
 
 // ORDER MANAGEMENT PAGE
 // GET all orders
+// ORDER MANAGEMENT PAGE
+// GET all orders
 app.get('/api/orders', async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
         id,
         order_code,
-        customer_ref,
-        customer_location,
+        customer_id,
+        address_line,
         barangay,
-        delivery_date,
-        delivery_window,
-        service_type,
-        status,
-        vehicle_id,
-        driver_id,
-        priority,
-        created_at,
-        updated_at,
+        city,
+        province,
+        postal_code,
         latitude,
         longitude,
-        load
+        load_kg,
+        route_id,
+        vehicle_id,
+        driver_id,
+        delivery_date,
+        time_slot,
+        status,
+        created_at,
+        updated_at
       FROM orders
       ORDER BY created_at DESC;
     `);
+
     res.json(result.rows);
   } catch (err) {
     console.error("Error fetching orders:", err);
