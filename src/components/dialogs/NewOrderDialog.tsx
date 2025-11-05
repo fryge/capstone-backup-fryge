@@ -247,48 +247,67 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   }, [open]);
 
   // ✅ Save order
-  const handleSave = async () => {
-    try {
-      const res = await fetch("http://localhost:3001/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_code: orderId,
-          customer_ref: customerRef,
-          customer_name: customerName,
-          contact_number: contactNumber,
-          address_line: address,
-          barangay,
-          city,
-          province,
-          delivery_date: deliveryDate ? deliveryDate.toISOString().split("T")[0] : null,
-          time_slot: timeSlot,
-          service_type: "Delivery",
-          priority,
-          status: "pending",
-          latitude: lat,
-          longitude: lng,
-          load_kg: load,
-        }),
-      });
+const handleSave = async () => {
+  try {
+    // Step 1️⃣ — Create or get the customer
+    const customerRes = await fetch("http://localhost:3001/api/customers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+          customer_ref: customerRef, // ✅ send your manually entered reference
+        name: customerName,
+        contact_number: contactNumber,
+      }),
+    });
 
-      if (!res.ok) throw new Error("Failed to create order");
+    if (!customerRes.ok) throw new Error("Failed to create customer");
 
-      toast({
-        title: "✅ Order Created",
-        description: `Order ${orderId} saved for ${customerName}`,
-      });
+    const customerData = await customerRes.json();
+    const customerId = customerData.data.customer_id; // ✅ Get the new customer_id
 
-      onOpenChange(false);
-    } catch (err) {
-      console.error(err);
-      toast({
-        title: "❌ Error",
-        description: "Failed to save order",
-        variant: "destructive",
-      });
-    }
-  };
+    // Step 2️⃣ — Create order linked to that customer
+    const orderRes = await fetch("http://localhost:3001/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_code: orderId,
+        customer_ref: customerId, // ✅ now linked to inserted customer
+        customer_name: customerName,
+        contact_number: contactNumber,
+        address_line: address,
+        barangay,
+        city,
+        province,
+        delivery_date: deliveryDate
+          ? deliveryDate.toISOString().split("T")[0]
+          : null,
+        time_slot: timeSlot,
+        service_type: "Delivery",
+        priority,
+        status: "pending",
+        latitude: lat,
+        longitude: lng,
+        load_kg: load,
+      }),
+    });
+
+    if (!orderRes.ok) throw new Error("Failed to create order");
+
+    toast({
+      title: "✅ Order Created",
+      description: `Order ${orderId} saved for ${customerName}`,
+    });
+
+    onOpenChange(false);
+  } catch (err) {
+    console.error(err);
+    toast({
+      title: "❌ Error",
+      description: "Failed to save order",
+      variant: "destructive",
+    });
+  }
+};
 
   return (
     <Dialog
@@ -403,3 +422,4 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     </Dialog>
   );
 }
+

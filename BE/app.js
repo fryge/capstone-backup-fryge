@@ -621,26 +621,48 @@ app.post("/api/orders", async (req, res) => {
 });
 
 
-//customer table add new order
 app.post("/api/customers", async (req, res) => {
-  const { customer_ref, name, contact_number } = req.body;
+  let { customer_ref, name, contact_number } = req.body;
 
   try {
-    const result = await pool.query(
-      `
-      INSERT INTO customers (customer_id, name, contact_number, created_at)
-      VALUES ($1, $2, $3, NOW())
-      RETURNING customer_id;
-      `,
-      [customer_ref, name, contact_number]
-    );
+    // Make sure blanks are treated as null
+    const clean = (v) => (v === "" || v === undefined ? null : v);
+    customer_ref = clean(customer_ref);
+    name = clean(name);
+    contact_number = clean(contact_number);
 
-    res.json({ success: true, customer_id: result.rows[0].customer_id });
-  } catch (err) {
-    console.error("❌ Error creating customer:", err);
-    res.status(500).json({ error: "Failed to create customer" });
+    if (!customer_ref || !name) {
+      return res.status(400).json({
+        success: false,
+        message: "Customer reference and name are required",
+      });
+    }
+
+    // ✅ Insert using the provided customer_ref as customer_id
+    const query = `
+      INSERT INTO customers (customer_id, name, contact_number)
+      VALUES ($1, $2, $3)
+      RETURNING *;
+    `;
+
+    const values = [customer_ref, name, contact_number];
+    const result = await pool.query(query, values);
+
+    res.status(201).json({
+      success: true,
+      message: "✅ Customer created successfully",
+      data: result.rows[0],
+    });
+  } catch (error) {
+    console.error("❌ Error creating customer:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error creating customer",
+      error: error.message,
+    });
   }
 });
+
 
 
 
@@ -1124,24 +1146,3 @@ app.listen(PORT, () => {
 
 
 
-
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
-});
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
-
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
