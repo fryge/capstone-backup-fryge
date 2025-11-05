@@ -521,83 +521,168 @@ app.get('/api/orders', async (req, res) => {
 });
 
 
-// POST new order
-app.post('/api/orders', async (req, res) => {
-  const {
-    order_code,
-    customer_ref,
-    customer_location,
-    barangay,
-    delivery_date,
-    delivery_window,
-    service_type,
-    status,
-    priority,
+
+
+//insert new order
+app.post("/api/orders", async (req, res) => {
+  let {
+    order_code,      // user input
+    customer_ref,    // references customers table
     latitude,
     longitude,
-    load
+    load_kg,
+    route_id,
+    delivery_date,   // should be a date string or null
+    time_slot,
+    address_line,
+    barangay,
+    city,
+    province,
+    postal_code,
+    status,
+    vehicle_id
   } = req.body;
 
   try {
-   const result = await pool.query(`
-  INSERT INTO orders (
-    order_code, customer_ref, customer_location, barangay,
-    delivery_date, delivery_window, service_type, priority, 
-     status, latitude, longitude, load,
-    created_at, updated_at
-  ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 
-            $9, $10, $11, $12, NOW(), NOW())
-  RETURNING id;
-`, [
-  order_code, customer_ref, customer_location, barangay,
-  delivery_date, delivery_window, service_type, priority,
-   status, latitude, longitude, load
-]);
+    // ✅ Clean function: convert empty string to null
+    const clean = (v) => (v === "" || v === undefined ? null : v);
 
+    order_code = clean(order_code);
+    customer_ref = clean(customer_ref);
+    latitude = clean(latitude);
+    longitude = clean(longitude);
+    load_kg = clean(load_kg);
+    route_id = clean(route_id);
+    delivery_date = clean(delivery_date);
+    time_slot = clean(time_slot);
+    address_line = clean(address_line);
+    barangay = clean(barangay);
+    city = clean(city);
+    province = clean(province);
+    postal_code = clean(postal_code);
+    status = clean(status);
+    vehicle_id = clean(vehicle_id);
 
-    res.json({ success: true, id: result.rows[0].id });
-  } catch (err) {
-    console.error("Error creating order:", err);
-    res.status(500).json({ error: "Failed to create order" });
+    // ✅ Get next order ID manually
+    const { rows } = await pool.query("SELECT MAX(id) AS max_id FROM orders");
+    const nextId = (rows[0].max_id || 0) + 1;
+
+    // ✅ Insert query with correct order of placeholders
+    const query = `
+      INSERT INTO orders (
+        id, order_code, customer_id, latitude, longitude, load_kg,
+        route_id, delivery_date, time_slot, address_line,
+        barangay, city, province, postal_code, status,
+        vehicle_id, created_at, updated_at
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10,
+        $11, $12, $13, $14, $15,
+        $16, NOW(), NOW()
+      )
+      RETURNING *;
+    `;
+
+    const values = [
+      nextId,           // id
+      order_code,       // order_code (user input)
+      customer_ref,     // customer_id (from customers)
+      latitude,         // latitude
+      longitude,        // longitude
+      load_kg,          // load_kg
+      route_id,         // route_id
+      delivery_date,    // delivery_date
+      time_slot,        // time_slot
+      address_line,     // address_line
+      barangay,         // barangay
+      city,             // city
+      province,         // province
+      postal_code,      // postal_code
+      'pending',           // status
+      vehicle_id        // vehicle_id
+    ];
+
+    const result = await pool.query(query, values);
+
+    res.status(201).json({
+      success: true,
+      message: "✅ Order created successfully",
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error("❌ Error creating order:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error creating order",
+      error: error.message
+    });
   }
 });
+
+
+//customer table add new order
+app.post("/api/customers", async (req, res) => {
+  const { customer_ref, name, contact_number } = req.body;
+
+  try {
+    const result = await pool.query(
+      `
+      INSERT INTO customers (customer_id, name, contact_number, created_at)
+      VALUES ($1, $2, $3, NOW())
+      RETURNING customer_id;
+      `,
+      [customer_ref, name, contact_number]
+    );
+
+    res.json({ success: true, customer_id: result.rows[0].customer_id });
+  } catch (err) {
+    console.error("❌ Error creating customer:", err);
+    res.status(500).json({ error: "Failed to create customer" });
+  }
+});
+
+
+
 
 ////clusterinf
 const { DBSCAN } = require('density-clustering');
 
+
 // DBSCAN grouping function
 function groupOrdersWithDBSCAN(orders, epsilonKm = 5, minPoints = 1) {
   if (orders.length === 0) return [];
-  
+ 
   // Convert orders to coordinates array
   const coordinates = orders.map(order => [order.latitude, order.longitude]);
-  
+ 
   // Create DBSCAN instance
   const dbscan = new DBSCAN();
-  
+ 
   // Run DBSCAN clustering
   const epsilonDegrees = epsilonKm / 111;
   const clusters = dbscan.run(coordinates, epsilonDegrees, minPoints);
-  
+ 
   // Group orders based on cluster results
   const groups = [];
-  
+ 
   // Process each cluster
   clusters.forEach(clusterIndices => {
     const clusterOrders = clusterIndices.map(index => orders[index]);
     groups.push(clusterOrders);
   });
-  
+ 
   // Handle noise points (orders that don't belong to any cluster)
   const noiseIndices = dbscan.noise;
   noiseIndices.forEach(noiseIndex => {
     groups.push([orders[noiseIndex]]);
   });
-  
+ 
   console.log(`DBSCAN: Created ${clusters.length} clusters + ${noiseIndices.length} noise points from ${orders.length} orders`);
-  
+ 
   return groups;
 }
+
 
 // Helper function to get next route group ID
 // FIXED Helper function to get next route group ID
@@ -606,28 +691,29 @@ async function getNextRouteGroupId(client) {
     const result = await client.query(`
       SELECT MAX(route_group_id) as max_id FROM orders WHERE route_group_id IS NOT NULL
     `);
-    
+   
     let maxId = 0;
-    
+   
     // Handle different possible return types
     if (result.rows[0].max_id !== null) {
       maxId = parseInt(result.rows[0].max_id);
-      
+     
       // If parseInt returns NaN, try to extract number from string
       if (isNaN(maxId)) {
         const match = result.rows[0].max_id.toString().match(/\d+/);
         maxId = match ? parseInt(match[0]) : 0;
       }
     }
-    
+   
     console.log(`Current max route_group_id: ${maxId}, next: ${maxId + 1}`);
     return maxId + 1;
-    
+   
   } catch (error) {
     console.log('Error getting next route group ID, defaulting to 1:', error);
     return 1;
   }
 }
+
 
 // Get vehicle capacity based on type
 function getVehicleCapacity(vehicleType) {
@@ -636,80 +722,82 @@ function getVehicleCapacity(vehicleType) {
   return 0;
 }
 
+
 // ROUTING ENGINE ENDPOINTS
+
 
 // POST - Process routing and assign vehicles to orders
 // POST - Process routing and assign vehicles to orders (WITH ENHANCED LOGGING)
 app.post('/api/routing/process', async (req, res) => {
   const client = await pool.connect();
-  
+ 
   try {
     await client.query('BEGIN');
-    
+   
     console.log('🚀 ===== STARTING ORDER ROUTING PROCESS =====');
-    
+   
     // 1. Get unassigned orders with coordinates (status = 'Pending Assignment')
     console.log('📦 Step 1: Searching for unassigned orders...');
     const ordersResult = await client.query(`
-      SELECT 
-        id, latitude, longitude, delivery_date, delivery_window, 
+      SELECT
+        id, latitude, longitude, delivery_date, delivery_window,
         load, status, vehicle_id, route_group_id
-      FROM orders 
-      WHERE vehicle_id IS NULL 
+      FROM orders
+      WHERE vehicle_id IS NULL
         AND route_group_id IS NULL
-        AND latitude IS NOT NULL 
+        AND latitude IS NOT NULL
         AND longitude IS NOT NULL
         AND status = 'Pending Assignment'
         AND delivery_date >= CURRENT_DATE
     `);
-    
+   
     console.log(`📊 Found ${ordersResult.rows.length} unassigned orders`);
-    
+   
     if (ordersResult.rows.length === 0) {
       await client.query('ROLLBACK');
       console.log('❌ No orders to process - ending routing');
-      return res.json({ 
-        success: true, 
+      return res.json({
+        success: true,
         message: 'No orders to process',
-        assigned: 0 
+        assigned: 0
       });
     }
-    
+   
     // Log order details
     ordersResult.rows.forEach(order => {
       console.log(`   📍 Order ${order.id}: ${order.delivery_date} ${order.delivery_window}, Load: ${order.load}, Coords: (${order.latitude}, ${order.longitude})`);
     });
-    
+   
     // 2. Get available vehicles (status = 'Active')
     console.log('🚚 Step 2: Searching for available vehicles...');
     const vehiclesResult = await client.query(`
-      SELECT id, vehicle_type, capacity 
-      FROM vehicles 
+      SELECT id, vehicle_type, capacity
+      FROM vehicles
       WHERE status = 'Active'
-      ORDER BY 
-        CASE vehicle_type 
-          WHEN 'Electric Truck' THEN 1 
-          WHEN 'Electric Van' THEN 2 
+      ORDER BY
+        CASE vehicle_type
+          WHEN 'Electric Truck' THEN 1
+          WHEN 'Electric Van' THEN 2
         END
     `);
-    
+   
     console.log(`📊 Found ${vehiclesResult.rows.length} available vehicles`);
-    
+   
     if (vehiclesResult.rows.length === 0) {
       await client.query('ROLLBACK');
       console.log('❌ No available vehicles - ending routing');
-      return res.json({ 
-        success: false, 
+      return res.json({
+        success: false,
         message: 'No available vehicles',
-        assigned: 0 
+        assigned: 0
       });
     }
-    
+   
     // Log vehicle details
     vehiclesResult.rows.forEach(vehicle => {
       console.log(`   🚛 Vehicle ${vehicle.id}: ${vehicle.vehicle_type}, Capacity: ${vehicle.capacity}`);
     });
-    
+   
     // 3. Group orders by date and time window first
     console.log('📅 Step 3: Grouping orders by date and time window...');
     const ordersByDateTime = {};
@@ -720,40 +808,40 @@ app.post('/api/routing/process', async (req, res) => {
       }
       ordersByDateTime[key].push(order);
     });
-    
+   
     console.log(`📊 Created ${Object.keys(ordersByDateTime).length} date-time groups`);
     Object.keys(ordersByDateTime).forEach(key => {
       console.log(`   📅 ${key}: ${ordersByDateTime[key].length} orders`);
     });
-    
+   
     let assignedCount = 0;
     let groupId = await getNextRouteGroupId(client);
     const assignmentDetails = [];
-    
+   
     // 4. Process each date-time group with DBSCAN
     console.log('📍 Step 4: Clustering orders by location using DBSCAN...');
     for (const [datetimeKey, orders] of Object.entries(ordersByDateTime)) {
       const [date, time] = datetimeKey.split('_');
       console.log(`   Processing ${orders.length} orders for ${date} ${time}`);
-      
+     
       // Sort orders by load (largest first for better packing)
       orders.sort((a, b) => b.load - a.load);
-      
+     
       // Group by proximity using DBSCAN
       const groups = groupOrdersWithDBSCAN(orders, 5, 1);
       console.log(`   📍 DBSCAN created ${groups.length} location-based groups`);
-      
+     
       // 5. Assign vehicles to groups
       console.log('🚛 Step 5: Assigning vehicles to order groups...');
       for (const group of groups) {
         const totalLoad = group.reduce((sum, order) => sum + order.load, 0);
         const orderIds = group.map(order => order.id);
-        
+       
         console.log(`   📦 Group ${groupId}: ${group.length} orders, Total Load: ${totalLoad}`);
         group.forEach(order => {
           console.log(`      - Order ${order.id}: Load ${order.load}`);
         });
-        
+       
         // Find suitable vehicle based on capacity
         let assignedVehicle = null;
         for (const vehicle of vehiclesResult.rows) {
@@ -763,27 +851,27 @@ app.post('/api/routing/process', async (req, res) => {
             break;
           }
         }
-        
+       
         if (assignedVehicle) {
           const vehicleCapacity = getVehicleCapacity(assignedVehicle.vehicle_type);
-          
+         
           console.log(`   ✅ ASSIGNING: Group ${groupId} → Vehicle ${assignedVehicle.id} (${assignedVehicle.vehicle_type})`);
           console.log(`      Load: ${totalLoad}/${vehicleCapacity}, Orders: [${orderIds.join(', ')}]`);
-          
+         
           // Update orders with route_group_id, vehicle_id and status
           await client.query(`
-            UPDATE orders 
+            UPDATE orders
             SET route_group_id = $1, vehicle_id = $2, status = 'Vehicle Assigned'
             WHERE id = ANY($3)
           `, [groupId, assignedVehicle.id, orderIds]);
-          
+         
           // Update vehicle status to 'Order Assigned'
           await client.query(`
-            UPDATE vehicles 
-            SET status = 'Order Assigned' 
+            UPDATE vehicles
+            SET status = 'Order Assigned'
             WHERE id = $1
           `, [assignedVehicle.id]);
-          
+         
           assignmentDetails.push({
             groupId,
             vehicleId: assignedVehicle.id,
@@ -793,10 +881,10 @@ app.post('/api/routing/process', async (req, res) => {
             vehicleCapacity,
             orderIds
           });
-          
+         
           assignedCount += group.length;
           groupId++;
-          
+         
           // Remove assigned vehicle from available list
           vehiclesResult.rows = vehiclesResult.rows.filter(v => v.id !== assignedVehicle.id);
           console.log(`   ✅ Vehicle ${assignedVehicle.id} status updated to 'Order Assigned'`);
@@ -805,9 +893,9 @@ app.post('/api/routing/process', async (req, res) => {
         }
       }
     }
-    
+   
     await client.query('COMMIT');
-    
+   
     // Final summary
     console.log('🎉 ===== ROUTING PROCESS COMPLETED =====');
     console.log(`📊 SUMMARY:`);
@@ -815,13 +903,13 @@ app.post('/api/routing/process', async (req, res) => {
     console.log(`   ✅ Orders Assigned: ${assignedCount}`);
     console.log(`   ✅ Route Groups Created: ${assignmentDetails.length}`);
     console.log(`   ✅ Vehicles Assigned: ${assignmentDetails.length}`);
-    
+   
     assignmentDetails.forEach(detail => {
       console.log(`   📋 Group ${detail.groupId}: ${detail.orderCount} orders → Vehicle ${detail.vehicleId} (${detail.vehicleType})`);
     });
-    
+   
     console.log('🎯 ===== ROUTING FINISHED SUCCESSFULLY =====');
-    
+   
     res.json({
       success: true,
       message: `Routing completed successfully`,
@@ -830,25 +918,26 @@ app.post('/api/routing/process', async (req, res) => {
       groupsCreated: assignmentDetails.length,
       assignments: assignmentDetails
     });
-    
+   
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('💥 ===== ROUTING PROCESS FAILED =====');
     console.error('❌ Error:', error.message);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to process routing' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process routing'
     });
   } finally {
     client.release();
   }
 });
 
+
 // GET - Get route groups for display
 app.get('/api/route-groups', async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT 
+      SELECT
         o.route_group_id,
         o.vehicle_id,
         v.vehicle_type,
@@ -862,11 +951,11 @@ app.get('/api/route-groups', async (req, res) => {
       FROM orders o
       LEFT JOIN vehicles v ON o.vehicle_id = v.id
       WHERE o.route_group_id IS NOT NULL
-      GROUP BY o.route_group_id, o.vehicle_id, v.vehicle_type, v.registration, 
+      GROUP BY o.route_group_id, o.vehicle_id, v.vehicle_type, v.registration,
                o.delivery_date, o.delivery_window
       ORDER BY o.delivery_date, o.delivery_window
     `);
-    
+   
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching route groups:', error);
@@ -874,46 +963,50 @@ app.get('/api/route-groups', async (req, res) => {
   }
 });
 
+
 // DEBUG ENDPOINT - Check why routing isn't working
 app.get('/api/debug/routing', async (req, res) => {
   const client = await pool.connect();
-  
+ 
   try {
     await client.query('BEGIN');
-    
+   
     // 1. Check orders that should be processed
     const ordersResult = await client.query(`
-      SELECT 
-        id, latitude, longitude, delivery_date, delivery_window, 
+      SELECT
+        id, latitude, longitude, delivery_date, delivery_window,
         load, status, vehicle_id, route_group_id
-      FROM orders 
-      WHERE vehicle_id IS NULL 
+      FROM orders
+      WHERE vehicle_id IS NULL
         AND route_group_id IS NULL
-        AND latitude IS NOT NULL 
+        AND latitude IS NOT NULL
         AND longitude IS NOT NULL
         AND status = 'Pending Assignment'
         AND delivery_date >= CURRENT_DATE
     `);
 
+
     // 2. Check available vehicles
     const vehiclesResult = await client.query(`
       SELECT id, vehicle_type, capacity, status
-      FROM vehicles 
+      FROM vehicles
       WHERE status = 'Active'
     `);
 
+
     // 3. Check if dates are future dates
     const dateCheck = await client.query(`
-      SELECT 
+      SELECT
         id,
         delivery_date,
         delivery_date >= CURRENT_DATE as is_future_date
-      FROM orders 
+      FROM orders
       WHERE id IN (1, 2, 3, 4)
     `);
 
+
     await client.query('ROLLBACK');
-    
+   
     res.json({
       orders_found: ordersResult.rows.length,
       orders: ordersResult.rows,
@@ -922,7 +1015,7 @@ app.get('/api/debug/routing', async (req, res) => {
       date_check: dateCheck.rows,
       message: 'Debug information'
     });
-    
+   
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Debug error:', error);
@@ -932,28 +1025,29 @@ app.get('/api/debug/routing', async (req, res) => {
   }
 });
 
+
 // Auto-routing interval (check and process every 30 seconds)
 // Auto-routing interval (check and process every 30 seconds)
 setInterval(async () => {
   try {
     console.log('⏰ === AUTO-ROUTING CHECK ===');
-    
+   
     // Check if there are unassigned orders
     const ordersResult = await pool.query(`
-      SELECT COUNT(*) FROM orders 
-      WHERE vehicle_id IS NULL 
+      SELECT COUNT(*) FROM orders
+      WHERE vehicle_id IS NULL
       AND route_group_id IS NULL
       AND status = 'Pending Assignment'
       AND delivery_date >= CURRENT_DATE
-      AND latitude IS NOT NULL 
+      AND latitude IS NOT NULL
       AND longitude IS NOT NULL
     `);
-    
+   
     const unassignedCount = parseInt(ordersResult.rows[0].count);
-    
+   
     if (unassignedCount > 0) {
       console.log(`🔔 AUTO-ROUTING: Found ${unassignedCount} unassigned orders, starting automatic routing...`);
-      
+     
       // Use fetch to call our own API endpoint
       const response = await fetch(`http://localhost:${PORT}/api/routing/process`, {
         method: 'POST',
@@ -961,14 +1055,14 @@ setInterval(async () => {
           'Content-Type': 'application/json',
         },
       });
-      
+     
       const result = await response.json();
       console.log(`📋 AUTO-ROUTING RESULT: ${result.success ? 'SUCCESS' : 'FAILED'}`);
       console.log(`   ${result.message}`);
     } else {
       console.log('✅ AUTO-ROUTING: No unassigned orders found');
     }
-    
+   
   } catch (error) {
     console.error('❌ AUTO-ROUTING CHECK FAILED:', error);
   }
@@ -978,18 +1072,19 @@ app.get('/api/debug/simple', async (req, res) => {
   try {
     // Check everything in one query
     const result = await pool.query(`
-      SELECT 
+      SELECT
         COUNT(*) as total_unassigned_orders,
         COUNT(CASE WHEN latitude IS NULL OR longitude IS NULL THEN 1 END) as missing_coords,
         COUNT(CASE WHEN status != 'Pending Assignment' THEN 1 END) as wrong_status,
         COUNT(CASE WHEN vehicle_id IS NOT NULL THEN 1 END) as already_assigned,
         COUNT(CASE WHEN route_group_id IS NOT NULL THEN 1 END) as already_grouped
-      FROM orders 
-      WHERE vehicle_id IS NULL 
+      FROM orders
+      WHERE vehicle_id IS NULL
         AND route_group_id IS NULL
         AND status = 'Pending Assignment'
         AND delivery_date >= CURRENT_DATE
     `);
+
 
     res.json({
       debug: result.rows[0],
@@ -1000,6 +1095,35 @@ app.get('/api/debug/simple', async (req, res) => {
     res.status(500).json({ error: 'Debug failed' });
   }
 });
+
+
+
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+});
+
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ error: 'Something went wrong!' });
+});
+
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
+
+
+
 
 
 // Health check endpoint

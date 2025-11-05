@@ -59,8 +59,8 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   // ✅ states for form fields
   const [orderId, setOrderId] = useState("");
   const [customerRef, setCustomerRef] = useState("");
-  const [customerName, setCustomerName] = useState(""); // ✅ NEW FIELD
-  const [contactNumber, setContactNumber] = useState(""); // ✅ NEW FIELD
+  const [customerName, setCustomerName] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
   const [deliveryDate, setDeliveryDate] = useState<Date>();
   const [timeSlot, setTimeSlot] = useState("");
   const [priority, setPriority] = useState("");
@@ -68,8 +68,11 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
   // ✅ address states
   const [address, setAddress] = useState("");
-  const [lat, setLat] = useState<number>(14.5995); // default Manila
-  const [lng, setLng] = useState<number>(120.9842); // default Manila
+  const [lat, setLat] = useState<number>(14.5995);
+  const [lng, setLng] = useState<number>(120.9842);
+  const [barangay, setBarangay] = useState("");
+  const [city, setCity] = useState("");
+  const [province, setProvince] = useState("");
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const addressContainerRef = useRef<HTMLDivElement | null>(null);
@@ -82,17 +85,18 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const resetForm = () => {
     setOrderId("");
     setCustomerRef("");
-    setCustomerName(""); // ✅ reset
-    setContactNumber(""); // ✅ reset
+    setCustomerName("");
+    setContactNumber("");
     setDeliveryDate(undefined);
     setTimeSlot("");
     setPriority("");
     setLoad(null);
     setAddress("");
-    setLat(14.5995); // Manila default
+    setBarangay("");
+    setCity("");
+    setProvince("");
+    setLat(14.5995);
     setLng(120.9842);
-
-    // reset map/marker
     mapInstance.current = null;
     markerInstance.current = null;
   };
@@ -109,7 +113,6 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     loadGoogleMapsScript().then(() => {
       if (!inputRef.current || !mapRef.current) return;
 
-      // ✅ Initialize map only once
       if (!mapInstance.current) {
         mapInstance.current = new google.maps.Map(mapRef.current, {
           center: { lat, lng },
@@ -134,7 +137,28 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
           const geocoder = new google.maps.Geocoder();
           geocoder.geocode({ location: pos }, (results, status) => {
             if (status === "OK" && results[0]) {
-              setAddress(results[0].formatted_address);
+              const result = results[0];
+              setAddress(result.formatted_address);
+
+              let brgy = "";
+              let cityName = "";
+              let prov = "";
+
+              result.address_components?.forEach((comp) => {
+                if (comp.types.includes("sublocality_level_1") || comp.types.includes("neighborhood")) {
+                  brgy = comp.long_name;
+                }
+                if (comp.types.includes("locality")) {
+                  cityName = comp.long_name;
+                }
+                if (comp.types.includes("administrative_area_level_1")) {
+                  prov = comp.long_name;
+                }
+              });
+
+              setBarangay(brgy);
+              setCity(cityName);
+              setProvince(prov);
             } else {
               setAddress(`${pos.lat()}, ${pos.lng()}`);
             }
@@ -165,6 +189,27 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
         setAddress(place.formatted_address || "");
         setLat(location.lat());
         setLng(location.lng());
+
+        // ✅ Extract barangay, city, province
+        let brgy = "";
+        let cityName = "";
+        let prov = "";
+
+        place.address_components?.forEach((comp) => {
+          if (comp.types.includes("sublocality_level_1") || comp.types.includes("neighborhood")) {
+            brgy = comp.long_name;
+          }
+          if (comp.types.includes("locality")) {
+            cityName = comp.long_name;
+          }
+          if (comp.types.includes("administrative_area_level_1")) {
+            prov = comp.long_name;
+          }
+        });
+
+        setBarangay(brgy);
+        setCity(cityName);
+        setProvince(prov);
 
         if (mapInstance.current && markerInstance.current) {
           mapInstance.current.setCenter(location);
@@ -210,20 +255,20 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
         body: JSON.stringify({
           order_code: orderId,
           customer_ref: customerRef,
-          customer_name: customerName, // ✅ include in payload
-          contact_number: contactNumber, // ✅ include in payload
-          customer_location: address,
-          barangay: "Metro Manila",
-          delivery_date: deliveryDate
-            ? deliveryDate.toISOString().split("T")[0]
-            : null,
-          delivery_window: timeSlot,
+          customer_name: customerName,
+          contact_number: contactNumber,
+          address_line: address,
+          barangay,
+          city,
+          province,
+          delivery_date: deliveryDate ? deliveryDate.toISOString().split("T")[0] : null,
+          time_slot: timeSlot,
           service_type: "Delivery",
           priority,
-          status: "Pending Assignment",
+          status: "pending",
           latitude: lat,
           longitude: lng,
-          load,
+          load_kg: load,
         }),
       });
 
@@ -231,7 +276,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
 
       toast({
         title: "✅ Order Created",
-        description: `Order ${orderId} saved with address: ${address}`,
+        description: `Order ${orderId} saved for ${customerName}`,
       });
 
       onOpenChange(false);
@@ -250,19 +295,17 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
       open={open}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
-          resetForm(); // clear all form fields
+          resetForm();
           const pac = document.querySelector(".pac-container");
-          if (pac) pac.remove(); // cleanup autocomplete dropdown
+          if (pac) pac.remove();
         }
-        onOpenChange(isOpen); // still call the parent handler
+        onOpenChange(isOpen);
       }}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Order</DialogTitle>
-          <DialogDescription>
-            Add a new delivery order to the system
-          </DialogDescription>
+          <DialogDescription>Add a new delivery order to the system</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-6 py-4">
@@ -270,112 +313,72 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="orderId">Order ID</Label>
-              <Input
-                id="orderId"
-                placeholder="ORD001"
-                value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
-              />
+              <Input id="orderId" placeholder="ORD001" value={orderId} onChange={(e) => setOrderId(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="customerRef">Customer Reference</Label>
-              <Input
-                id="customerRef"
-                placeholder="S649250136980"
-                value={customerRef}
-                onChange={(e) => setCustomerRef(e.target.value)}
-              />
+              <Input id="customerRef" placeholder="S649250136980" value={customerRef} onChange={(e) => setCustomerRef(e.target.value)} />
             </div>
           </div>
 
-          {/* ✅ Customer Name + Contact Number */}
+          {/* Customer Name + Contact */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="customerName">Customer Name</Label>
-              <Input
-                id="customerName"
-                placeholder="Juan Dela Cruz"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-              />
+              <Input id="customerName" placeholder="Juan Dela Cruz" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="contactNumber">Contact Number</Label>
-              <Input
-                id="contactNumber"
-                placeholder="09171234567"
-                value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-              />
+              <Input id="contactNumber" placeholder="09171234567" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} />
             </div>
           </div>
 
-          {/* ✅ Delivery Address + Map */}
+          {/* Address + Map */}
           <div className="space-y-2 relative" ref={addressContainerRef}>
             <Label htmlFor="deliveryAddress">Delivery Address</Label>
-            <Input
-              id="deliveryAddress"
-              ref={inputRef}
-              placeholder="Start typing delivery address..."
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-            <p className="text-xs text-gray-500">
-              📍 Lat: {lat}, Lng: {lng}
+            <Input id="deliveryAddress" ref={inputRef} placeholder="Start typing delivery address..." value={address} onChange={(e) => setAddress(e.target.value)} />
+            <p className="text-xs text-gray-500 mt-1">
+              📍 Lat: {lat}, Lng: {lng}<br />
+              🏘️ Barangay: {barangay || "N/A"} | 🏙️ City: {city || "N/A"} | 🌆 Province: {province || "N/A"}
             </p>
-            <div
-              ref={mapRef}
-              id="map"
-              className="w-full h-64 rounded-md border mt-2"
-            />
+            <div ref={mapRef} id="map" className="w-full h-64 rounded-md border mt-2" />
           </div>
 
           {/* Delivery Date + Time Slot */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Delivery Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left font-normal"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={deliveryDate}
-                    onSelect={setDeliveryDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="timeSlot">Time Slot</Label>
-              <Select onValueChange={setTimeSlot}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select time slot" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="morning">
-                    Morning (08:00 - 12:00)
-                  </SelectItem>
-                  <SelectItem value="afternoon">
-                    Afternoon (12:00 - 17:00)
-                  </SelectItem>
-                  <SelectItem value="evening">
-                    Evening (17:00 - 20:00)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+{/* Delivery Date + Time Slot */}
+<div className="grid grid-cols-2 gap-4">
+  <div className="space-y-2">
+    <Label>Delivery Date</Label>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="w-full justify-start text-left font-normal">
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0">
+        <Calendar mode="single" selected={deliveryDate} onSelect={setDeliveryDate} initialFocus />
+      </PopoverContent>
+    </Popover>
+  </div>
 
-          {/* Priority + Load */}
+  <div className="space-y-2">
+    <Label htmlFor="timeSlot">Time Slot</Label>
+    <Select onValueChange={setTimeSlot}>
+      <SelectTrigger>
+        <SelectValue placeholder="Select time slot" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="08:00-12:00">Morning (08:00 - 12:00)</SelectItem>
+        <SelectItem value="12:00-17:00">Afternoon (12:00 - 17:00)</SelectItem>
+        <SelectItem value="17:00-20:00">Evening (17:00 - 20:00)</SelectItem>
+      </SelectContent>
+    </Select>
+  </div>
+</div>
+
+
+          {/* Load */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="load">Load</Label>
@@ -393,24 +396,8 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
         </div>
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => {
-              resetForm(); // clear all fields
-              onOpenChange(false); // close the dialog
-            }}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            onClick={() => {
-              handleSave(); // run the save logic
-              resetForm(); // clear the form right after clicking save
-            }}
-          >
-            Create Order
-          </Button>
+          <Button variant="outline" onClick={() => { resetForm(); onOpenChange(false); }}>Cancel</Button>
+          <Button onClick={() => { handleSave(); resetForm(); }}>Create Order</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
