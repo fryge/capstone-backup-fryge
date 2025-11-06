@@ -5,6 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { RouteMapView } from "@/components/route-planning/RouteMapView";
+import { RoutePlanningDialog } from "@/components/route-planning/RoutePlanningDialog";
+import { toast } from "sonner";
+import axios from "axios";
 import { 
   Search, 
   Filter, 
@@ -12,14 +16,6 @@ import {
   Clock, 
   Truck, 
   Route as RouteIcon,
-  Eye,
-  Edit,
-  Trash2,
-  MoreHorizontal,
-  Navigation,
-  Calendar,
-  Download,
-  Plus,
   Map
 } from "lucide-react";
 import {
@@ -28,12 +24,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { RouteMapView } from "@/components/route-planning/RouteMapView";
-import { RoutePlanningDialog } from "@/components/route-planning/RoutePlanningDialog";
-import { routeService } from "@/services/routeService";
-import { toast } from "sonner";
 
-// Mock route data matching the reference UI
+// Mock routes data
 const routes = [
   {
     id: "R001",
@@ -98,38 +90,58 @@ export default function RoutePlanning() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
 
+  // Stats state
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [vehiclesUsed, setVehiclesUsed] = useState(0);
+  const [avgOrdersPerVehicle, setAvgOrdersPerVehicle] = useState(0);
+
+  // Fetch stats from backend
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const ordersRes = await axios.get("http://localhost:3001/api/orders");
+        const orders = Array.isArray(ordersRes.data) ? ordersRes.data : [];
+        const assignedOrders = orders.filter((o: any) => o.status === "assigned").length;
+
+        const vehiclesRes = await axios.get("http://localhost:3001/api/vehicles");
+        const vehicles = Array.isArray(vehiclesRes.data) ? vehiclesRes.data : [];
+        const assignedVehicles = vehicles.filter((v: any) => v.status === "assigned").length;
+
+        setTotalOrders(assignedOrders);
+        setVehiclesUsed(assignedVehicles);
+        setAvgOrdersPerVehicle(assignedVehicles > 0 ? Math.round(assignedOrders / assignedVehicles) : 0);
+      } catch (err) {
+        console.error("Error fetching stats:", err);
+        toast.error("Failed to fetch stats");
+      }
+    };
+
+    fetchStats();
+  }, []);
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Active":
-        return "bg-success text-success-foreground";
-      case "Planned":
-        return "bg-primary text-primary-foreground";
-      case "Completed":
-        return "bg-secondary text-secondary-foreground";
-      case "Failed":
-        return "bg-destructive text-destructive-foreground";
-      default:
-        return "bg-muted text-muted-foreground";
+      case "Active": return "bg-success text-success-foreground";
+      case "Planned": return "bg-primary text-primary-foreground";
+      case "Completed": return "bg-secondary text-secondary-foreground";
+      case "Failed": return "bg-destructive text-destructive-foreground";
+      default: return "bg-muted text-muted-foreground";
     }
   };
 
   const getOptimizationColor = (level: string) => {
     switch (level) {
-      case "High":
-        return "text-success";
-      case "Medium":
-        return "text-warning";
-      case "Low":
-        return "text-destructive";
-      default:
-        return "text-muted-foreground";
+      case "High": return "text-success";
+      case "Medium": return "text-warning";
+      case "Low": return "text-destructive";
+      default: return "text-muted-foreground";
     }
   };
 
   const filteredRoutes = routes.filter(route => {
     const matchesSearch = route.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         route.driver.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         route.id.toLowerCase().includes(searchTerm.toLowerCase());
+                          route.driver.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          route.id.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === "all" || route.status.toLowerCase() === statusFilter;
     const matchesPriority = priorityFilter === "all" || route.optimizationLevel.toLowerCase() === priorityFilter;
     return matchesSearch && matchesStatus && matchesPriority;
@@ -146,64 +158,54 @@ export default function RoutePlanning() {
           </p>
         </div>
         <div className="flex gap-2">
-
           <RoutePlanningDialog onRouteCreated={() => {
-              // Optionally refresh routes list
-              toast.success("Route created! Refresh the page to see updates.");
-            }} />
+            toast.success("Route created! Refresh the page to see updates.");
+          }} />
         </div>
       </div>
 
-      {/* Quick Stats */}
-<div className="grid gap-4 md:grid-cols-4">
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <RouteIcon className="h-5 w-5 text-primary" />
-        <div>
-          <p className="text-sm text-muted-foreground">Total Orders Assigned</p>
-          <p className="text-2xl font-bold">137</p>
-        </div>
+      {/* Quick Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card>
+          <CardContent className="p-4 flex items-center gap-2">
+            <RouteIcon className="h-5 w-5 text-primary" />
+            <div>
+              <p className="text-sm text-muted-foreground">Total Orders Assigned</p>
+              <p className="text-2xl font-bold">{totalOrders}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 flex items-center gap-2">
+            <Truck className="h-5 w-5 text-success" />
+            <div>
+              <p className="text-sm text-muted-foreground">Vehicles Used</p>
+              <p className="text-2xl font-bold">{vehiclesUsed}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 flex items-center gap-2">
+            <Map className="h-5 w-5 text-warning" />
+            <div>
+              <p className="text-sm text-muted-foreground">Avg. Orders per Vehicle</p>
+              <p className="text-2xl font-bold">{avgOrdersPerVehicle}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4 flex items-center gap-2">
+            <Clock className="h-5 w-5 text-accent" />
+            <div>
+              <p className="text-sm text-muted-foreground">Efficiency Gain</p>
+              <p className="text-2xl font-bold">+23%</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-    </CardContent>
-  </Card>
-  
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Truck className="h-5 w-5 text-success" />
-        <div>
-          <p className="text-sm text-muted-foreground">Vehicles Used</p>
-          <p className="text-2xl font-bold">12</p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
-  
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Map className="h-5 w-5 text-warning" />
-        <div>
-          <p className="text-sm text-muted-foreground">Avg. Orders per Vehicle</p>
-          <p className="text-2xl font-bold">11</p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
-  
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Clock className="h-5 w-5 text-accent" />
-        <div>
-          <p className="text-sm text-muted-foreground">Efficiency Gain</p>
-          <p className="text-2xl font-bold">+23%</p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
-</div>
 
       {/* Map View */}
       <Card>
@@ -212,15 +214,16 @@ export default function RoutePlanning() {
         </CardContent>
       </Card>
 
-      {/* Main Route Planning Interface */}
+      {/* Main Route Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Route Planning & Optlllimization</CardTitle>
+          <CardTitle>Route Planning & Optimization</CardTitle>
           <CardDescription>
             Plan, create, and optimize delivery routes with advanced algorithms
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Search and Filters */}
           <div className="flex flex-col md:flex-row gap-4 mb-6">
             <div className="flex-1">
               <div className="relative">
@@ -245,15 +248,13 @@ export default function RoutePlanning() {
                   <SelectItem value="completed">Completed</SelectItem>
                 </SelectContent>
               </Select>
-              
               <Button variant="outline" size="sm">
-                <Calendar className="h-4 w-4 mr-2" />
                 Date Range
               </Button>
             </div>
           </div>
 
-          {/* Routes Table - Matching Routific Style */}
+          {/* Routes Table */}
           <div className="rounded-md border">
             <Table>
               <TableHeader>
@@ -261,7 +262,6 @@ export default function RoutePlanning() {
                   <TableHead>Route Information</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Assignment</TableHead>
-                 
                   <TableHead>Locations</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -274,14 +274,6 @@ export default function RoutePlanning() {
                         <p className="font-medium">{route.name}</p>
                         <p className="text-sm text-muted-foreground">{route.id}</p>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {route.date}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            {route.distance}
-                          </span>
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {route.estimatedTime}
@@ -306,7 +298,6 @@ export default function RoutePlanning() {
                         </div>
                       </div>
                     </TableCell>
-
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {route.locations.slice(0, 2).map((location) => (
@@ -325,30 +316,12 @@ export default function RoutePlanning() {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="h-4 w-4" />
+                            More
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Route
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Navigation className="h-4 w-4 mr-2" />
-                            Optimize Route
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Map className="h-4 w-4 mr-2" />
-                            View Route
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
+                          <DropdownMenuItem>View Details</DropdownMenuItem>
+                          <DropdownMenuItem>Edit Route</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -359,10 +332,6 @@ export default function RoutePlanning() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Quick Action Cards */}
-     
-
     </div>
   );
 }
