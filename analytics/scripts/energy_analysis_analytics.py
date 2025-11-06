@@ -103,7 +103,10 @@ def generate():
     
     # 5. Summary Statistics
     # Calculate high consumption routes count
-    high_consumption_threshold = combined_data['Energy (kWh)'].quantile(0.90) # 90th percentile as threshold
+    mean_energy = combined_data['Energy (kWh)'].mean()
+    std_energy = combined_data['Energy (kWh)'].std()
+    high_consumption_threshold = mean_energy + (2 * std_energy) # Mean + 2 standard deviations as threshold
+
     high_consumption_routes_count_ev = ev_data[ev_data['Energy (kWh)'] > high_consumption_threshold].shape[0]
     high_consumption_routes_count_ice = ice_data[ice_data['Energy (kWh)'] > high_consumption_threshold].shape[0]
     high_consumption_routes_count_all = combined_data[combined_data['Energy (kWh)'] > high_consumption_threshold].shape[0]

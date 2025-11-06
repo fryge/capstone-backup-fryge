@@ -94,10 +94,10 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           icon={Battery}
           tooltip={
             algorithmFilter === 'ev'
-              ? "Average energy consumed per trip segment for Electric Vehicles."
+              ? "Average energy consumed per trip segment for Electric Vehicles for EV vehicles."
               : algorithmFilter === 'ice'
-                ? "Average energy consumed per trip segment for Internal Combustion Engine vehicles."
-                : "Average energy consumed per trip segment across all vehicle types."
+                ? "Average energy consumed per trip segment for Internal Combustion Engine vehicles for ICE vehicles."
+                : "Average energy consumed per trip segment across all vehicle types for All vehicles."
           }
         />
         <MetricCard
@@ -118,10 +118,10 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           icon={Zap}
           tooltip={
             algorithmFilter === 'ev'
-              ? "Maximum energy consumed in a single trip segment for Electric Vehicles."
+              ? "Maximum energy consumed in a single trip segment for Electric Vehicles for EV vehicles."
               : algorithmFilter === 'ice'
-                ? "Maximum energy consumed in a single trip segment for Internal Combustion Engine vehicles."
-                : "Maximum energy consumed in a single trip segment across all vehicle types."
+                ? "Maximum energy consumed in a single trip segment for Internal Combustion Engine vehicles for ICE vehicles."
+                : "Maximum energy consumed in a single trip segment across all vehicle types for All vehicles."
           }
         />
         <MetricCard
@@ -132,22 +132,10 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
           valueChangeType={analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement > 0 ? "positive" : analyticsData?.summary && analyticsData.summary.energy_efficiency_improvement < 0 ? "negative" : "neutral"}
         />
         <MetricCard
-          title="High Consumption Segments"
+          title="High Consumption Route Count"
           value={algorithmFilter === 'ev' ? analyticsData?.summary?.high_consumption_routes_count_ev?.toLocaleString() : algorithmFilter === 'ice' ? analyticsData?.summary?.high_consumption_routes_count_ice?.toLocaleString() : analyticsData?.summary?.high_consumption_routes_count_all?.toLocaleString() || "N/A"}
-          change={
-            algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ev !== 0
-                ? `${(((analyticsData.summary.high_consumption_routes_count_ice - analyticsData.summary.high_consumption_routes_count_ev) / analyticsData.summary.high_consumption_routes_count_ev) * 100).toFixed(1)}% vs ICE`
-                : "")
-              : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ice !== 0
-                  ? `${(((analyticsData.summary.high_consumption_routes_count_ev - analyticsData.summary.high_consumption_routes_count_ice) / analyticsData.summary.high_consumption_routes_count_ice) * 100).toFixed(1)}% vs EV`
-                  : "")
-                : ""
-          }
-          changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ice > analyticsData.summary.high_consumption_routes_count_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.high_consumption_routes_count_ev > analyticsData.summary.high_consumption_routes_count_ice ? "positive" : "negative") : "neutral"}
           icon={AlertTriangle}
-          tooltip={`Number of trip segments where energy consumption exceeded the threshold of ${analyticsData?.summary?.high_consumption_threshold?.toFixed(1) || "N/A"} kWh.`}
+          tooltip={`Number of route segments with energy consumption exceeding the dynamic threshold of ${analyticsData?.summary?.high_consumption_threshold?.toFixed(1) || "N/A"} kWh (mean + 2 standard deviations) for ${algorithmFilter === 'ev' ? 'EV' : algorithmFilter === 'ice' ? 'ICE' : 'All'} vehicles.`}
         />
       </div>
 
