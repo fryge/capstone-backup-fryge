@@ -43,13 +43,10 @@ app.get('/api/vehicles', async (req, res) => {
     
     let query = `
       SELECT 
-        v.*,
-        d.name as driver_name,
-        h.name as helper_name
+        *
       FROM vehicles v
-      LEFT JOIN drivers d ON v.driver_id = d.id
-      LEFT JOIN helpers h ON v.helper_id = h.id
-      WHERE 1=1
+      where 1=1
+    
     `;
     
     const queryParams = [];
@@ -61,8 +58,7 @@ app.get('/api/vehicles', async (req, res) => {
       query += ` AND (
         LOWER(v.vehicle_id) LIKE $${paramCount} OR 
         LOWER(v.registration) LIKE $${paramCount} OR 
-        LOWER(v.model) LIKE $${paramCount} OR
-        LOWER(d.name) LIKE $${paramCount}
+        LOWER(v.model) LIKE $${paramCount} 
       )`;
       queryParams.push(`%${search.toLowerCase()}%`);
     }
@@ -91,11 +87,9 @@ app.get('/api/vehicles', async (req, res) => {
       registration: row.registration,
       type: row.vehicle_type,
       model: row.model,
+       status: row.status,
       capacity: row.capacity,
       batteryCapacity: row.battery_capacity,
-      status: row.status,
-      driver: row.driver_name || 'Unassigned',
-      helper: row.helper_name || 'Unassigned',
       location: row.current_location,
       lastMaintenance: row.last_maintenance,
       totalDistance: row.total_distance,
@@ -118,15 +112,10 @@ app.get('/api/vehicles/:id', async (req, res) => {
     const query = `
       SELECT 
         v.*,
-        d.name as driver_name,
-        d.phone as driver_phone,
-        d.license_number as driver_license,
-        h.name as helper_name,
-        h.phone as helper_phone
+   
+
       FROM vehicles v
-      LEFT JOIN drivers d ON v.driver_id = d.id
-      LEFT JOIN helpers h ON v.helper_id = h.id
-      WHERE v.vehicle_id = $1
+      where 1=1
     `;
     
     const result = await pool.query(query, [id]);
@@ -187,8 +176,6 @@ app.post('/api/vehicles', async (req, res) => {
       loadCapacity,
       batteryCapacity,
       maxRange,
-      driverName,
-      helperName = null,
       isAvailable = true,
       status = 'Active'
     } = req.body;
@@ -217,31 +204,8 @@ app.post('/api/vehicles', async (req, res) => {
       return res.status(409).json({ error: 'Vehicle ID or registration already exists' });
     }
 
-    // === Handle Driver ===
-    let driverId = null;
-    if (driverName?.trim()) {
-      let driverRes = await client.query('SELECT id FROM drivers WHERE LOWER(name) = LOWER($1)', [driverName.trim()]);
-      if (driverRes.rows.length === 0) {
-        driverRes = await client.query(
-          'INSERT INTO drivers (name, status) VALUES ($1, $2) RETURNING id',
-          [driverName.trim(), 'available']
-        );
-      }
-      driverId = driverRes.rows[0].id;
-    }
 
-    // === Handle Helper (if provided) ===
-    let helperId = null;
-    if (helperName?.trim()) {
-      let helperRes = await client.query('SELECT id FROM helpers WHERE LOWER(name) = LOWER($1)', [helperName.trim()]);
-      if (helperRes.rows.length === 0) {
-        helperRes = await client.query(
-          'INSERT INTO helpers (name, status) VALUES ($1, $2) RETURNING id',
-          [helperName.trim(), 'available']
-        );
-      }
-      helperId = helperRes.rows[0].id;
-    }
+
 
     // === Auto-increment primary key `id` ===
     const idResult = await client.query('SELECT MAX(id) AS max_id FROM vehicles');
@@ -252,21 +216,21 @@ app.post('/api/vehicles', async (req, res) => {
     // === INSERT into vehicles ===
     const insertQuery = `
       INSERT INTO vehicles (
-        helper_id, updated_at, consumption_per_km, max_range, soc_level, odo_reading,
-        driver_id, id, load_capacity, battery_capacity, is_available, created_at,
+        updated_at, consumption_per_km, max_range, soc_level, odo_reading,
+     id, load_capacity, battery_capacity, is_available, created_at,
         vehicle_id, registration, vehicle_type, model, current_location, make, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING *
     `;
 
     const values = [
-      helperId,           // $1
+       // $1
       now,                // $2
       1,                  // $3 consumption_per_km (default)
       range,              // $4 max_range
       100,                // $5 soc_level (default)
       0,                  // $6 odo_reading (default)
-      driverId,           // $7
+         // $7
       nextId,             // $8 primary key
       loadCap,            // $9 load_capacity
       battCap,            // $10 battery_capacity
@@ -301,8 +265,7 @@ app.post('/api/vehicles', async (req, res) => {
       odoReading: v.odo_reading,
       status: v.status,
       isAvailable: v.is_available,
-      driver: driverName?.trim() || 'Unassigned',
-      helper: helperName?.trim() || 'Unassigned',
+
       currentLocation: v.current_location,
       createdAt: v.created_at,
       updatedAt: v.updated_at
