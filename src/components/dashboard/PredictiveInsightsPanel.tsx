@@ -5,7 +5,6 @@ import { MetricCard } from "./MetricCard";
 import { ModelPerformanceCard } from "./ModelPerformanceCard";
 import { EnergyPredictionCalculator } from "./EnergyPredictionCalculator";
 import { ScenarioComparison } from "./ScenarioComparison";
-import { ParameterSensitivity } from "./ParameterSensitivity";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TrendingUp, TrendingDown, Minus, Activity, Info, Database } from "lucide-react";
 import {
@@ -536,7 +535,7 @@ export function PredictiveInsightsPanel() {
                 <p className="text-xs font-semibold text-primary">Dataset Size</p>
               </div>
               <p className="text-2xl font-bold">{safeModelSummary.sample_size || 1247}</p>
-              <p className="text-xs text-muted-foreground mt-1">Routes analyzed</p>
+              <p className="text-xs text-muted-foreground mt-1"> Total Rows</p>
             </div>
             <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
@@ -852,7 +851,6 @@ export function PredictiveInsightsPanel() {
       <ScenarioComparison />
 
       {/* PHASE 5: Parameter Sensitivity Analysis */}
-      <ParameterSensitivity />
-    </div>
+   </div>
   );
 }
