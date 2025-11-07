@@ -628,7 +628,7 @@ app.post("/api/customers", async (req, res) => {
 
 
 
-// ROUTE API
+// ROUTE API display routes
 
 // GET routes with number of orders and cities
 
@@ -666,53 +666,35 @@ app.get("/api/routes", async (req, res) => {
 
 
 
-
-////clusterinf
-
+//// CLUSTERING
+//// CLUSTERING
 const { DBSCAN } = require("density-clustering");
 
-// ✅ Generate next text route_id: R001, R002, R003...
+// Haversine distance in km
+function haversine(lat1, lon1, lat2, lon2) {
+  const toRad = (x) => (x * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+// Generate next route_id
 async function getNextRouteId(client) {
   const result = await client.query(`
-    SELECT route_id 
-    FROM routes 
-    ORDER BY route_id DESC 
-    LIMIT 1
+    SELECT route_id FROM routes ORDER BY route_id DESC LIMIT 1
   `);
-
   if (result.rows.length === 0) return "R001";
-
-  const last = result.rows[0].route_id; // e.g., R015
-  const nextNum = parseInt(last.replace("R", "")) + 1;
-
+  const last = result.rows[0].route_id;
+  const nextNum = parseInt(last.replace("R", ""), 10) + 1;
   return "R" + nextNum.toString().padStart(3, "0");
 }
 
-// ✅ Vehicle capacity
-function getVehicleCapacity(type) {
-  if (type === "Electric Van") return 5;
-  if (type === "Electric Truck") return 7;
-  return 0;
-}
-
-// ✅ DBSCAN clustering by location only
-function clusterOrders(orders, epsilonKm = 5, minPoints = 1) {
-  if (orders.length === 0) return [];
-
-  const coords = orders.map(o => [o.latitude, o.longitude]);
-  const dbscan = new DBSCAN();
-  const epsilonDegrees = epsilonKm / 111;
-
-  const clusters = dbscan.run(coords, epsilonDegrees, minPoints);
-  const grouped = clusters.map(cluster => cluster.map(i => orders[i]));
-
-  // Add noise points as single-order clusters
-  dbscan.noise.forEach(i => grouped.push([orders[i]]));
-
-  return grouped;
-}
-
-// ✅ MAIN ROUTING ENDPOINT
+// MAIN ENDPOINT
 app.post("/api/routing/cluster", async (req, res) => {
   const { selectedOrderIds } = req.body;
 
@@ -721,150 +703,247 @@ app.post("/api/routing/cluster", async (req, res) => {
   }
 
   const client = await pool.connect();
+
   try {
     await client.query("BEGIN");
 
-    // ✅ 1. Fetch pending orders
+    // 1. Fetch pending orders
     const orderRes = await client.query(
-      `SELECT * FROM orders 
-       WHERE id = ANY($1) AND status = 'pending'`,
+      `SELECT * FROM orders WHERE id = ANY($1) AND status = 'pending'`,
       [selectedOrderIds]
     );
-
     const orders = orderRes.rows;
     if (orders.length === 0) {
       await client.query("ROLLBACK");
-      return res.json({ message: "No pending orders available" });
+      return res.json({ message: "No pending orders" });
     }
 
-    // ✅ 2. Fetch active vehicles
+    // 2. Fetch active vehicles
     const vehicleRes = await client.query(`
-      SELECT * FROM vehicles
-      WHERE status = 'Active'
-      ORDER BY 
-        CASE 
-          WHEN vehicle_type = 'Electric Truck' THEN 1
-          WHEN vehicle_type = 'Electric Van' THEN 2
-        END
+      SELECT * FROM vehicles WHERE status = 'Active' ORDER BY load_capacity DESC
     `);
-
     const vehicles = vehicleRes.rows;
     if (vehicles.length === 0) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "No available vehicles" });
     }
 
-    // ✅ 3. Group orders by delivery_date + time_slot
-    const scheduleGroups = {};
-    for (const o of orders) {
-      const key = `${o.delivery_date}|${o.time_slot}`;
-      if (!scheduleGroups[key]) scheduleGroups[key] = [];
-      scheduleGroups[key].push(o);
-    }
-
+    const usedVehicleIds = new Set();
     const assignments = [];
 
-    // ✅ 4. Process each schedule group separately
-    for (const scheduleKey of Object.keys(scheduleGroups)) {
-      const groupOrders = scheduleGroups[scheduleKey];
+    console.log(`\n=== PROCESSING ${orders.length} ORDERS ===`);
 
-      // ✅ 5. DBSCAN: cluster by location
-      const locationClusters = clusterOrders(groupOrders, 5, 1);
+    // === SIMPLIFIED: GROUP BY CITY FIRST (IGNORE TIME SLOTS INITIALLY) ===
+    const cityGroups = {};
+    for (const o of orders) {
+      const cityKey = (o.city || 'unknown').trim().toLowerCase();
+      if (!cityGroups[cityKey]) cityGroups[cityKey] = [];
+      cityGroups[cityKey].push(o);
+    }
 
-      // ✅ 6. For each location cluster → split by load
-      for (const cluster of locationClusters) {
-        let currentBatch = [];
-        let currentLoad = 0;
+    console.log(`Cities found: ${Object.keys(cityGroups).join(', ')}`);
 
-        const capacityMax = Math.max(
-          ...vehicles.map(v => getVehicleCapacity(v.vehicle_type))
-        );
+    // === CREATE ONE CLUSTER PER CITY ===
+    let finalClusters = [];
+    
+    for (const [city, cityOrders] of Object.entries(cityGroups)) {
+      console.log(`City: ${city}, Orders: ${cityOrders.length}`);
+      
+      // Create one big cluster per city
+      finalClusters.push([...cityOrders]);
+    }
 
-        const batches = [[]];
-        let batchLoad = 0;
+    console.log(`Initial clusters by city: ${finalClusters.length}`);
 
-        for (const order of cluster) {
-          if (batchLoad + order.load_kg > capacityMax) {
-            batches.push([]);
-            batchLoad = 0;
+    // === NOW SPLIT CLUSTERS BY SCHEDULE CONSTRAINTS ===
+    const scheduleCompliantClusters = [];
+
+    for (const cluster of finalClusters) {
+      if (cluster.length === 0) continue;
+
+      // Group by delivery date + time slot within this city cluster
+      const scheduleGroups = {};
+      for (const o of cluster) {
+        const key = `${o.delivery_date}|${o.time_slot || 'all_day'}`;
+        if (!scheduleGroups[key]) scheduleGroups[key] = [];
+        scheduleGroups[key].push(o);
+      }
+
+      console.log(`City: ${cluster[0].city}, Schedule groups: ${Object.keys(scheduleGroups).length}`);
+
+      // If all orders have same schedule, keep as one cluster
+      if (Object.keys(scheduleGroups).length === 1) {
+        scheduleCompliantClusters.push(cluster);
+      } else {
+        // Split by schedule
+        for (const scheduleKey of Object.keys(scheduleGroups)) {
+          const scheduleOrders = scheduleGroups[scheduleKey];
+          if (scheduleOrders.length > 0) {
+            scheduleCompliantClusters.push(scheduleOrders);
           }
-
-          batches[batches.length - 1].push(order);
-          batchLoad += order.load_kg;
         }
+      }
+    }
 
-        // ✅ 7. Assign vehicle for each batch
-        for (const batch of batches) {
-          const totalLoad = batch.reduce((sum, o) => sum + o.load_kg, 0);
-          const orderIds = batch.map(o => o.id);
+    console.log(`After schedule splitting: ${scheduleCompliantClusters.length} clusters`);
 
-          let assignedVehicle = null;
+    // === MERGE SMALL CLUSTERS WITH SAME SCHEDULE ===
+    const optimizedClusters = [];
+    const used = new Set();
 
-          for (const v of vehicles) {
-            if (getVehicleCapacity(v.vehicle_type) >= totalLoad) {
-              assignedVehicle = v;
+    for (let i = 0; i < scheduleCompliantClusters.length; i++) {
+      if (used.has(i)) continue;
+
+      const currentCluster = [...scheduleCompliantClusters[i]];
+      used.add(i);
+      
+      const currentSchedule = `${currentCluster[0].delivery_date}|${currentCluster[0].time_slot || 'all_day'}`;
+      const currentCity = currentCluster[0].city?.trim().toLowerCase() || 'unknown';
+
+      // Try to merge with other small clusters that have same schedule
+      if (currentCluster.length <= 2) {
+        for (let j = i + 1; j < scheduleCompliantClusters.length; j++) {
+          if (used.has(j)) continue;
+
+          const targetCluster = scheduleCompliantClusters[j];
+          const targetSchedule = `${targetCluster[0].delivery_date}|${targetCluster[0].time_slot || 'all_day'}`;
+          const targetCity = targetCluster[0].city?.trim().toLowerCase() || 'unknown';
+
+          // Only merge if same schedule AND nearby cities
+          if (currentSchedule === targetSchedule) {
+            // Calculate approximate distance between clusters
+            const center1 = getClusterCenter(currentCluster);
+            const center2 = getClusterCenter(targetCluster);
+            const distance = haversine(center1.lat, center1.lng, center2.lat, center2.lng);
+
+            // Merge if clusters are close (within 15km) and total load fits in a vehicle
+            const totalLoad = currentCluster.reduce((sum, o) => sum + o.load_kg, 0) + 
+                             targetCluster.reduce((sum, o) => sum + o.load_kg, 0);
+            
+            const canCarry = vehicles.some(v => totalLoad <= v.load_capacity);
+
+            if (distance <= 15 && canCarry) {
+              currentCluster.push(...targetCluster);
+              used.add(j);
+              console.log(`Merged ${currentCity} with ${targetCity} (distance: ${distance.toFixed(2)}km, schedule: ${currentSchedule})`);
+            }
+          }
+        }
+      }
+
+      optimizedClusters.push(currentCluster);
+    }
+
+    // Add any unused clusters
+    for (let i = 0; i < scheduleCompliantClusters.length; i++) {
+      if (!used.has(i)) {
+        optimizedClusters.push(scheduleCompliantClusters[i]);
+      }
+    }
+
+    finalClusters = optimizedClusters;
+
+    // === LOG FINAL CLUSTERS ===
+    console.log(`\n=== FINAL CLUSTER ASSIGNMENT ===`);
+    console.log(`Total clusters: ${finalClusters.length}`);
+    finalClusters.forEach((c, i) => {
+      const cities = [...new Set(c.map(o => o.city))].join(', ');
+      const totalKg = c.reduce((s, o) => s + o.load_kg, 0);
+      const schedule = `${c[0].delivery_date} | ${c[0].time_slot || 'all_day'}`;
+      console.log(`  Cluster ${i + 1}: ${c.length} stops | ${totalKg}kg | Cities: ${cities} | Schedule: ${schedule}`);
+    });
+
+    // === ASSIGN TO VEHICLES ===
+    // Sort clusters by total load (descending) to assign heavier clusters first
+    const sortedClusters = [...finalClusters].sort((a, b) => {
+      const loadA = a.reduce((sum, o) => sum + o.load_kg, 0);
+      const loadB = b.reduce((sum, o) => sum + o.load_kg, 0);
+      return loadB - loadA;
+    });
+
+    for (const cluster of sortedClusters) {
+      const clusterLoad = cluster.reduce((sum, o) => sum + o.load_kg, 0);
+      
+      // Find the smallest vehicle that can handle the entire cluster
+      let selectedVehicle = null;
+      const availableVehicles = vehicles
+        .filter(v => !usedVehicleIds.has(v.vehicle_id))
+        .sort((a, b) => a.load_capacity - b.load_capacity); // smallest first
+      
+      for (const vehicle of availableVehicles) {
+        if (clusterLoad <= vehicle.load_capacity) {
+          selectedVehicle = vehicle;
+          break;
+        }
+      }
+      
+      if (selectedVehicle) {
+        // Assign entire cluster to the selected vehicle
+        await createRouteAndAssign(client, selectedVehicle, cluster, usedVehicleIds, assignments);
+      } else {
+        // Split cluster if no single vehicle can carry it all
+        let remainingOrders = [...cluster].sort((a, b) => b.load_kg - a.load_kg);
+        
+        while (remainingOrders.length > 0) {
+          const available = vehicles
+            .filter(v => !usedVehicleIds.has(v.vehicle_id))
+            .sort((a, b) => b.load_capacity - a.load_capacity); // largest first
+
+          if (available.length === 0) throw new Error("No vehicles left");
+
+          let vehicle = null;
+          let batch = [];
+          let batchLoad = 0;
+
+          for (const v of available) {
+            const temp = [];
+            let load = 0;
+
+            for (const o of remainingOrders) {
+              if (load + o.load_kg <= v.load_capacity) {
+                load += o.load_kg;
+                temp.push(o);
+              }
+            }
+
+            if (temp.length > 0) {
+              vehicle = v;
+              batch = temp;
+              batchLoad = load;
               break;
             }
           }
 
-          if (!assignedVehicle) continue;
-
-          // ✅ 8. Create Route
-          const routeId = await getNextRouteId(client);
-          const routeName = `Route ${routeId}`;
-
-          await client.query(
-            `INSERT INTO routes 
-            (route_id, route_name, route_date, total_stops, total_distance_km, total_estimated_time_min, total_energy_used_kwh, vehicle_id, created_at, updated_at)
-            VALUES ($1, $2, CURRENT_DATE, $3, NULL, NULL, NULL, $4, NOW(), NOW())`,
-            [routeId, routeName, batch.length, assignedVehicle.id]
-          );
-
-          // ✅ 9. Insert route_stops
-          for (const order of batch) {
-            await client.query(
-              `INSERT INTO route_stops 
-              (route_id, stop_order, latitude, longitude, address_line, barangay, city, province, postal_code,
-               estimated_distance_km, estimated_time_min, estimated_energy_used_kwh, created_at, updated_at)
-              VALUES 
-              ($1, NULL, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, NULL, NOW(), NOW())`,
-              [
-                routeId,
-                order.latitude,
-                order.longitude,
-                order.address_line,
-                order.barangay,
-                order.city,
-                order.province,
-                order.postal_code
-              ]
-            );
+          if (!vehicle) {
+            throw new Error(`No vehicle can carry heaviest order: ${Math.max(...remainingOrders.map(o => o.load_kg))}kg`);
           }
 
-          // ✅ 10. Update orders to assigned
-          await client.query(
-            `UPDATE orders
-             SET status = 'assigned', route_id = $1, vehicle_id = $2
-             WHERE id = ANY($3)`,
-            [routeId, assignedVehicle.id, orderIds]
-          );
-
-          // ✅ 11. Update vehicle status
-          await client.query(
-            `UPDATE vehicles 
-             SET status = 'Assigned' 
-             WHERE id = $1`,
-            [assignedVehicle.id]
-          );
-
-          assignments.push({
-            routeId,
-            vehicleId: assignedVehicle.id,
-            vehicleType: assignedVehicle.vehicle_type,
-            totalLoad,
-            orderIds
-          });
+          // Remove assigned orders
+          remainingOrders = remainingOrders.filter(o => !batch.some(b => b.id === o.id));
+          await createRouteAndAssign(client, vehicle, batch, usedVehicleIds, assignments);
         }
+      }
+    }
+
+    // === PYTHON OPTIMIZER ===
+    if (assignments.length > 0) {
+      try {
+        const pythonClusters = assignments.map(a => ({
+          route_id: a.routeId,
+          vehicle_id: a.vehicleId,
+          orders: a.orders.map(o => ({
+            id: o.id, latitude: o.latitude, longitude: o.longitude,
+            service_time_minutes: o.service_time_minutes || 15,
+            address_line: o.address_line || `${o.barangay}, ${o.city}`,
+            barangay: o.barangay, city: o.city
+          }))
+        }));
+
+        const pythonResult = await optimizeRoutesWithPython(pythonClusters);
+        await applyPythonOptimizationResults(client, pythonResult);
+        console.log('Python optimization applied');
+      } catch (err) {
+        console.warn('Python optimizer failed:', err.message);
       }
     }
 
@@ -873,12 +952,74 @@ app.post("/api/routing/cluster", async (req, res) => {
 
   } catch (err) {
     await client.query("ROLLBACK");
-    console.error("Routing failed", err);
+    console.error("Routing failed:", err);
     res.status(500).json({ error: err.message });
   } finally {
     client.release();
   }
 });
+
+// Helper function to create route and assign orders
+async function createRouteAndAssign(client, vehicle, orders, usedVehicleIds, assignments) {
+  usedVehicleIds.add(vehicle.vehicle_id);
+
+  // Create route
+  const routeId = await getNextRouteId(client);
+  await client.query(
+    `INSERT INTO routes 
+      (route_id, route_name, route_date, total_stops,
+       total_distance_km, total_estimated_time_min, total_energy_used_kwh,
+       vehicle_id, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, NULL, NULL, NULL, $5, NOW(), NOW())`,
+    [routeId, `Route ${routeId}`, orders[0].delivery_date, orders.length, vehicle.vehicle_id]
+  );
+
+  // Create route stops
+  for (const order of orders) {
+    await client.query(
+      `INSERT INTO route_stops 
+        (route_id, stop_order, latitude, longitude, address_line, barangay,
+         city, province, postal_code,
+         estimated_distance_km, estimated_time_min, estimated_energy_used_kwh,
+         created_at, updated_at)
+       VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, NULL, NOW(), NOW())`,
+      [
+        routeId,
+        order.latitude, order.longitude,
+        order.address_line || `${order.barangay}, ${order.city}`,
+        order.barangay, order.city, order.province || 'N/A', order.postal_code || '0000'
+      ]
+    );
+  }
+
+  // Update orders and vehicle
+  const orderIds = orders.map(o => o.id);
+  await client.query(`UPDATE orders SET status='assigned', route_id=$1, vehicle_id=$2 WHERE id=ANY($3)`, [routeId, vehicle.vehicle_id, orderIds]);
+  await client.query(`UPDATE vehicles SET status='assigned' WHERE vehicle_id=$1`, [vehicle.vehicle_id]);
+
+  assignments.push({
+    routeId, 
+    vehicleId: vehicle.vehicle_id, 
+    vehicleType: vehicle.vehicle_type,
+    totalLoad: orders.reduce((sum, o) => sum + o.load_kg, 0), 
+    totalStops: orders.length, 
+    orderIds, 
+    orders
+  });
+
+  const cities = [...new Set(orders.map(o => o.city))].join(', ');
+  console.log(`Created route ${routeId} with ${orders.length} orders for ${cities}`);
+}
+
+// Helper function to calculate cluster center
+function getClusterCenter(orders) {
+  if (orders.length === 0) return { lat: 0, lng: 0 };
+  
+  const avgLat = orders.reduce((sum, o) => sum + o.latitude, 0) / orders.length;
+  const avgLng = orders.reduce((sum, o) => sum + o.longitude, 0) / orders.length;
+  
+  return { lat: avgLat, lng: avgLng };
+}
 
 
 // Health check endpoint
