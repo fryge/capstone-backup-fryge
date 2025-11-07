@@ -49,7 +49,7 @@ export function NewRouteDialog({ open, onOpenChange }: NewRouteDialogProps) {
         <DialogHeader>
           <DialogTitle>Create New Route</DialogTitle>
           <DialogDescription>
-            Plan and optimize a newkkk delivery route for your fleet
+            Plan and optimize a newkkk deeeelivery route for your fleet
           </DialogDescription>
         </DialogHeader>
 

@@ -72,53 +72,34 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
     }
   };
 
-  const handleOptimize = async () => {
-    if (selectedOrderIds.size < 2) {
-      toast.error("Please select at least 2 orders to optimize");
-      return;
-    }
+const handleOptimize = async () => {
+  if (selectedOrderIds.size < 1) {
+    toast.error("Please select at least 1 order");
+    return;
+  }
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      // Convert selected orders to optimization format
-      const selectedOrders: Order[] = orders
-        .filter(o => selectedOrderIds.has(o.id))
-        .map(o => ({
-          id: o.order_code,
-          latitude: o.latitude,
-          longitude: o.longitude,
-          address: `${o.customer_location}, ${o.barangay}`,
-          service_time_minutes: 15, // Default service time
-          weight_kg: o.load,
-        }));
+  try {
+    const result = await routeService.clusterOrders({
+      selectedOrderIds: Array.from(selectedOrderIds),
+    });
 
-      // Auto-calculate optimal DBSCAN parameters
-      const { epsilonKm, minPoints } = calculateOptimalDBSCANParams(selectedOrders);
+    toast.success(`✅ ${result.assignments.length} routes created successfully!`);
 
-      console.log(`🤖 Auto-tuned DBSCAN: epsilon=${epsilonKm}km, minPoints=${minPoints}`);
+    setOpen(false);
+    setSelectedOrderIds(new Set());
+    onRouteCreated?.();
 
-      const result = await routeService.optimizeRoutes({
-        orders: selectedOrders,
-        epsilonKm,
-        minPoints,
-      });
+  } catch (error: any) {
+    toast.error("Route creation failed", {
+      description: error.message,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
-      toast.success(`${result.routes.length} routes optimized successfully!`, {
-        description: `Saved ${result.summary.total_savings_km.toFixed(2)} km (${result.summary.average_savings_percent.toFixed(1)}% efficiency gain)`,
-      });
-
-      setOpen(false);
-      setSelectedOrderIds(new Set());
-      onRouteCreated?.();
-    } catch (error: any) {
-      toast.error("Route optimization failed", {
-        description: error.message,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -132,7 +113,7 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
         <DialogHeader>
           <DialogTitle>Plan & Optimizlllle Routes</DialogTitle>
           <DialogDescription>
-            Select orders from the table and optimize routes using smart DBSCAN clustering
+            Select orders from the table and optiddmize routes using smart DBSCAN clustering
           </DialogDescription>
         </DialogHeader>
 

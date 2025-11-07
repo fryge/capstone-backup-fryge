@@ -25,66 +25,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Mock routes data
-const routes = [
-  {
-    id: "R001",
-    name: "Metro Manila Route A",
-    date: "15/08/2025",
-    status: "Active",
-    vehicles: 6,
-    deliveries: 33,
-    distance: "190.238 km",
-    estimatedTime: "6h 45m",
-    driver: "Michael Jugo",
-    efficiency: 94,
-    locations: ["Quezon City", "Manila", "Makati"],
-    optimizationLevel: "High",
-  },
-  {
-    id: "R002", 
-    name: "Southern Metro Route",
-    date: "15/08/2025",
-    status: "Planned",
-    vehicles: 4,
-    deliveries: 25,
-    distance: "156.892 km", 
-    estimatedTime: "5h 30m",
-    driver: "Rogelio Angeles",
-    efficiency: 89,
-    locations: ["Pasig", "Taguig", "Paranaque"],
-    optimizationLevel: "Medium",
-  },
-  {
-    id: "R003",
-    name: "Northern Metro Route",
-    date: "14/08/2025", 
-    status: "Completed",
-    vehicles: 7,
-    deliveries: 41,
-    distance: "183.232 km",
-    estimatedTime: "7h 15m",
-    driver: "Carlo Concepcion",
-    efficiency: 96,
-    locations: ["Caloocan", "Malabon", "Navotas"],
-    optimizationLevel: "High",
-  },
-  {
-    id: "R004",
-    name: "East Metro Express",
-    date: "14/08/2025",
-    status: "Completed", 
-    vehicles: 5,
-    deliveries: 29,
-    distance: "142.567 km",
-    estimatedTime: "4h 50m",
-    driver: "Gary Salazar",
-    efficiency: 91,
-    locations: ["Marikina", "San Juan", "Mandaluyong"],
-    optimizationLevel: "High",
-  }
-];
-
 export default function RoutePlanning() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -94,6 +34,9 @@ export default function RoutePlanning() {
   const [totalOrders, setTotalOrders] = useState(0);
   const [vehiclesUsed, setVehiclesUsed] = useState(0);
   const [avgOrdersPerVehicle, setAvgOrdersPerVehicle] = useState(0);
+
+  // Routes data from backend
+  const [routesData, setRoutesData] = useState<any[]>([]);
 
   // Fetch stats from backend
   useEffect(() => {
@@ -119,6 +62,21 @@ export default function RoutePlanning() {
     fetchStats();
   }, []);
 
+  // Fetch routes from backend
+  useEffect(() => {
+    const fetchRoutes = async () => {
+      try {
+        const res = await axios.get("http://localhost:3001/api/routes");
+        setRoutesData(res.data);
+      } catch (err) {
+        console.error("Error fetching routes:", err);
+        toast.error("Failed to fetch routes");
+      }
+    };
+
+    fetchRoutes();
+  }, []);
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Active": return "bg-success text-success-foreground";
@@ -137,15 +95,6 @@ export default function RoutePlanning() {
       default: return "text-muted-foreground";
     }
   };
-
-  const filteredRoutes = routes.filter(route => {
-    const matchesSearch = route.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          route.driver.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          route.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || route.status.toLowerCase() === statusFilter;
-    const matchesPriority = priorityFilter === "all" || route.optimizationLevel.toLowerCase() === priorityFilter;
-    return matchesSearch && matchesStatus && matchesPriority;
-  });
 
   return (
     <div className="space-y-6">
@@ -237,17 +186,8 @@ export default function RoutePlanning() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[140px]">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="planned">Planned</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                </SelectContent>
-              </Select>
+   
+            
               <Button variant="outline" size="sm">
                 Date Range
               </Button>
@@ -261,48 +201,44 @@ export default function RoutePlanning() {
                 <TableRow>
                   <TableHead>Route Information</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Assignment</TableHead>
+                  <TableHead>Number of Orders</TableHead>
                   <TableHead>Locations</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRoutes.map((route) => (
-                  <TableRow key={route.id}>
+                {routesData.map((route) => (
+                  <TableRow key={route.route_id}>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{route.name}</p>
-                        <p className="text-sm text-muted-foreground">{route.id}</p>
+                        <p className="font-medium">{route.route_name}</p>
+                        <p className="text-sm text-muted-foreground">{route.route_id}</p>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {route.estimatedTime}
+                            {Math.floor(route.total_estimated_time_min / 60)}h {route.total_estimated_time_min % 60}m
                           </span>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getStatusColor(route.status)}>
-                        {route.status}
+                      <Badge className={getStatusColor("Planned")}>
+                        Planned
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div>
-                        <p className="font-medium text-sm">{route.driver}</p>
+                        <p className="font-medium text-sm">{route.vehicle_id}</p>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Truck className="h-3 w-3" />
-                            {route.vehicles} vehicles
-                          </span>
-                          <span>{route.deliveries} deliveries</span>
+                          <span>{route.number_of_orders} orders</span>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {route.locations.slice(0, 2).map((location) => (
-                          <Badge key={location} variant="outline" className="text-xs">
-                            {location}
+                        {route.locations.slice(0, 2).map((city: string) => (
+                          <Badge key={city} variant="outline" className="text-xs">
+                            {city}
                           </Badge>
                         ))}
                         {route.locations.length > 2 && (

@@ -628,195 +628,254 @@ app.post("/api/customers", async (req, res) => {
 
 
 
+// ROUTE API
+
+// GET routes with number of orders and cities
+
+
+
+// ✅ GET all routes with number of orders + city list
+app.get("/api/routes", async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        r.*,
+        COALESCE(rs_counts.order_count, 0) AS number_of_orders,
+        COALESCE(rs_cities.cities, ARRAY[]::text[]) AS locations
+      FROM routes r
+      LEFT JOIN (
+        SELECT route_id, COUNT(*) AS order_count
+        FROM route_stops
+        GROUP BY route_id
+      ) rs_counts ON rs_counts.route_id = r.route_id
+      LEFT JOIN (
+        SELECT route_id, ARRAY_AGG(DISTINCT city) AS cities
+        FROM route_stops
+        GROUP BY route_id
+      ) rs_cities ON rs_cities.route_id = r.route_id
+      ORDER BY r.created_at DESC;
+    `;
+
+    const result = await pool.query(query);
+    return res.json(result.rows);
+  } catch (err) {
+    console.error("❌ Error fetching routes:", err);
+    return res.status(500).json({ error: "Failed to fetch routes" });
+  }
+});
+
+
 
 
 ////clusterinf
-const { DBSCAN } = require('density-clustering');
 
-// Helper to get next route_id
+const { DBSCAN } = require("density-clustering");
+
+// ✅ Generate next text route_id: R001, R002, R003...
 async function getNextRouteId(client) {
-  const result = await client.query(`SELECT MAX(route_id) as max_id FROM routes`);
-  const maxId = result.rows[0].max_id || 0;
-  console.log(`Next route_id: ${maxId + 1}`);
-  return maxId + 1;
+  const result = await client.query(`
+    SELECT route_id 
+    FROM routes 
+    ORDER BY route_id DESC 
+    LIMIT 1
+  `);
+
+  if (result.rows.length === 0) return "R001";
+
+  const last = result.rows[0].route_id; // e.g., R015
+  const nextNum = parseInt(last.replace("R", "")) + 1;
+
+  return "R" + nextNum.toString().padStart(3, "0");
 }
 
-// Vehicle capacity lookup
-function getVehicleCapacity(vehicleType) {
-  if (vehicleType === 'Electric Truck') return 7;
-  if (vehicleType === 'Electric Van') return 5;
+// ✅ Vehicle capacity
+function getVehicleCapacity(type) {
+  if (type === "Electric Van") return 5;
+  if (type === "Electric Truck") return 7;
   return 0;
 }
 
-// DBSCAN clustering function
+// ✅ DBSCAN clustering by location only
 function clusterOrders(orders, epsilonKm = 5, minPoints = 1) {
   if (orders.length === 0) return [];
 
   const coords = orders.map(o => [o.latitude, o.longitude]);
   const dbscan = new DBSCAN();
-  const epsilonDegrees = epsilonKm / 111; // approx conversion
+  const epsilonDegrees = epsilonKm / 111;
+
   const clusters = dbscan.run(coords, epsilonDegrees, minPoints);
+  const grouped = clusters.map(cluster => cluster.map(i => orders[i]));
 
-  const groups = clusters.map(clusterIndices =>
-    clusterIndices.map(idx => orders[idx])
-  );
+  // Add noise points as single-order clusters
+  dbscan.noise.forEach(i => grouped.push([orders[i]]));
 
-  // Noise points as single-order clusters
-  dbscan.noise.forEach(idx => groups.push([orders[idx]]));
-
-  console.log(`DBSCAN: ${clusters.length} clusters + ${dbscan.noise.length} noise points from ${orders.length} orders`);
-  return groups;
+  return grouped;
 }
 
-// POST endpoint to route selected orders
-app.post('/api/routing/cluster', async (req, res) => {
+// ✅ MAIN ROUTING ENDPOINT
+app.post("/api/routing/cluster", async (req, res) => {
   const { selectedOrderIds } = req.body;
+
   if (!selectedOrderIds || selectedOrderIds.length === 0) {
-    return res.status(400).json({ error: 'No orders selected' });
+    return res.status(400).json({ error: "No orders selected" });
   }
 
   const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
-    // 1. Fetch selected orders
-    const ordersResult = await client.query(
-      `SELECT * FROM orders WHERE id = ANY($1) AND status = 'Pending'`,
+    // ✅ 1. Fetch pending orders
+    const orderRes = await client.query(
+      `SELECT * FROM orders 
+       WHERE id = ANY($1) AND status = 'pending'`,
       [selectedOrderIds]
     );
-    const orders = ordersResult.rows;
+
+    const orders = orderRes.rows;
     if (orders.length === 0) {
-      await client.query('ROLLBACK');
-      return res.json({ message: 'No valid orders found for clustering' });
+      await client.query("ROLLBACK");
+      return res.json({ message: "No pending orders available" });
     }
 
-    console.log(`Fetched ${orders.length} selected orders`);
+    // ✅ 2. Fetch active vehicles
+    const vehicleRes = await client.query(`
+      SELECT * FROM vehicles
+      WHERE status = 'Active'
+      ORDER BY 
+        CASE 
+          WHEN vehicle_type = 'Electric Truck' THEN 1
+          WHEN vehicle_type = 'Electric Van' THEN 2
+        END
+    `);
 
-    // 2. Fetch available vehicles
-    const vehiclesResult = await client.query(
-      `SELECT * FROM vehicles WHERE status = 'Active' ORDER BY
-       CASE vehicle_type WHEN 'Electric Truck' THEN 1 WHEN 'Electric Van' THEN 2 END`
-    );
-    const vehicles = vehiclesResult.rows;
-    console.log(`Fetched ${vehicles.length} available vehicles`);
-
+    const vehicles = vehicleRes.rows;
     if (vehicles.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'No available vehicles' });
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "No available vehicles" });
     }
 
-    // 3. Cluster orders
-    const clusters = clusterOrders(orders, 5, 1);
+    // ✅ 3. Group orders by delivery_date + time_slot
+    const scheduleGroups = {};
+    for (const o of orders) {
+      const key = `${o.delivery_date}|${o.time_slot}`;
+      if (!scheduleGroups[key]) scheduleGroups[key] = [];
+      scheduleGroups[key].push(o);
+    }
 
-    let nextRouteId = await getNextRouteId(client);
-    let totalStops = 0;
-    const assignmentDetails = [];
+    const assignments = [];
 
-    // 4. Assign vehicles and create routes
-    for (const cluster of clusters) {
-      const totalLoad = cluster.reduce((sum, o) => sum + o.load_kg, 0);
-      const orderIds = cluster.map(o => o.id);
+    // ✅ 4. Process each schedule group separately
+    for (const scheduleKey of Object.keys(scheduleGroups)) {
+      const groupOrders = scheduleGroups[scheduleKey];
 
-      // Find suitable vehicle
-      let assignedVehicle = null;
-      for (const vehicle of vehicles) {
-        const capacity = getVehicleCapacity(vehicle.vehicle_type);
-        if (capacity >= totalLoad) {
-          assignedVehicle = vehicle;
-          break;
+      // ✅ 5. DBSCAN: cluster by location
+      const locationClusters = clusterOrders(groupOrders, 5, 1);
+
+      // ✅ 6. For each location cluster → split by load
+      for (const cluster of locationClusters) {
+        let currentBatch = [];
+        let currentLoad = 0;
+
+        const capacityMax = Math.max(
+          ...vehicles.map(v => getVehicleCapacity(v.vehicle_type))
+        );
+
+        const batches = [[]];
+        let batchLoad = 0;
+
+        for (const order of cluster) {
+          if (batchLoad + order.load_kg > capacityMax) {
+            batches.push([]);
+            batchLoad = 0;
+          }
+
+          batches[batches.length - 1].push(order);
+          batchLoad += order.load_kg;
+        }
+
+        // ✅ 7. Assign vehicle for each batch
+        for (const batch of batches) {
+          const totalLoad = batch.reduce((sum, o) => sum + o.load_kg, 0);
+          const orderIds = batch.map(o => o.id);
+
+          let assignedVehicle = null;
+
+          for (const v of vehicles) {
+            if (getVehicleCapacity(v.vehicle_type) >= totalLoad) {
+              assignedVehicle = v;
+              break;
+            }
+          }
+
+          if (!assignedVehicle) continue;
+
+          // ✅ 8. Create Route
+          const routeId = await getNextRouteId(client);
+          const routeName = `Route ${routeId}`;
+
+          await client.query(
+            `INSERT INTO routes 
+            (route_id, route_name, route_date, total_stops, total_distance_km, total_estimated_time_min, total_energy_used_kwh, vehicle_id, created_at, updated_at)
+            VALUES ($1, $2, CURRENT_DATE, $3, NULL, NULL, NULL, $4, NOW(), NOW())`,
+            [routeId, routeName, batch.length, assignedVehicle.id]
+          );
+
+          // ✅ 9. Insert route_stops
+          for (const order of batch) {
+            await client.query(
+              `INSERT INTO route_stops 
+              (route_id, stop_order, latitude, longitude, address_line, barangay, city, province, postal_code,
+               estimated_distance_km, estimated_time_min, estimated_energy_used_kwh, created_at, updated_at)
+              VALUES 
+              ($1, NULL, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, NULL, NOW(), NOW())`,
+              [
+                routeId,
+                order.latitude,
+                order.longitude,
+                order.address_line,
+                order.barangay,
+                order.city,
+                order.province,
+                order.postal_code
+              ]
+            );
+          }
+
+          // ✅ 10. Update orders to assigned
+          await client.query(
+            `UPDATE orders
+             SET status = 'assigned', route_id = $1, vehicle_id = $2
+             WHERE id = ANY($3)`,
+            [routeId, assignedVehicle.id, orderIds]
+          );
+
+          // ✅ 11. Update vehicle status
+          await client.query(
+            `UPDATE vehicles 
+             SET status = 'Assigned' 
+             WHERE id = $1`,
+            [assignedVehicle.id]
+          );
+
+          assignments.push({
+            routeId,
+            vehicleId: assignedVehicle.id,
+            vehicleType: assignedVehicle.vehicle_type,
+            totalLoad,
+            orderIds
+          });
         }
       }
-
-      if (!assignedVehicle) {
-        console.log(`❌ No vehicle for cluster with load ${totalLoad} kg`);
-        continue;
-      }
-
-      console.log(`✅ Cluster assigned to vehicle ${assignedVehicle.id} (${assignedVehicle.vehicle_type})`);
-
-      // 5. Insert route
-      await client.query(
-        `INSERT INTO routes (route_id, route_date, total_stops, total_distance_km, total_estimated_time_min, total_energy_used_kwh, route_name, vehicle_id, created_at, updated_at)
-         VALUES ($1, CURRENT_DATE, $2, 0, 0, 0, $3, $4, NOW(), NOW())`,
-        [nextRouteId, cluster.length, `Route ${nextRouteId}`, assignedVehicle.id]
-      );
-
-      // 6. Insert stops
-      let stopOrder = 1;
-      for (const order of cluster) {
-        await client.query(
-          `INSERT INTO route_stops (route_id, stop_order, latitude, longitude, estimated_arrival, created_at, updated_at, address_line, barangay, city, province, postal_code)
-           VALUES ($1, $2, $3, $4, NULL, NOW(), NOW(), $5, $6, $7, $8, $9)`,
-          [nextRouteId, stopOrder, order.latitude, order.longitude, order.address_line, order.barangay, order.city, order.province, order.postal_code]
-        );
-        stopOrder++;
-      }
-
-      totalStops += cluster.length;
-
-      // 7. Update orders
-      await client.query(
-        `UPDATE orders SET route_id = $1, vehicle_id = $2, status = 'Vehicle Assigned' WHERE id = ANY($3)`,
-        [nextRouteId, assignedVehicle.id, orderIds]
-      );
-
-      // Update vehicle status
-      await client.query(
-        `UPDATE vehicles SET status = 'Order Assigned' WHERE id = $1`,
-        [assignedVehicle.id]
-      );
-
-      assignmentDetails.push({
-        routeId: nextRouteId,
-        vehicleId: assignedVehicle.id,
-        vehicleType: assignedVehicle.vehicle_type,
-        orderCount: cluster.length,
-        totalLoad,
-        orderIds
-      });
-
-      nextRouteId++;
     }
 
-    await client.query('COMMIT');
+    await client.query("COMMIT");
+    res.json({ success: true, assignments });
 
-    console.log(`🎉 Routing completed: ${assignmentDetails.length} routes created, ${totalStops} stops assigned`);
-    res.json({ success: true, message: 'Routing completed', assignments: assignmentDetails });
   } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('💥 Routing failed:', err.message);
-    res.status(500).json({ success: false, error: err.message });
+    await client.query("ROLLBACK");
+    console.error("Routing failed", err);
+    res.status(500).json({ error: err.message });
   } finally {
     client.release();
   }
 });
-
-module.exports = app;
-
-
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
-});
-
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
-
-
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
-
-
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
-
-
-

@@ -132,4 +132,21 @@ export const routeService = {
     if (!response.ok) throw new Error('Failed to fetch orders');
     return response.json();
   },
+
+    // Cluster + assign orders using backend DBSCAN (new)
+  clusterOrders: async (data: { selectedOrderIds: number[] }) => {
+    const response = await fetch(`${API_BASE_URL}/api/routing/cluster`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to cluster orders");
+    }
+
+    return response.json();
+  },
+
 };
