@@ -4,7 +4,9 @@ Route calculations for distance, duration, and metrics
 from typing import List, Dict, Tuple
 from dataclasses import dataclass
 from route_data_models import Stop
+import logging
 
+logger = logging.getLogger(__name__)
 
 @dataclass
 class RouteMetrics:
@@ -27,14 +29,6 @@ class RouteCalculator:
                        return_to_depot: bool = True) -> RouteMetrics:
         """
         Calculate complete route from depot through all stops
-        
-        Args:
-            depot_coords: (lat, lon) of depot
-            stops: List of Stop objects
-            return_to_depot: Whether to return to depot at end
-            
-        Returns:
-            RouteMetrics object with all calculations
         """
         if not stops:
             return RouteMetrics(0, 0, 0, 0, [], [])
@@ -57,8 +51,8 @@ class RouteCalculator:
             if segment_data:
                 segment_info = {
                     'segment_number': i + 1,
-                    'from': 'Depot' if i == 0 else f'Stop {stops[i-1].stop_number}',
-                    'to': f'Stop {stop.stop_number}',
+                    'from': 'Depot' if i == 0 else f'Stop {i}',  # Simplified numbering
+                    'to': f'Stop {i + 1}',
                     'distance_km': segment_data['distance'],
                     'duration_min': segment_data['duration'],
                     'service_time_min': stop.service_time_minutes,
@@ -83,7 +77,7 @@ class RouteCalculator:
             if return_segment:
                 segment_info = {
                     'segment_number': len(stops) + 1,
-                    'from': f'Stop {stops[-1].stop_number}',
+                    'from': f'Stop {len(stops)}',
                     'to': 'Depot',
                     'distance_km': return_segment['distance'],
                     'duration_min': return_segment['duration'],
@@ -135,5 +129,13 @@ class RouteCalculator:
                 optimized.append(nearest_stop)
                 remaining.remove(nearest_stop)
                 current_location = (nearest_stop.latitude, nearest_stop.longitude)
+            else:
+                # Fallback: just take the first one
+                optimized.append(remaining[0])
+                remaining.pop(0)
+        
+        # Reassign stop numbers based on optimized order
+        for i, stop in enumerate(optimized):
+            stop.stop_number = i + 1
         
         return optimized

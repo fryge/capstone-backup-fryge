@@ -4,7 +4,9 @@ Main route optimizer - pure routing logic
 from typing import List, Dict, Tuple
 from route_data_models import Route, Stop, Depot
 from route_calculator import RouteCalculator
+import logging
 
+logger = logging.getLogger(__name__)
 
 class RouteOptimizer:
     """Pure routing optimizer - no battery management"""
@@ -17,15 +19,6 @@ class RouteOptimizer:
     def optimize_route(self, route: Route, optimize_order: bool = True) -> Dict:
         """
         Optimize a single route
-        
-        Assumption: Vehicle always starts at 80% charge (sufficient for route)
-        
-        Args:
-            route: Route object with stops
-            optimize_order: Whether to optimize stop order
-            
-        Returns:
-            Dictionary with route metrics and details
         """
         stops = route.stops
         depot_coords = (self.depot.latitude, self.depot.longitude)
@@ -78,9 +71,19 @@ class RouteOptimizer:
             'number_of_stops': len(route.stops),
             'segments': metrics.segments,
             'geometry': metrics.full_geometry,
-            'savings_km': route.savings_km,
-            'savings_percent': route.savings_percent,
-            'vehicle_id': route.vehicle_id
+            'savings_km': getattr(route, 'savings_km', 0),
+            'savings_percent': getattr(route, 'savings_percent', 0),
+            'vehicle_id': route.vehicle_id,
+            'optimized_stops': [
+                {
+                    'stop_number': stop.stop_number,
+                    'latitude': stop.latitude,
+                    'longitude': stop.longitude,
+                    'service_time_minutes': stop.service_time_minutes,
+                    'address': stop.address
+                }
+                for stop in route.stops
+            ]
         }
     
     def optimize_multiple_routes(self, routes: List[Route], 

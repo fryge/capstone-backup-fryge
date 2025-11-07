@@ -628,6 +628,7 @@ app.post("/api/customers", async (req, res) => {
 
 
 
+
 // ROUTE API display routes
 
 // GET routes with number of orders and cities
@@ -663,6 +664,137 @@ app.get("/api/routes", async (req, res) => {
     return res.status(500).json({ error: "Failed to fetch routes" });
   }
 });
+
+
+
+
+
+
+//for ROUTE SI
+// ===== PUT THIS AT THE TOP WITH YOUR OTHER FUNCTIONS =====
+
+// Utility function to calculate energy usage
+function calculateEnergyUsage(distanceKm) {
+    return distanceKm * 0.2; // EV uses ~0.2 kWh/km
+}
+
+// Function to update existing tables with optimization results
+async function updateExistingTablesWithOptimization(client, optimizedRoutes) {
+    for (const route of optimizedRoutes) {
+        // 1. Update routes table with optimized metrics
+        await client.query(
+            `UPDATE routes 
+             SET total_distance_km = $1,
+                 total_estimated_time_min = $2,
+                 total_energy_used_kwh = $3,
+                 updated_at = NOW()
+             WHERE route_id = $4`,
+            [
+                route.total_distance_km,
+                route.total_time_minutes,
+                calculateEnergyUsage(route.total_distance_km),
+                route.route_id
+            ]
+        );
+
+        // 2. Update route_stops with optimized order
+        for (const stop of route.optimized_stops) {
+            await client.query(
+                `UPDATE route_stops 
+                 SET stop_order = $1,
+                     estimated_distance_km = $2,
+                     estimated_time_min = $3,
+                     estimated_energy_used_kwh = $4,
+                     updated_at = NOW()
+                 WHERE route_id = $5 
+                 AND ABS(latitude - $6) < 0.0001 
+                 AND ABS(longitude - $7) < 0.0001`,
+                [
+                    stop.stop_number,
+                    stop.estimated_distance_km || 0,
+                    stop.estimated_time_min || 0,
+                    stop.estimated_energy_used_kwh || 0,
+                    route.route_id,
+                    stop.latitude,
+                    stop.longitude
+                ]
+            );
+        }
+
+        console.log(`✅ Updated route ${route.route_id} in existing tables`);
+    }
+}
+
+// ===== THEN PUT THIS WITH YOUR OTHER ROUTES =====
+
+// Get route details with simulation data from existing tables
+app.get('/api/routes/:routeId/details', async (req, res) => {
+    const { routeId } = req.params;
+    
+    try {
+        const client = await pool.connect();
+        
+        // 1. Get route basic info from routes table
+        const routeResult = await client.query(
+            `SELECT * FROM routes WHERE route_id = $1`,
+            [routeId]
+        );
+        
+        // 2. Get route stops with optimized order from route_stops table
+        const stopsResult = await client.query(
+            `SELECT * FROM route_stops 
+             WHERE route_id = $1 
+             ORDER BY stop_order ASC NULLS LAST, created_at ASC`,
+            [routeId]
+        );
+        
+        client.release();
+        
+        if (routeResult.rows.length === 0) {
+            return res.status(404).json({ error: 'Route not found' });
+        }
+        
+        const route = routeResult.rows[0];
+        const stops = stopsResult.rows;
+        
+        // 3. Check if simulation was completed
+        const isSimulated = route.total_distance_km !== null;
+        
+        // 4. Build response
+        const response = {
+            route_id: route.route_id,
+            vehicle_id: route.vehicle_id,
+            total_distance_km: route.total_distance_km,
+            total_duration_minutes: route.total_estimated_time_min,
+            simulation_complete: isSimulated,
+            optimized_stops: stops.map(stop => ({
+                stop_number: stop.stop_order,
+                latitude: stop.latitude,
+                longitude: stop.longitude,
+                address: stop.address_line,
+                city: stop.city,
+                estimated_service_time: 15, // Default
+                estimated_distance_km: stop.estimated_distance_km,
+                estimated_time_min: stop.estimated_time_min
+            }))
+        };
+        
+        // If simulation is complete, we can show optimized route
+        // If not, we'll use straight-line paths between stops
+        if (isSimulated) {
+            response.message = "✅ Optimized route ready";
+        } else {
+            response.message = "⏳ Route created, simulation pending";
+        }
+        
+        res.json(response);
+        
+    } catch (error) {
+        console.error('Error fetching route details:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 
 
 
@@ -926,29 +1058,74 @@ app.post("/api/routing/cluster", async (req, res) => {
     }
 
     // === PYTHON OPTIMIZER ===
-    if (assignments.length > 0) {
-      try {
-        const pythonClusters = assignments.map(a => ({
-          route_id: a.routeId,
-          vehicle_id: a.vehicleId,
-          orders: a.orders.map(o => ({
-            id: o.id, latitude: o.latitude, longitude: o.longitude,
-            service_time_minutes: o.service_time_minutes || 15,
-            address_line: o.address_line || `${o.barangay}, ${o.city}`,
-            barangay: o.barangay, city: o.city
-          }))
-        }));
+   // === PYTHON OPTIMIZER ===
+let optimizationResult = null;
+if (assignments.length > 0) {
+  try {
+    console.log('🔄 Starting route simulation...');
+    
+    // Prepare data for Python optimization
+    const simulationData = assignments.map(assignment => ({
+      route_id: assignment.routeId,
+      vehicle_id: assignment.vehicleId,
+      orders: assignment.orders.map(order => ({
+        id: order.id,
+        latitude: order.latitude,
+        longitude: order.longitude,
+        service_time_minutes: order.service_time_minutes || 15,
+        address_line: order.address_line || `${order.barangay}, ${order.city}`,
+        barangay: order.barangay,
+        city: order.city
+      }))
+    }));
 
-        const pythonResult = await optimizeRoutesWithPython(pythonClusters);
-        await applyPythonOptimizationResults(client, pythonResult);
-        console.log('Python optimization applied');
-      } catch (err) {
-        console.warn('Python optimizer failed:', err.message);
-      }
+    // Call Python optimization API
+    const pythonResponse = await fetch('http://localhost:5000/optimize-routes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clusters: simulationData })
+    });
+
+    if (!pythonResponse.ok) {
+      throw new Error(`Python API error: ${pythonResponse.status}`);
     }
 
-    await client.query("COMMIT");
-    res.json({ success: true, assignments });
+    optimizationResult = await pythonResponse.json();
+    
+    if (optimizationResult.status === 'success') {
+      console.log('✅ Route optimization completed successfully');
+      
+      // Update existing tables with optimized results
+      await updateExistingTablesWithOptimization(client, optimizationResult.routes);
+      
+      // Update assignments with optimized data
+      assignments.forEach(assignment => {
+        const optimizedRoute = optimizationResult.routes.find(
+          r => r.route_id === assignment.routeId
+        );
+        if (optimizedRoute) {
+          assignment.optimizedDistance = optimizedRoute.total_distance_km;
+          assignment.optimizedTime = optimizedRoute.total_time_minutes;
+          assignment.optimizedStops = optimizedRoute.optimized_stops;
+          assignment.routeGeometry = optimizedRoute.geometry; // Store for map
+        }
+      });
+    } else {
+      console.warn('⚠️ Python optimization failed:', optimizationResult.message);
+    }
+
+  } catch (error) {
+    console.warn('⚠️ Route simulation failed, but routes were created:', error.message);
+    // Continue even if simulation fails - routes are still created
+  }
+}
+
+await client.query("COMMIT");
+res.json({ 
+  success: true, 
+  assignments,
+  simulation: optimizationResult ? optimizationResult.summary : null
+});
 
   } catch (err) {
     await client.query("ROLLBACK");
@@ -1020,6 +1197,13 @@ function getClusterCenter(orders) {
   
   return { lat: avgLat, lng: avgLng };
 }
+
+
+
+
+
+
+///matic route simmmmm
 
 
 // Health check endpoint

@@ -56,7 +56,9 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
     }
   };
 
-  const filteredOrders = orders.filter(order => 
+  const filteredOrders = orders
+   .filter(order => order.status?.toLowerCase() === "pending")
+  .filter(order => 
     order.order_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_location.toLowerCase().includes(searchTerm.toLowerCase()) ||

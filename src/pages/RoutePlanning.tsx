@@ -25,10 +25,28 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Helper functions for data validation
+const formatNumber = (value: any, decimals: number = 1): string => {
+  if (typeof value === 'number') {
+    return value.toFixed(decimals);
+  }
+  if (typeof value === 'string') {
+    const num = parseFloat(value);
+    return isNaN(num) ? `0.${'0'.repeat(decimals)}` : num.toFixed(decimals);
+  }
+  return `0.${'0'.repeat(decimals)}`;
+};
+
+const formatDuration = (minutes: any): string => {
+  const mins = typeof minutes === 'number' ? minutes : parseInt(minutes) || 0;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+};
+
 export default function RoutePlanning() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
+  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
 
   // Stats state
   const [totalOrders, setTotalOrders] = useState(0);
@@ -96,6 +114,16 @@ export default function RoutePlanning() {
     }
   };
 
+  // Handle row click
+  const handleRowClick = (routeId: string) => {
+    setSelectedRoute(routeId);
+  };
+
+  // Clear selected route
+  const handleClearSelection = () => {
+    setSelectedRoute(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -107,6 +135,11 @@ export default function RoutePlanning() {
           </p>
         </div>
         <div className="flex gap-2">
+          {selectedRoute && (
+            <Button variant="outline" onClick={handleClearSelection}>
+              Show All Routes
+            </Button>
+          )}
           <RoutePlanningDialog onRouteCreated={() => {
             toast.success("Route created! Refresh the page to see updates.");
           }} />
@@ -159,7 +192,10 @@ export default function RoutePlanning() {
       {/* Map View */}
       <Card>
         <CardContent className="p-4">
-          <RouteMapView />
+          <RouteMapView 
+            selectedRoute={selectedRoute} 
+            onRouteSelect={setSelectedRoute}
+          />
         </CardContent>
       </Card>
 
@@ -186,8 +222,6 @@ export default function RoutePlanning() {
               </div>
             </div>
             <div className="flex gap-2">
-   
-            
               <Button variant="outline" size="sm">
                 Date Range
               </Button>
@@ -208,7 +242,13 @@ export default function RoutePlanning() {
               </TableHeader>
               <TableBody>
                 {routesData.map((route) => (
-                  <TableRow key={route.route_id}>
+                  <TableRow 
+                    key={route.route_id}
+                    className={`cursor-pointer hover:bg-muted/50 ${
+                      selectedRoute === route.route_id ? 'bg-primary/10' : ''
+                    }`}
+                    onClick={() => handleRowClick(route.route_id)}
+                  >
                     <TableCell>
                       <div>
                         <p className="font-medium">{route.route_name}</p>
@@ -216,7 +256,11 @@ export default function RoutePlanning() {
                         <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {Math.floor(route.total_estimated_time_min / 60)}h {route.total_estimated_time_min % 60}m
+                            {formatDuration(route.total_estimated_time_min)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {formatNumber(route.total_distance_km, 1)} km
                           </span>
                         </div>
                       </div>
@@ -230,20 +274,26 @@ export default function RoutePlanning() {
                       <div>
                         <p className="font-medium text-sm">{route.vehicle_id}</p>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span>{route.number_of_orders} orders</span>
+                          <span>{route.total_stops || 0} orders</span>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {route.locations.slice(0, 2).map((city: string) => (
+                        {/* Show first 2 locations from optimized_stops if available */}
+                        {route.optimized_stops?.slice(0, 2).map((stop: any) => (
+                          <Badge key={stop.stop_number} variant="outline" className="text-xs">
+                            {stop.city || stop.address}
+                          </Badge>
+                        ))}
+                        {(!route.optimized_stops && route.locations?.slice(0, 2).map((city: string) => (
                           <Badge key={city} variant="outline" className="text-xs">
                             {city}
                           </Badge>
-                        ))}
-                        {route.locations.length > 2 && (
+                        )))}
+                        {(route.optimized_stops?.length > 2 || route.locations?.length > 2) && (
                           <Badge variant="outline" className="text-xs">
-                            +{route.locations.length - 2}
+                            +{(route.optimized_stops?.length || route.locations?.length || 0) - 2}
                           </Badge>
                         )}
                       </div>
@@ -251,13 +301,21 @@ export default function RoutePlanning() {
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={(e) => e.stopPropagation()} // Prevent row click when clicking dropdown
+                          >
                             More
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>View Details</DropdownMenuItem>
-                          <DropdownMenuItem>Edit Route</DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                            View Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                            Edit Route
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

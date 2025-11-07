@@ -1,187 +1,110 @@
-import os
+# route_api_client.py - Fixed version
 import requests
-from typing import List, Dict, Tuple, Optional
+import polyline as poly
 import logging
 import json
+import os
+from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
 class RouteAPIClient:
     def __init__(self):
-        self.api_key = os.getenv('ORS_API_KEY')
-        if not self.api_key:
-            logger.warning("⚠️ ORS_API_KEY not set - API calls will fail")
-        
-        self.base_url = "https://api.openrouteservice.org/v2"
-        self.headers = {
-            'Authorization': self.api_key,
-            'Content-Type': 'application/json'
-        }
-        self.cache = {}
-        
-    def get_route(
-        self,
-        start: Tuple[float, float],
-        end: Tuple[float, float],
-        profile: str = 'driving-car'
-    ) -> Optional[Dict]:
-        """
-        Get route between two points
-        
-        Args:
-            start: (longitude, latitude) tuple
-            end: (longitude, latitude) tuple
-            profile: ORS profile (driving-car, driving-hgv, etc.)
-        """
-        cache_key = f"{start}_{end}_{profile}"
-        
-        if cache_key in self.cache:
-            logger.info(f"✅ Cache hit for route {start} -> {end}")
-            return self.cache[cache_key]
-        
-        url = f"{self.base_url}/directions/{profile}"
-        
-        payload = {
-            "coordinates": [list(start), list(end)],
-            "instructions": False
-        }
-        
+        self.base_url = "http://router.project-osrm.org/route/v1/driving"
+        self.cache_file = "route_cache.json"
+        self.route_cache = self._load_cache()
+    
+    def _load_cache(self) -> Dict:
+        """Load route cache from file"""
         try:
-            logger.info(f"🔍 Fetching route: {start} -> {end}")
-            response = requests.post(url, json=payload, headers=self.headers, timeout=10)
-            
-            if response.status_code == 401:
-                logger.error(f"⚠️ API error: 401 - Check your ORS_API_KEY")
+            if os.path.exists(self.cache_file):
+                with open(self.cache_file, 'r') as f:
+                    cache = json.load(f)
+                    logger.info(f"✅ Loaded {len(cache)} routes from cache")
+                    return cache
+        except Exception as e:
+            logger.error(f"Error loading cache: {e}")
+        return {}
+    
+    def _save_cache(self):
+        """Save route cache to file"""
+        try:
+            with open(self.cache_file, 'w') as f:
+                json.dump(self.route_cache, f)
+        except Exception as e:
+            logger.error(f"Error saving cache: {e}")
+    
+    def _get_cache_key(self, locations: List[tuple]) -> str:
+        """Generate cache key from locations"""
+        return str([(round(lng, 6), round(lat, 6)) for lng, lat in locations])
+    
+    def get_optimized_route(self, locations: List[tuple]) -> Optional[Dict[str, Any]]:
+        """
+        Get optimized route from OSRM with proper road routing
+        """
+        try:
+            if len(locations) < 2:
+                logger.error("Need at least 2 locations for routing")
                 return None
             
-            response.raise_for_status()
-            data = response.json()
+            # Generate coordinates string for OSRM
+            coordinates = ";".join([f"{lng},{lat}" for lng, lat in locations])
             
-            self.cache[cache_key] = data
-            return data
-            
-        except requests.exceptions.RequestException as e:
-            logger.error(f"⚠️ API error: {e}")
-            return None
-    
-    def get_distance_duration(
-        self,
-        start: Tuple[float, float],
-        end: Tuple[float, float],
-        profile: str = 'driving-car'
-    ) -> Tuple[float, float]:
-        """
-        Get distance (km) and duration (minutes) between two points
-        """
-        route = self.get_route(start, end, profile)
-        
-        if not route or 'routes' not in route or len(route['routes']) == 0:
-            logger.warning(f"⚠️ No route found, using straight-line distance")
-            # Fallback to straight-line distance
-            from route_calculator import RouteCalculator
-            calc = RouteCalculator()
-            distance = calc.calculate_haversine_distance(start, end)
-            duration = (distance / 40) * 60  # Assume 40 km/h average
-            return distance, duration
-        
-        segment = route['routes'][0]['summary']
-        distance_km = segment['distance'] / 1000
-        duration_min = segment['duration'] / 60
-        
-        return distance_km, duration_min
-    
-    def get_route_segment(
-        self,
-        start: Tuple[float, float],
-        end: Tuple[float, float],
-        profile: str = 'driving-car'
-    ) -> Dict:
-        """
-        Get a single route segment with geometry, distance, and duration
-        
-        Args:
-            start: (longitude, latitude) tuple
-            end: (longitude, latitude) tuple
-            profile: ORS profile (driving-car, driving-hgv, etc.)
-            
-        Returns:
-            Dict with keys: distance_km, duration_min, geometry
-        """
-        route = self.get_route(start, end, profile)
-        
-        if not route or 'routes' not in route or len(route['routes']) == 0:
-            logger.warning(f"⚠️ No route found for segment {start} -> {end}")
-            # Fallback to straight-line
-            from route_calculator import RouteCalculator
-            calc = RouteCalculator()
-            distance = calc.calculate_haversine_distance(start, end)
-            duration = (distance / 40) * 60  # Assume 40 km/h
-            
-            return {
-                'distance_km': distance,
-                'duration_min': duration,
-                'geometry': [list(start), list(end)]  # Straight line
+            # OSRM API URL for route optimization
+            url = f"{self.base_url}/{coordinates}"
+            params = {
+                'overview': 'full',
+                'geometries': 'polyline6',
+                'steps': 'true',
+                'annotations': 'true'
             }
-        
-        route_data = route['routes'][0]
-        summary = route_data['summary']
-        geometry = route_data['geometry']['coordinates']
-        
-        return {
-            'distance_km': summary['distance'] / 1000,
-            'duration_min': summary['duration'] / 60,
-            'geometry': geometry
-        }
-    
-    def get_route_geometry(
-        self,
-        coordinates: List[Tuple[float, float]],
-        profile: str = 'driving-car'
-    ) -> Optional[List[List[float]]]:
-        """
-        Get full route geometry for multiple waypoints
-        """
-        if len(coordinates) < 2:
-            return None
             
-        url = f"{self.base_url}/directions/{profile}"
-        
-        payload = {
-            "coordinates": [list(coord) for coord in coordinates],
-            "instructions": False
-        }
-        
-        try:
-            logger.info(f"🗺️ Fetching route geometry for {len(coordinates)} waypoints")
-            response = requests.post(url, json=payload, headers=self.headers, timeout=15)
+            logger.info(f"🚗 Fetching route from OSRM: {len(locations)} stops")
+            response = requests.get(url, params=params, timeout=30)
             
-            if response.status_code == 401:
-                logger.error(f"⚠️ API error: 401 - Check your ORS_API_KEY")
+            if response.status_code != 200:
+                logger.error(f"OSRM API error: {response.status_code}")
                 return None
-                
-            response.raise_for_status()
+            
             data = response.json()
             
-            if 'routes' in data and len(data['routes']) > 0:
-                return data['routes'][0]['geometry']['coordinates']
+            if data.get('code') != 'Ok':
+                logger.error(f"OSRM routing error: {data.get('message', 'Unknown error')}")
+                return None
             
-            return None
+            routes = data.get('routes', [])
+            if not routes:
+                logger.error("No routes found in OSRM response")
+                return None
             
-        except requests.exceptions.RequestException as e:
-            logger.error(f"⚠️ API error: {e}")
+            route = routes[0]
+            waypoints = data.get('waypoints', [])
+            
+            # Decode geometry
+            geometry_polyline = route.get('geometry', '')
+            decoded_geometry = poly.decode(geometry_polyline) if geometry_polyline else []
+            
+            # Convert geometry to [lng, lat] format
+            geometry = [[lng, lat] for lat, lng in decoded_geometry]
+            
+            # Process legs for distance and duration between stops
+            legs = route.get('legs', [])
+            
+            result = {
+                'geometry': geometry,
+                'distance': route.get('distance', 0),
+                'duration': route.get('duration', 0),
+                'waypoints': waypoints,
+                'legs': legs
+            }
+            
+            logger.info(f"✅ Route optimized: {len(geometry)} points, {route['distance']/1000:.1f}km, {route['duration']/60:.1f}min")
+            return result
+            
+        except Exception as e:
+            logger.error(f"Error fetching route: {e}")
             return None
     
-    def save_cache(self, filepath: str = 'route_cache.json'):
-        """Save cache to file"""
-        with open(filepath, 'w') as f:
-            json.dump(self.cache, f)
-        logger.info(f"✅ Saved {len(self.cache)} routes to cache")
-    
-    def load_cache(self, filepath: str = 'route_cache.json'):
-        """Load cache from file"""
-        try:
-            with open(filepath, 'r') as f:
-                self.cache = json.load(f)
-            logger.info(f"✅ Loaded {len(self.cache)} routes from cache")
-        except FileNotFoundError:
-            logger.info("ℹ️ No cache file found, starting fresh")
+    def get_route_between_points(self, start: tuple, end: tuple) -> Optional[Dict[str, Any]]:
+        """Get route between two points"""
+        return self.get_optimized_route([start, end])
