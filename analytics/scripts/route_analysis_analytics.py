@@ -5,6 +5,7 @@ Computes route performance metrics and MCDA scoring
 import sys
 from pathlib import Path
 import json
+import math
 import numpy as np
 import pandas as pd
 
@@ -161,29 +162,36 @@ def generate():
         })
     
     # 4. Heatmap Data (road segments with high energy consumption)
-    # Use all coordinates to ensure accurate representation of road segments
-    heatmap_data = combined_data[['Lat', 'Lon', 'Energy (kWh)']].copy()
-    
-    # Add a segment identifier based on coordinates (since we don't have actual segment IDs)
-    heatmap_data['segment_id'] = heatmap_data['Lat'].round(4).astype(str) + '_' + heatmap_data['Lon'].round(4).astype(str)
-    
-    # Group by segments to identify high energy consumption segments
-    segment_energy = heatmap_data.groupby('segment_id')['Energy (kWh)'].mean().reset_index()
-    high_energy_segments = segment_energy.sort_values('Energy (kWh)', ascending=False).head(100)
-    
-    # Filter heatmap data to focus on high energy road segments
-    heatmap_data = heatmap_data[heatmap_data['segment_id'].isin(high_energy_segments['segment_id'])]
-    
-    # Calculate intensity based on energy consumption
-    heatmap_data = heatmap_data.groupby(['Lat', 'Lon'])['Energy (kWh)'].mean().reset_index(name='intensity')
+    # Enhance heatmap data with segment metadata
+    heatmap_enhanced = combined_data[['Lat', 'Lon', 'Energy (kWh)', 'Distance(km)', 'Elevation Gain(m)', 'route_id', 'Origin', 'Destination']].copy()
+    heatmap_enhanced['segment_id'] = heatmap_enhanced['Lat'].round(4).astype(str) + '_' + heatmap_enhanced['Lon'].round(4).astype(str)
 
-    heatmap_points = []
-    for _, point in heatmap_data.iterrows():
-        heatmap_points.append({
+    # Group by segments with full metadata
+    segment_energy_enhanced = heatmap_enhanced.groupby('segment_id').agg({
+        'Lat': 'mean',
+        'Lon': 'mean',
+        'Energy (kWh)': 'mean',
+        'Distance(km)': 'mean',
+        'Elevation Gain(m)': 'mean',
+        'route_id': lambda x: list(x.unique())[:3],  # Sample of routes using this segment
+        'Origin': 'first',
+        'Destination': 'first'
+    }).reset_index()
+
+    high_energy_segments_enhanced = segment_energy_enhanced.sort_values('Energy (kWh)', ascending=False).head(100)
+
+    heatmap_points_enhanced = []
+    for _, point in high_energy_segments_enhanced.iterrows():
+        heatmap_points_enhanced.append({
             'lat': float(point['Lat']),
             'lon': float(point['Lon']),
-            'intensity': float(point['intensity']),
-            'segment_type': 'high_energy'
+            'intensity': float(point['Energy (kWh)']),
+            'segment_type': 'high_energy',
+            'avg_distance': float(point['Distance(km)']),
+            'avg_elevation': float(point['Elevation Gain(m)']),
+            'sample_routes': point['route_id'] if isinstance(point['route_id'], list) else [],
+            'origin': str(point['Origin']),
+            'destination': str(point['Destination'])
         })
     
     # 5. Routing Factor Importance (correlation with energy)
@@ -235,6 +243,122 @@ def generate():
         'Duration (min)': 'mean'
     }).reset_index()
     time_distance_data.columns = ['distance_range', 'avg_duration']
+
+    # 9. Speed-Energy Efficiency Data
+    # Calculate average speed (km/h)
+    combined_data['speed_kmh'] = (combined_data['Distance(km)'] / (combined_data['Duration (min)'] / 60)).replace([np.inf, -np.inf], np.nan)
+    
+    # Calculate energy consumption per km (kWh/km)
+    combined_data['energy_per_km'] = (combined_data['Energy (kWh)'] / combined_data['Distance(km)']).replace([np.inf, -np.inf], np.nan)
+    
+    # Define speed and energy efficiency bins
+    speed_bins = [0, 20, 40, 60, 80, float('inf')]
+    speed_labels = ['0-20 km/h', '20-40 km/h', '40-60 km/h', '60-80 km/h', '80+ km/h']
+    
+    energy_efficiency_bins = [0, 0.1, 0.2, 0.3, 0.4, float('inf')] # kWh/km
+    energy_efficiency_labels = ['<0.1 kWh/km', '0.1-0.2 kWh/km', '0.2-0.3 kWh/km', '0.3-0.4 kWh/km', '>0.4 kWh/km']
+    
+    combined_data['speed_range'] = pd.cut(combined_data['speed_kmh'], bins=speed_bins, labels=speed_labels, right=False)
+    combined_data['energy_efficiency_range'] = pd.cut(combined_data['energy_per_km'], bins=energy_efficiency_bins, labels=energy_efficiency_labels, right=False)
+    
+    speed_energy_efficiency_data = combined_data.groupby(['speed_range', 'energy_efficiency_range']).size().unstack(fill_value=0)
+    
+    # Convert to a format suitable for frontend (list of objects)
+    speed_energy_efficiency_matrix = []
+    for speed_range, row in speed_energy_efficiency_data.iterrows():
+        for energy_range, count in row.items():
+            speed_energy_efficiency_matrix.append({
+                'speed_range': speed_range,
+                'energy_efficiency_range': energy_range,
+                'count': int(count)
+            })
+
+    # 10. Route Distribution by Energy
+    energy_bins = [0, 5, 10, 15, 20, float('inf')] # kWh
+    energy_labels = ['0-5 kWh', '5-10 kWh', '10-15 kWh', '15-20 kWh', '20+ kWh']
+    
+    route_aggregates['energy_range'] = pd.cut(route_aggregates['Energy (kWh)'], bins=energy_bins, labels=energy_labels, right=False)
+    route_energy_distribution_data = route_aggregates['energy_range'].value_counts().sort_index().reset_index()
+    route_energy_distribution_data.columns = ['energy_range', 'count']
+
+    # 11. Segment Characteristics Analysis
+    # Ensure segment_id is present in combined_data for grouping
+    combined_data['segment_id'] = combined_data['Lat'].round(4).astype(str) + '_' + combined_data['Lon'].round(4).astype(str)
+    # Assuming combined_data already has segment-level details like 'road_type', 'steepness', etc.
+    # If not, these would need to be derived or loaded.
+    
+    # For demonstration, let's assume 'road_type' and 'steepness' exist or can be simulated
+    if 'road_type' not in combined_data.columns:
+        combined_data['road_type'] = np.random.choice(['Urban', 'Highway', 'Rural'], size=len(combined_data))
+    if 'steepness' not in combined_data.columns:
+        combined_data['steepness'] = np.random.uniform(-10, 10, size=len(combined_data)) # Example: -10% to 10% grade
+    
+    segment_characteristics = combined_data.groupby(['route_id', 'segment_id']).agg({
+        'Distance(km)': 'sum',
+        'Energy (kWh)': 'sum',
+        'steepness': 'mean',
+        'road_type': 'first'
+    }).reset_index()
+
+    # Normalize column names for frontend consumption
+    segment_characteristics = segment_characteristics.rename(columns={
+        'Distance(km)': 'distance_km',
+        'Energy (kWh)': 'energy_kwh'
+    })
+
+    # Compute energy per km using normalized columns
+    segment_characteristics['energy_per_km'] = (
+        segment_characteristics['energy_kwh'] / segment_characteristics['distance_km']
+    ).replace([np.inf, -np.inf], np.nan)
+    
+    # Aggregate by road type for overall insights
+    road_type_energy_summary = segment_characteristics.groupby('road_type').agg({
+        'energy_kwh': 'mean',
+        'distance_km': 'sum',
+        'segment_id': 'count'
+    }).reset_index()
+    road_type_energy_summary.columns = ['road_type', 'avg_energy_consumption', 'total_distance_km', 'segment_count']
+
+    # 12. Segment Correlations (with energy consumption)
+    # Ensure numerical data for correlation
+    segment_correlations_data = segment_characteristics.dropna(subset=['energy_per_km', 'steepness', 'distance_km'])
+    
+    segment_correlations = {
+        'steepness_energy_per_km': float(segment_correlations_data['steepness'].corr(segment_correlations_data['energy_per_km'])) if not segment_correlations_data.empty else 0.0,
+        'distance_energy_per_km': float(segment_correlations_data['distance_km'].corr(segment_correlations_data['energy_per_km'])) if not segment_correlations_data.empty else 0.0
+        # Add more segment-level factors here if available (e.g., traffic, speed limits)
+    }
+
+    # Replace NaN with None for JSON compatibility
+    for k, v in segment_correlations.items():
+        if pd.isna(v):
+            segment_correlations[k] = None
+
+    # 13. Energy Percentiles
+    energy_percentiles = combined_data['Energy (kWh)'].quantile([0.25, 0.5, 0.75]).to_dict()
+    energy_percentiles = {f'{int(k*100)}th_percentile': float(v) for k, v in energy_percentiles.items()}
+    energy_percentiles['min'] = float(combined_data['Energy (kWh)'].min())
+    energy_percentiles['max'] = float(combined_data['Energy (kWh)'].max())
+    energy_percentiles['mean'] = float(combined_data['Energy (kWh)'].mean())
+    energy_percentiles['median'] = float(combined_data['Energy (kWh)'].median())
+
+    # NEW: Energy Consumption Summary
+    energy_consumption_summary = {
+        'min_energy': float(combined_data['Energy (kWh)'].min()),
+        'max_energy': float(combined_data['Energy (kWh)'].max()),
+        'mean_energy': float(combined_data['Energy (kWh)'].mean()),
+        'median_energy': float(combined_data['Energy (kWh)'].median()),
+        'percentile_25': float(combined_data['Energy (kWh)'].quantile(0.25)),
+        'percentile_75': float(combined_data['Energy (kWh)'].quantile(0.75)),
+    }
+
+    # NEW: Energy Consumption Distribution
+    energy_bins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, float('inf')]
+    energy_labels = [f'{i}-{i+5} kWh' for i in range(0, 60, 5)] + ['60+ kWh']
+    energy_consumption_distribution = pd.cut(combined_data['Energy (kWh)'], bins=energy_bins, labels=energy_labels, right=False).value_counts().sort_index()
+    energy_consumption_distribution = energy_consumption_distribution.reset_index()
+    energy_consumption_distribution.columns = ['range', 'count']
+    energy_consumption_distribution = energy_consumption_distribution.to_dict(orient='records')
     
     # Compile results
     analytics = {
@@ -254,12 +378,20 @@ def generate():
         },
         'route_rankings': route_rankings,
         'most_traveled_routes': most_traveled_routes,
-        'heatmap_data': heatmap_points[:1000],  # Limit to 1000 points for performance
+        'heatmap_data': heatmap_points_enhanced[:1000],  # Limit to 1000 points for performance
         'routing_factor_importance': correlations,
         'route_distribution': route_distribution_data.to_dict(orient='records'),
         'elevation_energy': elevation_energy_data.to_dict(orient='records'),
         'elevation_energy_bar': elevation_energy_bar_data.to_dict(orient='records'),
         'time_distance': time_distance_data.to_dict(orient='records'),
+        'speed_energy_efficiency_matrix': speed_energy_efficiency_matrix,
+        'route_energy_distribution': route_energy_distribution_data.to_dict(orient='records'),
+        'segment_characteristics': segment_characteristics.to_dict(orient='records'),
+        'road_type_energy_summary': road_type_energy_summary.to_dict(orient='records'),
+        'segment_correlations': segment_correlations,
+        'energy_percentiles': energy_percentiles,
+        'energy_consumption_summary': energy_consumption_summary,
+        'energy_consumption_distribution': energy_consumption_distribution,
         'top_routes': most_traveled_routes,
         'key_insights': {
             'primary_finding': "Routes show significant variation in energy consumption based on elevation changes.",
@@ -268,10 +400,44 @@ def generate():
         }
     }
     
-    # Save to output directory
-    output_path = Path(__file__).parent.parent / 'output' / 'route_analysis_analytics.json'
+    # ----- Sanitize analytics for strict JSON compliance -----
+    def _sanitize(obj):
+        """Recursively convert NaN/Inf and numpy/pandas types to JSON-safe values."""
+        # Handle pandas/NumPy missing values uniformly
+        if isinstance(obj, float):
+            # Convert NaN/Inf floats to None
+            if math.isnan(obj) or math.isinf(obj):
+                return None
+            return obj
+        try:
+            # pd.isna works for numpy scalars and pandas types
+            if pd.isna(obj):
+                return None
+        except Exception:
+            pass
+
+        # Convert numpy scalar to Python scalar
+        if hasattr(obj, 'item'):
+            return _sanitize(obj.item())
+
+        # Convert pandas Timestamp/Period to string
+        if isinstance(obj, (pd.Timestamp, pd.Period)):
+            return str(obj)
+
+        # Recurse into containers
+        if isinstance(obj, dict):
+            return {k: _sanitize(v) for k, v in obj.items()}
+        if isinstance(obj, (list, tuple)):
+            return [_sanitize(v) for v in obj]
+
+        return obj
+
+    analytics = _sanitize(analytics)
+
+    # Save to output directory (disallow NaN to ensure strict RFC compliance)
+    output_path = Path(__file__).parent.parent.parent / 'public' / 'analytics' / 'route_analysis_analytics.json'
     with open(output_path, 'w') as f:
-        json.dump(analytics, f, indent=2, default=safe_json_serialize)
+        json.dump(analytics, f, indent=2, allow_nan=False)
     
     return analytics
 

@@ -20,6 +20,9 @@ import {
   Tooltip as ChartTooltip,
   BarChart,
   Bar,
+  ComposedChart,
+  RectangleProps,
+  ZAxis,
 } from "recharts";
 
 interface RouteAnalyticsData {
@@ -27,6 +30,56 @@ interface RouteAnalyticsData {
   elevation_energy: Array<{ avg_elevation_gain: number; avg_energy: number; vehicle_type: string }>;
   elevation_energy_bar: Array<{ elevation_range: string; vehicle_type: string; avg_energy: number }>;
   time_distance: Array<{ distance_range: string; avg_duration: number }>;
+  speed_energy_efficiency_matrix: Array<{
+    speed_range: string;
+    energy_efficiency_range: string;
+    count: number;
+  }>;
+  route_energy_distribution: Array<{
+    energy_range: string;
+    count: number;
+  }>;
+  segment_characteristics: Array<{
+    route_id: string;
+    segment_id: string;
+    distance_km: number; // Changed from "Distance(km)"
+    energy_kwh: number; // Changed from "Energy (kWh)"
+    steepness: number;
+    road_type: string;
+    energy_per_km: number;
+  }>;
+  road_type_energy_summary: Array<{
+    road_type: string;
+    avg_energy_consumption: number;
+    total_distance_km: number;
+    segment_count: number;
+  }>;
+  // NEW: Segment Correlations
+  segment_correlations: {
+    steepness_energy_per_km: number;
+    distance_energy_per_km: number;
+  };
+  energy_percentiles: {
+    "25th_percentile": number;
+    "50th_percentile": number;
+    "75th_percentile": number;
+    min: number;
+    max: number;
+    mean: number;
+    median: number;
+  };
+  energy_consumption_summary: {
+    min_energy: number;
+    max_energy: number;
+    mean_energy: number;
+    median_energy: number;
+    percentile_25: number;
+    percentile_75: number;
+  };
+  energy_consumption_distribution: Array<{
+    range: string;
+    count: number;
+  }>;
   summary: {
     total_routes: number;
     total_routes_ev: number;
@@ -82,6 +135,7 @@ interface RouteAnalyticsData {
       duration: number;
       energy_per_km: number;
       mcda_score: number;
+      elevation_gain: number; // Added elevation_gain
     }>;
   };
   most_traveled_routes: Array<{
@@ -95,6 +149,12 @@ interface RouteAnalyticsData {
     lat: number;
     lon: number;
     intensity: number;
+    segment_type: string;
+    avg_distance: number;
+    avg_elevation: number;
+    sample_routes: string[];
+    origin: string;
+    destination: string;
   }>;
   routing_factor_importance: {
     distance: number;
@@ -128,14 +188,13 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   useEffect(() => {
     const fetchData = async () => {
       try {
-        console.log("Fetching route analysis data...");
         const response = await fetch('/analytics/route_analysis_analytics.json');
         if (!response.ok) throw new Error('Failed to load analytics');
         const data = await response.json();
-        console.log("Route analysis data loaded:", data);
+        console.log('Fetched analytics data:', data); // Log fetched data
         setAnalyticsData(data);
       } catch (error) {
-        console.error('Error loading route analysis analytics:', error);
+        console.error('Error fetching analytics data:', error); // Log any errors
         setError('Failed to load analytics data. Please try refreshing the page.');
       } finally {
         setLoading(false);
@@ -144,6 +203,10 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
     
     fetchData();
   }, []);
+
+  useEffect(() => {
+    console.log('Analytics data state updated:', analyticsData); // Log state updates
+  }, [analyticsData]);
 
   // Compute filtered summary metrics based on routeAlgorithmFilter (internal state)
   const filteredSummary = useMemo(() => {
@@ -208,6 +271,92 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
     }));
   }, [analyticsData, algorithmFilter]);
 
+  const speedEfficiencyData = useMemo(() => {
+    if (!analyticsData?.speed_energy_efficiency_matrix) return [];
+    return analyticsData.speed_energy_efficiency_matrix;
+  }, [analyticsData]);
+
+  const routeEnergyDistData = useMemo(() => {
+    if (!analyticsData?.route_energy_distribution) return [];
+    return analyticsData.route_energy_distribution;
+  }, [analyticsData]);
+
+
+  const [selectedRoutesForComparison, setSelectedRoutesForComparison] = useState<string[]>([]);
+
+  const routesForComparison = useMemo(() => {
+    if (!analyticsData || selectedRoutesForComparison.length === 0) return [];
+    const allRankedRoutes = [...analyticsData.route_rankings.eco_friendly, ...analyticsData.route_rankings.balanced];
+    return allRankedRoutes.filter(route => selectedRoutesForComparison.includes(route.route_id));
+  }, [analyticsData, selectedRoutesForComparison]);
+
+  const segmentCharData = useMemo(() => {
+    if (!analyticsData?.segment_characteristics) return {
+      totalSegments: 0,
+      avgSegmentDistance: 0,
+      avgSegmentEnergy: 0,
+      avgSegmentSteepness: 0,
+      segmentCountByRoadType: {},
+      segmentCountBySteepness: {},
+    };
+
+    const segments = analyticsData.segment_characteristics;
+    const totalSegments = segments.length;
+    if (totalSegments === 0) return {
+      totalSegments: 0,
+      avgSegmentDistance: 0,
+      avgSegmentEnergy: 0,
+      avgSegmentSteepness: 0,
+      segmentCountByRoadType: {},
+      segmentCountBySteepness: {},
+    };
+
+    const avgSegmentDistance = segments.reduce((acc, s) => acc + s.distance_km, 0) / totalSegments;
+    const avgSegmentEnergy = segments.reduce((acc, s) => acc + s.energy_kwh, 0) / totalSegments;
+    const avgSegmentSteepness = segments.reduce((acc, s) => acc + s.steepness, 0) / totalSegments;
+
+    const segmentCountByRoadType = segments.reduce((acc, s) => {
+      acc[s.road_type] = (acc[s.road_type] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const getSteepnessCategory = (steepness: number) => {
+      if (steepness < 2) return "Gentle";
+      if (steepness < 5) return "Moderate";
+      return "Steep";
+    };
+
+    const segmentCountBySteepness = segments.reduce((acc, s) => {
+      const category = getSteepnessCategory(s.steepness);
+      acc[category] = (acc[category] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return {
+      totalSegments,
+      avgSegmentDistance,
+      avgSegmentEnergy,
+      avgSegmentSteepness,
+      segmentCountByRoadType,
+      segmentCountBySteepness,
+    };
+  }, [analyticsData]);
+
+  const roadTypeEnergyData = useMemo(() => {
+    if (!analyticsData?.road_type_energy_summary) return [];
+    return analyticsData.road_type_energy_summary;
+  }, [analyticsData]);
+
+  const segmentCorrelations = useMemo(() => {
+    if (!analyticsData?.segment_correlations) return null;
+    return analyticsData.segment_correlations;
+  }, [analyticsData]);
+
+  const energyPercentileData = useMemo(() => {
+    if (!analyticsData?.energy_percentiles) return null;
+    return analyticsData.energy_percentiles;
+  }, [analyticsData]);
+
   const elevationEnergyBarData = useMemo(() => {
     if (!analyticsData?.elevation_energy_bar) return [];
     return analyticsData.elevation_energy_bar;
@@ -268,81 +417,81 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
     ];
 
     // Filter by vehicle type if a specific algorithm is selected
-    if (routeAlgorithmFilter && routeAlgorithmFilter !== "all") {
-      allRoutes = allRoutes.filter(route => route.vehicle_type.toLowerCase() === routeAlgorithmFilter);
+    if (algorithmFilter === "ev" || algorithmFilter === "ice") {
+      allRoutes = allRoutes.filter(route => route.vehicle_type.toLowerCase() === algorithmFilter);
     }
-    
-    // Convert to the format expected by the UI
-    return allRoutes.map(route => ({
+
+    // Deduplicate by route_id to avoid duplicate keys and repeated cards
+    const seen = new Set<string>();
+    const deduped = [] as typeof allRoutes;
+    for (const r of allRoutes) {
+      if (!seen.has(r.route_id)) {
+        seen.add(r.route_id);
+        deduped.push(r);
+      }
+    }
+
+    return deduped.map(route => ({
       routeId: route.route_id,
       vehicleId: route.vehicle_type,
-      totalDistance: parseFloat(route.distance.toFixed(1)),
-      totalEnergy: parseFloat(route.energy.toFixed(1)),
-      totalSegments: Math.floor(Math.random() * 10) + 5, // This data isn't in the JSON
-      avgSlopeCategory: route.energy_per_km > 2 ? "Steep" : route.energy_per_km > 1 ? "Moderate" : "Gentle"
+      totalDistance: route.distance,
+      totalEnergy: route.energy,
+      totalSegments: analyticsData.segment_characteristics.filter(s => s.route_id === route.route_id).length, // Correctly calculate total segments
+      avgSlopeCategory: "Moderate", // Placeholder, will be calculated if slope data is available
     }));
-  }, [analyticsData, routeAlgorithmFilter]);
-  
-  // Use most traveled routes data for segments
+  }, [analyticsData, algorithmFilter]);
+
+  // Use actual segment characteristics data
   const allSegmentsData = useMemo(() => {
-    if (!analyticsData?.most_traveled_routes) {
+    if (!analyticsData?.segment_characteristics) {
       return [];
     }
-    
-    // Convert most_traveled_routes to segment format
-    return analyticsData.most_traveled_routes.flatMap((route, routeIndex) => {
-      // Create 2-4 segments per route
-      const segmentsCount = Math.floor(Math.random() * 3) + 2;
-      const segments = [];
-      
-      for (let i = 0; i < segmentsCount; i++) {
-        const segmentDistance = route.avg_distance / segmentsCount;
-        const segmentEnergy = route.avg_energy / segmentsCount;
-        
-        segments.push({
-          routeId: `R-${routeIndex + 1}`,
-          segment: `Seg-${i + 1}`,
-          origin: route.origin,
-          destination: route.destination,
-          distance: parseFloat(segmentDistance.toFixed(1)),
-          elevGain: Math.floor(Math.random() * 50) + 5,
-          elevLoss: Math.floor(Math.random() * 20) + 2,
-          slopePercent: parseFloat((Math.random() * 8).toFixed(1)),
-          steepnessCategory: segmentEnergy > 10 ? "Steep" : segmentEnergy > 5 ? "Moderate" : "Gentle",
-          energy: parseFloat(segmentEnergy.toFixed(1)),
-          roadType: ["Urban", "Highway", "Provincial", "Mixed"][Math.floor(Math.random() * 4)],
-          surfaceType: ["Asphalt", "Concrete", "Gravel"][Math.floor(Math.random() * 3)]
-        });
-      }
-      
-      return segments;
-    });
+    return analyticsData.segment_characteristics.map(segment => ({
+      segmentId: segment.segment_id,
+      routeId: segment.route_id,
+      distance: segment.distance_km,
+      energy: segment.energy_kwh,
+      steepness: segment.steepness,
+      roadType: segment.road_type,
+      energyPerKm: segment.energy_per_km,
+    }));
   }, [analyticsData]);
-  
-  // Filter and search routes
+
+  // Filtered and sorted routes
   const filteredRoutes = useMemo(() => {
-    return allRoutesData.filter(route => {
-      const matchesSearch = route.routeId.toLowerCase().includes(routeSearch.toLowerCase()) ||
-                          route.vehicleId.toLowerCase().includes(routeSearch.toLowerCase());
-      return matchesSearch;
-    }).sort((a, b) => {
-      if (routeSortBy === "energy-high") return b.totalEnergy - a.totalEnergy;
-      if (routeSortBy === "energy-low") return a.totalEnergy - b.totalEnergy;
-      if (routeSortBy === "distance-high") return b.totalDistance - a.totalDistance;
-      if (routeSortBy === "distance-low") return a.totalDistance - b.totalDistance;
-      return a.routeId.localeCompare(b.routeId);
+    const sorted = [...allRoutesData].sort((a, b) => {
+      switch (routeSortBy) {
+        case 'routeId':
+          return a.routeId.localeCompare(b.routeId);
+        case 'energy-high':
+          return b.totalEnergy - a.totalEnergy;
+        case 'energy-low':
+          return a.totalEnergy - b.totalEnergy;
+        case 'distance-high':
+          return b.totalDistance - a.totalDistance;
+        case 'distance-low':
+          return a.totalDistance - b.totalDistance;
+        default:
+          return 0;
+      }
     });
+
+    if (!routeSearch) {
+      return sorted;
+    }
+
+    return sorted.filter(route =>
+      route.routeId.toLowerCase().includes(routeSearch.toLowerCase())
+    );
   }, [allRoutesData, routeSearch, routeSortBy]);
-  
-  // Filter and search segments
+
+  // Filtered and sorted segments
   const filteredSegments = useMemo(() => {
     return allSegmentsData.filter(segment => {
-      const matchesSearch = segment.routeId.toLowerCase().includes(segmentSearch.toLowerCase()) ||
-                          segment.origin.toLowerCase().includes(segmentSearch.toLowerCase()) ||
-                          segment.destination.toLowerCase().includes(segmentSearch.toLowerCase());
+      const matchesSearch = segment.routeId.toLowerCase().includes(segmentSearch.toLowerCase());
       const matchesRoute = segmentRouteFilter === "all" || segment.routeId === segmentRouteFilter;
       const matchesRoadType = segmentRoadTypeFilter === "all" || segment.roadType === segmentRoadTypeFilter;
-      const matchesSteepness = segmentSteepnessFilter === "all" || segment.steepnessCategory === segmentSteepnessFilter;
+      const matchesSteepness = segmentSteepnessFilter === "all" || (segment.steepness < 2 ? "Gentle" : segment.steepness < 5 ? "Moderate" : "Steep") === segmentSteepnessFilter;
       return matchesSearch && matchesRoute && matchesRoadType && matchesSteepness;
     }).sort((a, b) => {
       const aVal: string | number = a[segmentSortColumn as keyof typeof a];
@@ -514,37 +663,77 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
           </CardContent>
         </Card>
 
-        {/* Travel Time vs Distance - Full Width */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Travel Time vs Distance</CardTitle>
-            <CardDescription>
-              Shows potential delays and traffic impact patterns
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <ScatterChart data={timeDistanceData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="distance_range" 
-                  name="Distance" 
-                />
-                <YAxis 
-                  dataKey="avg_duration" 
-                  name="Time" 
-                  unit="min"
-                />
-                <ChartTooltip cursor={{ strokeDasharray: '3 3' }} />
-                <Scatter
-                  dataKey="avg_duration" 
-                  fill="hsl(var(--chart-2))"
-                  opacity={0.7}
-                />
-              </ScatterChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          {/* Route Performance Distribution Dashboard */}
+          <Card className="col-span-2">
+            <CardHeader>
+              <CardTitle>Route Performance Distribution Dashboard</CardTitle>
+              <CardDescription>Detailed insights into energy consumption and route characteristics.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Summary Statistics */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold">Energy Consumption Summary</h3>
+                {analyticsData?.energy_consumption_summary ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <MetricCard
+                        title="Min Energy"
+                        value={`${analyticsData.energy_consumption_summary.min_energy.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                      <MetricCard
+                        title="Max Energy"
+                        value={`${analyticsData.energy_consumption_summary.max_energy.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                      <MetricCard
+                        title="Mean Energy"
+                        value={`${analyticsData.energy_consumption_summary.mean_energy.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                      <MetricCard
+                        title="Median Energy"
+                        value={`${analyticsData.energy_consumption_summary.median_energy.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                      <MetricCard
+                        title="25th Percentile"
+                        value={`${analyticsData.energy_consumption_summary.percentile_25.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                      <MetricCard
+                        title="75th Percentile"
+                        value={`${analyticsData.energy_consumption_summary.percentile_75.toFixed(2)} kWh`}
+                        icon={Zap}
+                      />
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No summary data available.</div>
+                )}
+              </div>
+
+              {/* Energy Consumption Distribution Bar Chart */}
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold">Energy Consumption Distribution</h3>
+                {analyticsData?.energy_consumption_distribution && analyticsData.energy_consumption_distribution.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={analyticsData.energy_consumption_distribution}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="range" />
+                      <YAxis />
+                      <ChartTooltip formatter={(value: number) => [`${value} routes`, 'Count']} />
+                      <Bar dataKey="count" fill="hsl(var(--chart-2))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                    No route energy distribution data available.
+                  </div>
+                )}
+              </div>
+
+
+            </CardContent>
+          </Card>
 
         {/* Route Density Heatmap with Top 10 Most Traveled Routes - Full Width */}
         <Card className="lg:col-span-2">
@@ -677,7 +866,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
             
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               {paginatedRoutes.map((route) => (
-              <Card key={route.routeId} className="bg-muted/30">
+              <Card key={`${route.routeId}-${route.vehicleId}`} className="bg-muted/30">
                 <CardContent className="p-4 space-y-3">
                   <div>
                     <span className="font-mono text-sm font-semibold text-primary">{route.routeId}</span>
@@ -764,9 +953,9 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Segment-Level Details</CardTitle>
+            <CardTitle>Segment Characteristics Analysis</CardTitle>
             <CardDescription>
-              Granular segment data from PostgreSQL - Origin, Destination, Elevation, Energy & Road conditions
+              Detailed breakdown of segment attributes and their impact on energy consumption.
             </CardDescription>
           </div>
           
@@ -834,158 +1023,173 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
           </div>
         </CardHeader>
         <CardContent>
-          <div className="text-sm text-muted-foreground mb-4">
-            Showing {((segmentCurrentPage - 1) * segmentsPerPage) + 1}-{Math.min(segmentCurrentPage * segmentsPerPage, filteredSegments.length)} of {filteredSegments.length} segments
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Summary Metrics */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Summary Metrics</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <MetricCard title="Total Segments Analyzed" value={String(segmentCharData.totalSegments)} />
+                <MetricCard title="Avg Segment Distance" value={`${segmentCharData.avgSegmentDistance.toFixed(2)} km`} />
+                <MetricCard title="Avg Segment Energy" value={`${segmentCharData.avgSegmentEnergy.toFixed(2)} kWh`} />
+                <MetricCard title="Avg Segment Steepness" value={`${segmentCharData.avgSegmentSteepness.toFixed(2)}%`} />
+              </div>
+            </div>
+
+            {/* Segment Distribution by Road Type */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Segment Distribution by Road Type</h3>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart
+                  data={Object.entries(segmentCharData.segmentCountByRoadType).map(([name, value]) => ({ name, value }))}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <ChartTooltip />
+                  <Bar dataKey="value" fill="hsl(var(--chart-1))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Segment Distribution by Steepness Category */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Segment Distribution by Steepness</h3>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart
+                  data={Object.entries(segmentCharData.segmentCountBySteepness).map(([name, value]) => ({ name, value }))}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <ChartTooltip />
+                  <Bar dataKey="value" fill="hsl(var(--chart-2))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Average Energy Consumption by Segment Type */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Average Energy Consumption by Road Type</h3>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart
+                  data={roadTypeEnergyData.map(item => ({ name: item.road_type, value: item.avg_energy_consumption }))}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <ChartTooltip formatter={(value: number) => [`${value.toFixed(2)} kWh`, 'Energy']} />
+                  <Bar dataKey="value" fill="hsl(var(--chart-3))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Segment Factor Correlation with Energy */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Segment Factor Correlation with Energy</h3>
+              <div className="grid grid-cols-1 gap-4">
+                <MetricCard
+                  title="Steepness vs. Energy/km Correlation"
+                  value={segmentCorrelations?.steepness_energy_per_km !== undefined
+                    ? segmentCorrelations.steepness_energy_per_km.toFixed(2)
+                    : 'N/A'}
+                />
+                <MetricCard
+                  title="Distance vs. Energy/km Correlation"
+                  value={segmentCorrelations?.distance_energy_per_km !== undefined
+                    ? segmentCorrelations.distance_energy_per_km.toFixed(2)
+                    : 'N/A'}
+                />
+              </div>
+            </div>
           </div>
-          
-          <div className="overflow-x-auto">
+        </CardContent>
+      </Card>
+
+      {/* PHASE 6: Route Comparison Section */}
+      <Card className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Route Comparison</CardTitle>
+          <CardDescription>Compare selected routes side-by-side based on key performance indicators.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4">
+            <Select
+              onValueChange={(value) => {
+                setSelectedRoutesForComparison(prev => {
+                  if (prev.includes(value)) {
+                    return prev.filter(id => id !== value);
+                  } else {
+                    return [...prev, value];
+                  }
+                });
+              }}
+              value=""
+            >
+              <SelectTrigger className="w-[240px]">
+                <SelectValue placeholder="Select routes to compare" />
+              </SelectTrigger>
+              <SelectContent>
+                {analyticsData?.route_rankings.eco_friendly.map(route => (
+                  <SelectItem key={route.route_id} value={route.route_id}>
+                    {route.route_id} (Eco-Friendly)
+                  </SelectItem>
+                ))}
+                {analyticsData?.route_rankings.balanced.map(route => (
+                  <SelectItem key={route.route_id} value={route.route_id}>
+                    {route.route_id} (Balanced)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {selectedRoutesForComparison.map(routeId => (
+                <Badge key={routeId} variant="secondary" className="flex items-center gap-1">
+                  {routeId}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-0.5"
+                    onClick={() => setSelectedRoutesForComparison(prev => prev.filter(id => id !== routeId))}
+                  >
+                    x
+                  </Button>
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {routesForComparison.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSegmentSort('routeId')}>
-                    <div className="flex items-center gap-1">
-                      Route ID
-                      {segmentSortColumn === 'routeId' && (
-                        segmentSortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead>Segment</TableHead>
-                  <TableHead>Origin → Destination</TableHead>
-                  <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSegmentSort('distance')}>
-                    <div className="flex items-center justify-end gap-1">
-                      Distance
-                      {segmentSortColumn === 'distance' && (
-                        segmentSortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-right">Elev. Gain/Loss</TableHead>
-                  <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSegmentSort('slopePercent')}>
-                    <div className="flex items-center justify-end gap-1">
-                      Slope %
-                      {segmentSortColumn === 'slopePercent' && (
-                        segmentSortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead>
-                    <div className="flex items-center gap-1.5">
-                      Steepness
-                      <TooltipProvider>
-                        <UITooltip>
-                          <TooltipTrigger asChild>
-                            <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs p-4">
-                            <div className="space-y-2">
-                              <p className="font-semibold text-sm mb-3">Steepness Categories</p>
-                              <div className="space-y-2 text-xs">
-                                <div className="flex items-start gap-2">
-                                  <span className="text-success font-semibold min-w-[70px]">Flat/Level:</span>
-                                  <span className="text-muted-foreground">-2% to +2% - Nearly flat roads, minimal energy impact</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                  <span className="text-warning font-semibold min-w-[70px]">Gentle:</span>
-                                  <span className="text-muted-foreground">2% to 5% - Slight inclines, low energy increase</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                  <span className="text-orange-500 font-semibold min-w-[70px]">Moderate:</span>
-                                  <span className="text-muted-foreground">5% to 10% - Noticeable hills, moderate energy use</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                  <span className="text-destructive font-semibold min-w-[70px]">Steep:</span>
-                                  <span className="text-muted-foreground">&gt;10% - Significant climbs, high energy consumption</span>
-                                </div>
-                              </div>
-                              <div className="pt-2 mt-2 border-t text-xs text-muted-foreground">
-                                <span className="font-medium">Formula:</span> Slope % = (Elevation Change / Distance) × 100
-                              </div>
-                            </div>
-                          </TooltipContent>
-                        </UITooltip>
-                      </TooltipProvider>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSegmentSort('energy')}>
-                    <div className="flex items-center justify-end gap-1">
-                      Energy
-                      {segmentSortColumn === 'energy' && (
-                        segmentSortDirection === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead>Road Type</TableHead>
-                  <TableHead>Surface</TableHead>
+                  <TableHead>Route ID</TableHead>
+                  <TableHead>Vehicle Type</TableHead>
+                  <TableHead>Distance (km)</TableHead>
+                  <TableHead>Energy (kWh)</TableHead>
+                  <TableHead>Emissions (kg CO2)</TableHead>
+                  <TableHead>Duration (min)</TableHead>
+                  <TableHead>Energy/km (kWh/km)</TableHead>
+                  <TableHead>MCDA Score</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedSegments.map((segment, index) => (
-                  <TableRow key={`${segment.routeId}-${segment.segment}`}>
-                    <TableCell className="font-mono text-xs text-primary">{segment.routeId}</TableCell>
-                    <TableCell className="font-mono text-xs">{segment.segment}</TableCell>
-                    <TableCell className="max-w-[200px]">
-                      <div className="flex items-center gap-1 text-xs">
-                        <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                        <span className="truncate">{segment.origin} → {segment.destination}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">{segment.distance} km</TableCell>
-                    <TableCell className="text-right text-xs">
-                      <span className="text-success">+{segment.elevGain}m</span>
-                      {" / "}
-                      <span className="text-destructive">-{segment.elevLoss}m</span>
-                    </TableCell>
-                    <TableCell className="text-right font-medium">{segment.slopePercent}%</TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant="outline" 
-                        className={`text-xs ${
-                          segment.steepnessCategory === "Steep" 
-                            ? "border-destructive text-destructive" 
-                            : segment.steepnessCategory === "Moderate"
-                            ? "border-warning text-warning"
-                            : "border-success text-success"
-                        }`}
-                      >
-                        {segment.steepnessCategory}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">{segment.energy} kWh</TableCell>
-                    <TableCell className="text-xs">{segment.roadType}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{segment.surfaceType}</TableCell>
+                {routesForComparison.map(route => (
+                  <TableRow key={route.route_id}>
+                    <TableCell className="font-mono text-xs text-primary">{route.route_id}</TableCell>
+                    <TableCell>{route.vehicle_type}</TableCell>
+                    <TableCell>{route.distance.toFixed(2)}</TableCell>
+                    <TableCell>{route.energy.toFixed(2)}</TableCell>
+                    <TableCell>{route.emissions.toFixed(2)}</TableCell>
+                    <TableCell>{route.duration.toFixed(2)}</TableCell>
+                    <TableCell>{route.energy_per_km.toFixed(4)}</TableCell>
+                    <TableCell>{route.mcda_score.toFixed(2)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
-          
-          {/* Pagination for Segments */}
-          {totalSegmentPages > 1 && (
-            <div className="flex items-center justify-between mt-6 pt-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Page {segmentCurrentPage} of {totalSegmentPages}
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSegmentCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={segmentCurrentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSegmentCurrentPage(p => Math.min(totalSegmentPages, p + 1))}
-                  disabled={segmentCurrentPage === totalSegmentPages}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-muted-foreground">
+              Select routes above to compare their performance.
             </div>
           )}
         </CardContent>

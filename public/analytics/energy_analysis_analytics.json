@@ -1,22 +1,22 @@
 {
   "summary": {
-    "total_trips_ev": 41673,
-    "total_trips_ice": 45525,
-    "total_trips_all": 87198,
-    "average_energy_consumption_ev": 2.176836855997888,
-    "average_energy_consumption_ice": 3.071278209774849,
-    "average_energy_consumption_all": 2.6438136516892587,
-    "total_energy_consumption_ev": 90715.32229999999,
-    "total_energy_consumption_ice": 139819.9405,
-    "total_energy_consumption_all": 230535.2628,
+    "total_trips_ev": 37627,
+    "total_trips_ice": 41079,
+    "total_trips_all": 78706,
+    "average_energy_consumption_ev": 1.9263148722991468,
+    "average_energy_consumption_ice": 2.607990871248083,
+    "average_energy_consumption_all": 2.2821018308642285,
+    "total_energy_consumption_ev": 72481.4497,
+    "total_energy_consumption_ice": 107133.657,
+    "total_energy_consumption_all": 179615.10669999997,
     "peak_energy_consumption_ev": 2717.6281,
-    "peak_energy_consumption_ice": 302.3438,
+    "peak_energy_consumption_ice": 51.7025,
     "peak_energy_consumption_all": 2717.6281,
-    "energy_efficiency_improvement": 12.527289818110281,
-    "high_consumption_routes_count_ev": 44,
-    "high_consumption_routes_count_ice": 237,
-    "high_consumption_routes_count_all": 281,
-    "high_consumption_threshold": 23.39720930654829
+    "energy_efficiency_improvement": 12.068069290201368,
+    "high_consumption_routes_count_ev": 30,
+    "high_consumption_routes_count_ice": 132,
+    "high_consumption_routes_count_all": 162,
+    "high_consumption_threshold": 23.05701753130171
   },
   "insights": {
     "slope_efficiency_advantage": "EVs are more energy efficient than ICE vehicles on steep uphill slopes due to regenerative braking.",
@@ -26,90 +26,90 @@
   "energy_by_distance": [
     {
       "category": "0-5km",
-      "ice_energy": 0.775,
-      "ev_energy": 0.706,
-      "ice_energy_per_km": 0.385,
+      "ice_energy": 0.765,
+      "ev_energy": 0.692,
+      "ice_energy_per_km": 0.383,
       "ev_energy_per_km": 0.326
     },
     {
       "category": "5-10km",
-      "ice_energy": 2.556,
-      "ev_energy": 2.218,
+      "ice_energy": 2.55,
+      "ev_energy": 2.204,
       "ice_energy_per_km": 0.356,
-      "ev_energy_per_km": 0.311
+      "ev_energy_per_km": 0.31
     },
     {
       "category": "10-20km",
-      "ice_energy": 4.938,
-      "ev_energy": 4.24,
+      "ice_energy": 4.902,
+      "ev_energy": 4.231,
       "ice_energy_per_km": 0.357,
-      "ev_energy_per_km": 0.312
+      "ev_energy_per_km": 0.313
     },
     {
       "category": "20-50km",
-      "ice_energy": 10.364,
-      "ev_energy": 8.406,
-      "ice_energy_per_km": 0.359,
+      "ice_energy": 9.93,
+      "ev_energy": 8.118,
+      "ice_energy_per_km": 0.358,
       "ev_energy_per_km": 0.306
     },
     {
       "category": "50km+",
-      "ice_energy": 24.959,
-      "ev_energy": 33.904,
-      "ice_energy_per_km": 0.358,
+      "ice_energy": 22.844,
+      "ev_energy": 45.366,
+      "ice_energy_per_km": 0.356,
       "ev_energy_per_km": 0.294
     }
   ],
   "energy_by_elevation": [
     {
       "category": "Flat (0-50m gain)",
-      "ice_energy": 1.221,
-      "ev_energy": 1.072,
+      "ice_energy": 1.187,
+      "ev_energy": 1.041,
       "ice_energy_per_km": 0.362,
       "ev_energy_per_km": 0.322
     },
     {
       "category": "Low Rise (50-150m)",
-      "ice_energy": 4.822,
-      "ev_energy": 4.061,
-      "ice_energy_per_km": 0.358,
+      "ice_energy": 4.654,
+      "ev_energy": 3.889,
+      "ice_energy_per_km": 0.357,
       "ev_energy_per_km": 0.311
     },
     {
       "category": "Moderate (150-300m)",
-      "ice_energy": 10.046,
-      "ev_energy": 7.614,
-      "ice_energy_per_km": 0.358,
+      "ice_energy": 9.661,
+      "ev_energy": 7.202,
+      "ice_energy_per_km": 0.357,
       "ev_energy_per_km": 0.302
     },
     {
       "category": "High Climb (300m+)",
-      "ice_energy": 19.448,
-      "ev_energy": 14.992,
-      "ice_energy_per_km": 0.357,
-      "ev_energy_per_km": 0.303
+      "ice_energy": 17.901,
+      "ev_energy": 14.641,
+      "ice_energy_per_km": 0.355,
+      "ev_energy_per_km": 0.304
     }
   ],
   "energy_by_slope": [
     {
       "slope_category": "Flat (0-2%)",
-      "ice_energy": 3.101,
-      "ev_energy": 2.215,
-      "ice_energy_per_km": 0.361,
-      "ev_energy_per_km": 0.319
+      "ice_energy": 2.649,
+      "ev_energy": 1.964,
+      "ice_energy_per_km": 0.36,
+      "ev_energy_per_km": 0.32
     },
     {
       "slope_category": "Gentle (2-5%)",
-      "ice_energy": 2.643,
-      "ev_energy": 1.413,
-      "ice_energy_per_km": 0.382,
-      "ev_energy_per_km": 0.322
+      "ice_energy": 1.843,
+      "ev_energy": 1.101,
+      "ice_energy_per_km": 0.385,
+      "ev_energy_per_km": 0.323
     },
     {
       "slope_category": "Moderate (5-10%)",
-      "ice_energy": 0.917,
-      "ev_energy": 1.016,
-      "ice_energy_per_km": 0.821,
+      "ice_energy": 0.786,
+      "ev_energy": 0.877,
+      "ice_energy_per_km": 0.855,
       "ev_energy_per_km": 0.321
     },
     {

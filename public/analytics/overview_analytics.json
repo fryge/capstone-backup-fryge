@@ -1,14 +1,14 @@
 {
-  "generated_at": "2025-10-23T05:30:42.642379",
+  "generated_at": "2025-11-08T02:17:06.596734",
   "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
   "executive_summary": {
     "total_routes": 13246,
     "total_ice_routes": 6625,
     "total_ev_routes": 6621,
-    "total_ice_emissions": 40346.27500000001,
-    "total_ev_emissions": 23582.994000000002,
-    "total_energy_ice": 107904.72769999999,
-    "total_energy_ev": 72563.0031,
+    "total_ice_emissions": 40346.275,
+    "total_ev_emissions": 23582.994,
+    "total_energy_ice": 107904.7277,
+    "total_energy_ev": 72563.00309999999,
     "avg_emissions_ice": 0.967467,
     "avg_emissions_ev": 0.619464,
     "avg_energy_ice": 2.587457,
@@ -212,7 +212,19 @@
   ],
   "top_efficient_routes": [
     {
-      "route_pair": "Las Pi\u00c3\u00b1as \u2192 FXCX+397, Acacia Drive, Las Pi\u00c3\u00b1as, 1700 Metro Manila, Philippines",
+      "route_pair": "Antipolo City \u2192 J43X+978, Crown Alley, Antipolo City, 1870 Rizal, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Para\u00c3\u00b1aque \u2192 Pajero, Para\u00c3\u00b1aque, 1709 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Quezon City \u2192 4 Cedar St, Novaliches, Quezon City, Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -224,7 +236,7 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Pasay City \u2192 Metropolitan Park, Diosdado Macapagal Blvd, Bay Area, Pasay City, 1226 Metro Manila, Philippines",
+      "route_pair": "Las Pi\u00c3\u00b1as \u2192 PNB Homes, Augusto Barcelon, Las Pi\u00c3\u00b1as, 1747 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -236,7 +248,7 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Caloocan \u2192 Rizal Ave Ext, Grace Park West, Caloocan, Metro Manila, Philippines",
+      "route_pair": "Las Pi\u00c3\u00b1as \u2192 FXCX+397, Acacia Drive, Las Pi\u00c3\u00b1as, 1700 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -248,25 +260,13 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Las Pi\u00c3\u00b1as \u2192 PNB Homes, Augusto Barcelon, Las Pi\u00c3\u00b1as, 1747 Metro Manila, Philippines",
+      "route_pair": "Quezon City \u2192 1 Bolton, Novaliches, Quezon City, Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Antipolo City \u2192 Blk 1, The Nest Peaks, Lot 3 Ponte Verde Dr, Brgy. Cupang, Antipolo City, Rizal, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Valenzuela \u2192 109 Pio Valenzuela, Valenzuela, 1440 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "San Juan City \u2192 1504, 17 Annapolis St, San Juan City, 1111 Metro Manila, Philippines",
+      "route_pair": "Marikina \u2192 Do\u00c3\u00b1a petra, 23 Rd 2, Marikina, 1800 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -276,23 +276,24 @@
     {
       "driver": "distance_category",
       "type": "categorical",
-      "impact": 28.651,
+      "impact": 29.044,
       "details": {
-        "Short (<10km)": 1.12,
-        "Medium (10-25km)": 5.01,
-        "Long (25-50km)": 10.86,
-        "Very Long (>50km)": 29.77
+        "0-5km": 0.73,
+        "5-10km": 2.39,
+        "10-20km": 4.61,
+        "20-50km": 9.33,
+        "50km+": 29.77
       }
     },
     {
       "driver": "elevation_category",
       "type": "categorical",
-      "impact": 15.73,
+      "impact": 15.752,
       "details": {
-        "Low (<50m)": 1.14,
-        "Medium (50-150m)": 4.31,
-        "High (150-300m)": 8.88,
-        "Very High (>300m)": 16.87
+        "Flat (0-50m gain)": 1.12,
+        "Low Rise (50-150m)": 4.31,
+        "Moderate (150-300m)": 8.88,
+        "High Climb (300m+)": 16.87
       }
     },
     {
@@ -369,12 +370,13 @@
       "top_impact_factors": [
         {
           "driver": "distance_category",
-          "impact": 21.619,
+          "impact": 22.079,
           "details": {
-            "Short (<10km)": 1.23,
-            "Medium (10-25km)": 5.37,
-            "Long (25-50km)": 11.43,
-            "Very Long (>50km)": 22.84
+            "0-5km": 0.77,
+            "5-10km": 2.55,
+            "10-20km": 4.9,
+            "20-50km": 9.93,
+            "50km+": 22.84
           }
         },
         {
@@ -413,12 +415,13 @@
       "top_impact_factors": [
         {
           "driver": "distance_category",
-          "impact": 44.35,
+          "impact": 44.674,
           "details": {
-            "Short (<10km)": 1.02,
-            "Medium (10-25km)": 4.54,
-            "Long (25-50km)": 9.52,
-            "Very Long (>50km)": 45.37
+            "0-5km": 0.69,
+            "5-10km": 2.2,
+            "10-20km": 4.23,
+            "20-50km": 8.12,
+            "50km+": 45.37
           }
         },
         {

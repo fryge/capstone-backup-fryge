@@ -7,6 +7,11 @@ interface HeatmapPoint {
   lon: number;
   intensity: number;
   segment_type?: string;
+  avg_distance?: number;
+  avg_elevation?: number;
+  sample_routes?: string[];
+  origin?: string;
+  destination?: string;
 }
 
 interface Route {
@@ -183,9 +188,16 @@ const RouteHeatmap = () => {
             fillOpacity={0.8}
           >
             <Popup>
-              <div className="text-sm">
+              <div className="text-sm space-y-1">
                 <strong>High Energy Road Segment</strong>
                 <div>Energy Consumption: {point.intensity.toFixed(1)} kWh</div>
+                {point.avg_distance && <div>Average Distance: {point.avg_distance.toFixed(1)} km</div>}
+                {point.avg_elevation && <div>Average Elevation Gain: {point.avg_elevation.toFixed(1)} m</div>}
+                {point.origin && <div>Origin: {point.origin}</div>}
+                {point.destination && <div>Destination: {point.destination}</div>}
+                {point.sample_routes && point.sample_routes.length > 0 && (
+                  <div>Sample Routes: {point.sample_routes.join(', ')}</div>
+                )}
                 <div className="text-xs text-muted-foreground mt-1">
                   {point.lat.toFixed(4)}, {point.lon.toFixed(4)}
                 </div>

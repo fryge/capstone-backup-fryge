@@ -2,11 +2,11 @@
   "algorithm_comparison": {
     "ice": {
       "vehicle_type": "ICE",
-      "avg_energy_per_km": 0.37911080839704064,
-      "avg_emissions_per_km": 0.13049374548506826,
-      "avg_cost_per_route": 0.4606917314662273,
-      "total_routes": 19324,
-      "avg_efficiency": 2.80346302965277,
+      "avg_energy_per_km": 0.37968753883958467,
+      "avg_emissions_per_km": 0.13023877711745915,
+      "avg_cost_per_route": 0.3911986306872125,
+      "total_routes": 17442,
+      "avg_efficiency": 2.8107879114030423,
       "best_conditions": [
         "Highway driving",
         "Steady speeds",
@@ -20,11 +20,11 @@
     },
     "ev": {
       "vehicle_type": "EV",
-      "avg_energy_per_km": 0.31913309373892623,
-      "avg_emissions_per_km": 0.10372039977405824,
-      "avg_cost_per_route": 0.32652552839968324,
-      "total_routes": 17664,
-      "avg_efficiency": 3.2439979767343012,
+      "avg_energy_per_km": 0.31995717368877663,
+      "avg_emissions_per_km": 0.10398731704386432,
+      "avg_cost_per_route": 0.28894723084487206,
+      "total_routes": 15938,
+      "avg_efficiency": 3.235712875097199,
       "best_conditions": [
         "Flat terrain",
         "Regenerative braking opportunities",
@@ -43,7 +43,7 @@
         "factor": "Distance Optimization",
         "importance": "High",
         "recommendation": "Minimize total travel distance to reduce fuel consumption",
-        "impact_score": 99.61234591998324
+        "impact_score": 99.7853477118021
       },
       {
         "factor": "Traffic Avoidance",
@@ -63,43 +63,43 @@
         "factor": "Elevation Gain",
         "importance": "High",
         "recommendation": "Minimize uphill segments; EVs are sensitive to elevation changes",
-        "impact_score": 0.7680952559646003
+        "impact_score": 1.1238492715409554
       },
       {
         "factor": "Regenerative Braking",
         "importance": "High",
         "recommendation": "Prefer routes with controlled descents to recover energy",
-        "impact_score": 0.27714317474165273
+        "impact_score": 0.4402990667209098
       },
       {
         "factor": "Distance Optimization",
         "importance": "Medium",
         "recommendation": "Balance distance with range limitations",
-        "impact_score": 79.6898767359866
+        "impact_score": 79.82827816944169
       }
     ]
   },
   "sensitivity_analysis": [
     {
       "factor": "Distance",
-      "energy_increase_high": 11.378894254587157,
-      "energy_decrease_low": 0.1303995756880734,
-      "sensitivity_percent": 425.4647324221161,
+      "energy_increase_high": 9.395201422944988,
+      "energy_decrease_low": 0.1200355456852792,
+      "sensitivity_percent": 406.4308503598727,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Elevation Gain",
-      "energy_increase_high": 9.816489245585876,
-      "energy_decrease_low": 0.9066038347069596,
-      "sensitivity_percent": 337.0088283334933,
+      "energy_increase_high": 8.048386906273812,
+      "energy_decrease_low": 0.900571627965994,
+      "sensitivity_percent": 313.2119339127366,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Slope",
-      "energy_increase_high": 2.141507225894689,
-      "energy_decrease_low": 1.753025553135389,
-      "sensitivity_percent": 14.693988455316445,
-      "recommendation": "Moderate factor"
+      "energy_increase_high": 1.6537920975733706,
+      "energy_decrease_low": 1.488427594968873,
+      "sensitivity_percent": 7.246149158115103,
+      "recommendation": "Minor factor"
     }
   ],
   "optimization_opportunities": [
@@ -109,7 +109,7 @@
       "destination": "Pacific Rim Cor. Commerce Ave., Filinvest City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines",
       "frequency": 13,
       "current_energy_per_km": 0.352569558355961,
-      "potential_savings_percent": 16.178694179935913
+      "potential_savings_percent": 16.612221107585487
     },
     {
       "route_id": "Alabang, Muntinlupa City_Parkway Ave., Filinvest Corporate City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines_ICE",
@@ -117,52 +117,52 @@
       "destination": "Parkway Ave., Filinvest Corporate City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines",
       "frequency": 3,
       "current_energy_per_km": 0.3631775846878336,
-      "potential_savings_percent": 18.627024299415822
-    },
-    {
-      "route_id": "Alfonso_241 Pierce St, Alfonso, Cavite, Philippines_ICE",
-      "origin": "Alfonso",
-      "destination": "241 Pierce St, Alfonso, Cavite, Philippines",
-      "frequency": 2,
-      "current_energy_per_km": 0.409642716861665,
-      "potential_savings_percent": 27.85703356278677
-    },
-    {
-      "route_id": "Alfonso_3R7X+83P, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines_ICE",
-      "origin": "Alfonso",
-      "destination": "3R7X+83P, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines",
-      "frequency": 2,
-      "current_energy_per_km": 0.40860215174511694,
-      "potential_savings_percent": 27.673310951541964
+      "potential_savings_percent": 19.047888372148194
     },
     {
       "route_id": "Alfonso_Alfonso, Cavite, Philippines_ICE",
       "origin": "Alfonso",
       "destination": "Alfonso, Cavite, Philippines",
-      "frequency": 3,
-      "current_energy_per_km": 0.349606984200232,
-      "potential_savings_percent": 15.468391338332063
+      "frequency": 2,
+      "current_energy_per_km": 0.3496070321954333,
+      "potential_savings_percent": 15.905603523591989
+    },
+    {
+      "route_id": "Alfonso_Bayuyungan Road, Alfonso, Cavite, Philippines_ICE",
+      "origin": "Alfonso",
+      "destination": "Bayuyungan Road, Alfonso, Cavite, Philippines",
+      "frequency": 2,
+      "current_energy_per_km": 0.34951996222653586,
+      "potential_savings_percent": 15.884654515589675
+    },
+    {
+      "route_id": "Alfonso_brgy, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines_ICE",
+      "origin": "Alfonso",
+      "destination": "brgy, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines",
+      "frequency": 2,
+      "current_energy_per_km": 0.348430186094303,
+      "potential_savings_percent": 15.6215691127692
     }
   ],
   "tradeoff_metrics": {
     "ice": {
-      "energy_efficiency": 28.0346302965277,
-      "emissions": 86.95062545149318,
-      "cost": 95.39308268533773,
+      "energy_efficiency": 28.107879114030425,
+      "emissions": 86.97612228825409,
+      "cost": 96.08801369312788,
       "reliability": 85,
       "infrastructure": 95
     },
     "ev": {
-      "energy_efficiency": 32.43997976734301,
-      "emissions": 89.62796002259418,
-      "cost": 96.73474471600316,
+      "energy_efficiency": 32.35712875097199,
+      "emissions": 89.60126829561356,
+      "cost": 97.11052769155128,
       "reliability": 75,
       "infrastructure": 60
     }
   },
   "summary": {
     "recommended_vehicle_type": "EV",
-    "total_optimization_potential": 105.80445433201254,
+    "total_optimization_potential": 83.07193663168454,
     "most_sensitive_factor": "Distance"
   }
 }
