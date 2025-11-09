@@ -1,26 +1,26 @@
 {
   "summary": {
-    "total_emissions_ice": 40346.275,
-    "total_emissions_ev": 23582.994,
-    "total_emissions_combined": 63929.268899999995,
-    "pollution_prevented_kg": 16763.281000000003,
-    "reduction_percentage": 41.548522137421614,
-    "pollution_prevented_ev_contextual": 36597.455868000005,
-    "pollution_prevented_ice_contextual": 12023.118897130818,
-    "emissions_intensity_ice": 0.12894879522700306,
-    "emissions_intensity_ev": 0.0905222813380249,
-    "emissions_intensity_combined": 0.11149012696243404,
-    "glec_compliance_score_ev": 60.81286522163425,
-    "glec_compliance_score_ice": 44.178010724241105,
-    "glec_compliance_score_all": 51.73587577383808,
-    "ev_efficiency": 3.5902790247114242,
-    "ice_efficiency": 17.914087494446512
+    "total_emissions_ice": 31772.0152,
+    "total_emissions_ev": 17732.5989,
+    "total_emissions_combined": 49504.614,
+    "pollution_prevented_kg": 14039.4163,
+    "reduction_percentage": 44.187994408362236,
+    "pollution_prevented_ev_contextual": 26821.19445330001,
+    "pollution_prevented_ice_contextual": 9236.76521605378,
+    "emissions_intensity_ice": 0.1296229992306247,
+    "emissions_intensity_ev": 0.0919389806703541,
+    "emissions_intensity_combined": 0.11302823159877984,
+    "glec_compliance_score_ev": 60.19957546737918,
+    "glec_compliance_score_ice": 43.886147519210084,
+    "glec_compliance_score_all": 51.07002961091782,
+    "ev_efficiency": 3.5349567302405167,
+    "ice_efficiency": 17.820911518102257
   },
   "vehicle_emission_ranges": {
-    "ice_min_kg": 0.1115,
-    "ice_max_kg": 2.3014,
-    "ev_min_kg": 0.0693,
-    "ev_max_kg": 1.4105
+    "ice_min_kg": 0.1053,
+    "ice_max_kg": 1.9978,
+    "ev_min_kg": 0.0655,
+    "ev_max_kg": 1.2792
   },
   "risk_band_thresholds": {
     "high": 0.25,
@@ -77,12 +77,12 @@
     {
       "month": "2024-03",
       "vehicle_type": "ice",
-      "emissions": 1619.1613
+      "emissions": 1614.5096
     },
     {
       "month": "2024-03",
       "vehicle_type": "ev",
-      "emissions": 924.4173
+      "emissions": 907.7551
     },
     {
       "month": "2024-04",
@@ -97,7 +97,7 @@
     {
       "month": "2024-05",
       "vehicle_type": "ice",
-      "emissions": 1557.2564
+      "emissions": 1542.6826
     },
     {
       "month": "2024-05",
@@ -117,12 +117,12 @@
     {
       "month": "2024-07",
       "vehicle_type": "ice",
-      "emissions": 6050.5431
+      "emissions": 5995.6123
     },
     {
       "month": "2024-07",
       "vehicle_type": "ev",
-      "emissions": 3726.8604
+      "emissions": 2829.6768
     },
     {
       "month": "2024-08",
@@ -137,7 +137,7 @@
     {
       "month": "2024-09",
       "vehicle_type": "ice",
-      "emissions": 1782.632
+      "emissions": 1770.8755
     },
     {
       "month": "2024-09",
@@ -167,282 +167,282 @@
     {
       "month": "2025-03",
       "vehicle_type": "ev",
-      "emissions": 1949.2336
+      "emissions": 1339.8524
     },
     {
       "month": "2025-03",
       "vehicle_type": "ice",
-      "emissions": 1697.1521
+      "emissions": 1485.2773
     },
     {
       "month": "2025-04",
       "vehicle_type": "ev",
-      "emissions": 1307.7328
+      "emissions": 905.765
     },
     {
       "month": "2025-04",
       "vehicle_type": "ice",
-      "emissions": 2161.1058
+      "emissions": 1560.8324
     },
     {
       "month": "2025-05",
       "vehicle_type": "ev",
-      "emissions": 1798.6951
+      "emissions": 1217.0294
     },
     {
       "month": "2025-05",
       "vehicle_type": "ice",
-      "emissions": 3472.2051
+      "emissions": 2273.8525
     },
     {
       "month": "2025-06",
       "vehicle_type": "ev",
-      "emissions": 3570.9224
+      "emissions": 1829.2642
     },
     {
       "month": "2025-06",
       "vehicle_type": "ice",
-      "emissions": 6823.7767
+      "emissions": 3372.2556
     },
     {
       "month": "2025-07",
       "vehicle_type": "ice",
-      "emissions": 6621.4359
+      "emissions": 3595.1108
     },
     {
       "month": "2025-07",
       "vehicle_type": "ev",
-      "emissions": 3539.498
+      "emissions": 1937.6216
     }
   ],
   "per_vehicle_data": [
     {
-      "vehicle_plate": "MBR-100",
-      "total_distance": 824.0789,
-      "ice_emissions_kg": 143.2332,
-      "ev_emissions_kg": 79.6205,
-      "prevented_kg": 63.612700000000004,
-      "trees_saved": 3,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET33",
-      "total_distance": 11081.4186,
-      "ice_emissions_kg": 1676.4294,
-      "ev_emissions_kg": 1011.4747,
-      "prevented_kg": 664.9547,
-      "trees_saved": 30,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET57",
-      "total_distance": 3397.7753000000002,
-      "ice_emissions_kg": 413.7444,
-      "ev_emissions_kg": 323.1244,
-      "prevented_kg": 90.62,
-      "trees_saved": 4,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET16",
-      "total_distance": 12652.9812,
-      "ice_emissions_kg": 1782.9056,
-      "ev_emissions_kg": 1152.2912,
-      "prevented_kg": 630.6144000000002,
-      "trees_saved": 29,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET63",
-      "total_distance": 2662.6951,
-      "ice_emissions_kg": 448.8959,
-      "ev_emissions_kg": 248.9412,
-      "prevented_kg": 199.95469999999997,
-      "trees_saved": 9,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET35",
-      "total_distance": 10343.7607,
-      "ice_emissions_kg": 1677.6543,
-      "ev_emissions_kg": 933.7237,
-      "prevented_kg": 743.9305999999999,
-      "trees_saved": 34,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET43",
-      "total_distance": 6875.0903,
-      "ice_emissions_kg": 1155.645,
-      "ev_emissions_kg": 616.1288,
-      "prevented_kg": 539.5162,
-      "trees_saved": 25,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET10",
-      "total_distance": 9891.4229,
-      "ice_emissions_kg": 1498.1917,
-      "ev_emissions_kg": 875.8148,
-      "prevented_kg": 622.3769000000001,
-      "trees_saved": 28,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-EV6",
-      "total_distance": 5880.708,
-      "ice_emissions_kg": 927.0661,
-      "ev_emissions_kg": 517.6532,
-      "prevented_kg": 409.41290000000004,
-      "trees_saved": 19,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET26",
-      "total_distance": 10336.4499,
-      "ice_emissions_kg": 1631.0148,
-      "ev_emissions_kg": 933.7322,
-      "prevented_kg": 697.2825999999999,
-      "trees_saved": 32,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET52",
-      "total_distance": 4732.9244,
-      "ice_emissions_kg": 743.1951,
-      "ev_emissions_kg": 429.91949999999997,
-      "prevented_kg": 313.27560000000005,
-      "trees_saved": 14,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET67",
-      "total_distance": 1394.4162,
-      "ice_emissions_kg": 239.6054,
-      "ev_emissions_kg": 141.3724,
-      "prevented_kg": 98.233,
-      "trees_saved": 4,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET46",
-      "total_distance": 6363.3097,
-      "ice_emissions_kg": 1033.3384,
-      "ev_emissions_kg": 558.0916,
-      "prevented_kg": 475.2468000000001,
-      "trees_saved": 22,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-EV15",
-      "total_distance": 4717.7172,
-      "ice_emissions_kg": 785.062,
-      "ev_emissions_kg": 417.0725,
-      "prevented_kg": 367.9895,
-      "trees_saved": 17,
+      "vehicle_plate": "MBR-EV12",
+      "total_distance": 3814.0475,
+      "ice_emissions_kg": 601.1419,
+      "ev_emissions_kg": 337.598,
+      "prevented_kg": 263.54389999999995,
+      "trees_saved": 12,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
       "vehicle_plate": "MBR-ET44",
-      "total_distance": 6259.1509,
-      "ice_emissions_kg": 1115.6586,
-      "ev_emissions_kg": 547.1803,
-      "prevented_kg": 568.4783,
+      "total_distance": 5070.3023,
+      "ice_emissions_kg": 894.7701,
+      "ev_emissions_kg": 449.1387,
+      "prevented_kg": 445.6314,
+      "trees_saved": 20,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-100",
+      "total_distance": 585.1012,
+      "ice_emissions_kg": 92.89920000000001,
+      "ev_emissions_kg": 55.2939,
+      "prevented_kg": 37.60530000000001,
+      "trees_saved": 2,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET34",
+      "total_distance": 7910.8097,
+      "ice_emissions_kg": 1257.0374,
+      "ev_emissions_kg": 745.5437,
+      "prevented_kg": 511.4937,
+      "trees_saved": 23,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET39",
+      "total_distance": 7477.9748,
+      "ice_emissions_kg": 1251.7965,
+      "ev_emissions_kg": 687.7182,
+      "prevented_kg": 564.0782999999999,
       "trees_saved": 26,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET50",
-      "total_distance": 5390.9781,
-      "ice_emissions_kg": 878.6227,
-      "ev_emissions_kg": 482.0422,
-      "prevented_kg": 396.58050000000003,
-      "trees_saved": 18,
+      "vehicle_plate": "MBR-ET40",
+      "total_distance": 6606.6462,
+      "ice_emissions_kg": 1139.4745,
+      "ev_emissions_kg": 606.6774,
+      "prevented_kg": 532.7971,
+      "trees_saved": 24,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET40",
-      "total_distance": 7834.3988,
-      "ice_emissions_kg": 1352.2819,
-      "ev_emissions_kg": 708.8648,
-      "prevented_kg": 643.4171,
-      "trees_saved": 29,
+      "vehicle_plate": "MBR-ET67",
+      "total_distance": 931.2309,
+      "ice_emissions_kg": 164.2894,
+      "ev_emissions_kg": 96.2214,
+      "prevented_kg": 68.068,
+      "trees_saved": 3,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-EV7",
+      "total_distance": 4912.3617,
+      "ice_emissions_kg": 752.8652,
+      "ev_emissions_kg": 440.9982,
+      "prevented_kg": 311.86699999999996,
+      "trees_saved": 14,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET45",
+      "total_distance": 5071.8115,
+      "ice_emissions_kg": 841.6826,
+      "ev_emissions_kg": 462.8243,
+      "prevented_kg": 378.8583,
+      "trees_saved": 17,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET50",
+      "total_distance": 3888.4465,
+      "ice_emissions_kg": 645.4231,
+      "ev_emissions_kg": 351.4889,
+      "prevented_kg": 293.9342,
+      "trees_saved": 13,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-101",
+      "total_distance": 468.2935,
+      "ice_emissions_kg": 66.7152,
+      "ev_emissions_kg": 38.495599999999996,
+      "prevented_kg": 28.2196,
+      "trees_saved": 1,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Low",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET41",
+      "total_distance": 6599.0155,
+      "ice_emissions_kg": 1116.8812,
+      "ev_emissions_kg": 598.9842,
+      "prevented_kg": 517.897,
+      "trees_saved": 24,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET54",
+      "total_distance": 3321.0777,
+      "ice_emissions_kg": 539.5218,
+      "ev_emissions_kg": 308.312,
+      "prevented_kg": 231.20979999999997,
+      "trees_saved": 11,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-EV15",
+      "total_distance": 3221.326,
+      "ice_emissions_kg": 527.0584,
+      "ev_emissions_kg": 289.8029,
+      "prevented_kg": 237.25549999999998,
+      "trees_saved": 11,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET52",
+      "total_distance": 3571.213,
+      "ice_emissions_kg": 566.7266,
+      "ev_emissions_kg": 328.7792,
+      "prevented_kg": 237.94739999999996,
+      "trees_saved": 11,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET49",
+      "total_distance": 3980.2618,
+      "ice_emissions_kg": 675.9372,
+      "ev_emissions_kg": 363.5533,
+      "prevented_kg": 312.3839,
+      "trees_saved": 14,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET46",
+      "total_distance": 4096.9610999999995,
+      "ice_emissions_kg": 711.7545,
+      "ev_emissions_kg": 366.7266,
+      "prevented_kg": 345.0279,
+      "trees_saved": 16,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET42",
+      "total_distance": 5926.6849,
+      "ice_emissions_kg": 1042.4793,
+      "ev_emissions_kg": 539.7673,
+      "prevented_kg": 502.712,
+      "trees_saved": 23,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET57",
+      "total_distance": 2187.3016,
+      "ice_emissions_kg": 338.8749,
+      "ev_emissions_kg": 210.9571,
+      "prevented_kg": 127.91780000000003,
+      "trees_saved": 6,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
       "vehicle_plate": "MBR-ET64",
-      "total_distance": 2200.7133,
-      "ice_emissions_kg": 400.4634,
-      "ev_emissions_kg": 203.1367,
-      "prevented_kg": 197.3267,
-      "trees_saved": 9,
+      "total_distance": 1369.4111,
+      "ice_emissions_kg": 224.7282,
+      "ev_emissions_kg": 132.5239,
+      "prevented_kg": 92.20429999999999,
+      "trees_saved": 4,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
       "vehicle_plate": "MBR-ET25",
-      "total_distance": 10839.9335,
-      "ice_emissions_kg": 1894.0938,
-      "ev_emissions_kg": 999.9057,
-      "prevented_kg": 894.1881000000001,
-      "trees_saved": 41,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-102",
-      "total_distance": 338.6814,
-      "ice_emissions_kg": 61.269,
-      "ev_emissions_kg": 29.8974,
-      "prevented_kg": 31.371599999999997,
-      "trees_saved": 1,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET53",
-      "total_distance": 3797.0876,
-      "ice_emissions_kg": 636.5117,
-      "ev_emissions_kg": 345.6628,
-      "prevented_kg": 290.8489,
-      "trees_saved": 13,
+      "total_distance": 8352.2194,
+      "ice_emissions_kg": 1403.9689,
+      "ev_emissions_kg": 783.2374,
+      "prevented_kg": 620.7315000000001,
+      "trees_saved": 28,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
@@ -450,219 +450,219 @@
     {
       "vehicle_plate": "MBR-ET68",
       "total_distance": 834.7443,
-      "ice_emissions_kg": 154.6614,
+      "ice_emissions_kg": 154.66140000000001,
       "ev_emissions_kg": 73.3449,
-      "prevented_kg": 81.31649999999999,
+      "prevented_kg": 81.31650000000002,
       "trees_saved": 4,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET34",
-      "total_distance": 10378.1555,
-      "ice_emissions_kg": 1648.8903,
-      "ev_emissions_kg": 964.9904,
-      "prevented_kg": 683.8999,
-      "trees_saved": 31,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET49",
-      "total_distance": 5360.2827,
-      "ice_emissions_kg": 975.111,
-      "ev_emissions_kg": 474.7721,
-      "prevented_kg": 500.33889999999997,
-      "trees_saved": 23,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET41",
-      "total_distance": 7639.3156,
-      "ice_emissions_kg": 1246.1503,
-      "ev_emissions_kg": 683.2238,
-      "prevented_kg": 562.9265,
-      "trees_saved": 26,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET42",
-      "total_distance": 8097.9091,
-      "ice_emissions_kg": 1304.6529,
-      "ev_emissions_kg": 726.3371,
-      "prevented_kg": 578.3158000000001,
-      "trees_saved": 26,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET66",
-      "total_distance": 1671.5812,
-      "ice_emissions_kg": 286.852,
-      "ev_emissions_kg": 158.7968,
-      "prevented_kg": 128.05519999999999,
-      "trees_saved": 6,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
       "vehicle_plate": "MBR-EV13",
-      "total_distance": 5653.1929,
-      "ice_emissions_kg": 936.8806,
-      "ev_emissions_kg": 489.0627,
-      "prevented_kg": 447.81789999999995,
-      "trees_saved": 20,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-EV7",
-      "total_distance": 5960.4563,
-      "ice_emissions_kg": 938.5528,
-      "ev_emissions_kg": 526.2834,
-      "prevented_kg": 412.2694,
-      "trees_saved": 19,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET36",
-      "total_distance": 10668.596,
-      "ice_emissions_kg": 1504.691,
-      "ev_emissions_kg": 979.5293,
-      "prevented_kg": 525.1617,
-      "trees_saved": 24,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET56",
-      "total_distance": 2875.6711,
-      "ice_emissions_kg": 481.6931,
-      "ev_emissions_kg": 273.49399999999997,
-      "prevented_kg": 208.19910000000004,
-      "trees_saved": 9,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET37",
-      "total_distance": 9601.9227,
-      "ice_emissions_kg": 1596.312,
-      "ev_emissions_kg": 883.6725,
-      "prevented_kg": 712.6394999999999,
-      "trees_saved": 32,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET58",
-      "total_distance": 2712.175,
-      "ice_emissions_kg": 446.66360000000003,
-      "ev_emissions_kg": 260.2497,
-      "prevented_kg": 186.4139,
-      "trees_saved": 8,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Medium",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-ET39",
-      "total_distance": 8788.3469,
-      "ice_emissions_kg": 1418.7734,
-      "ev_emissions_kg": 793.1697,
-      "prevented_kg": 625.6037,
-      "trees_saved": 28,
+      "total_distance": 3999.2494,
+      "ice_emissions_kg": 639.6504,
+      "ev_emissions_kg": 346.6369,
+      "prevented_kg": 293.01349999999996,
+      "trees_saved": 13,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
       "vehicle_plate": "MBR-ET55",
-      "total_distance": 3479.9819,
-      "ice_emissions_kg": 609.5981,
-      "ev_emissions_kg": 309.4755,
-      "prevented_kg": 300.12260000000003,
-      "trees_saved": 14,
+      "total_distance": 2902.2164,
+      "ice_emissions_kg": 514.5757,
+      "ev_emissions_kg": 258.75600000000003,
+      "prevented_kg": 255.81969999999995,
+      "trees_saved": 12,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET38",
-      "total_distance": 19582.6425,
-      "ice_emissions_kg": 1608.355,
-      "ev_emissions_kg": 1776.5016,
-      "prevented_kg": -168.14660000000003,
-      "trees_saved": 0,
-      "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
-      "actual_vehicle_type": "EV"
-    },
-    {
-      "vehicle_plate": "MBR-EV12",
-      "total_distance": 5655.1155,
-      "ice_emissions_kg": 900.7499,
-      "ev_emissions_kg": 496.418,
-      "prevented_kg": 404.3319,
-      "trees_saved": 18,
+      "vehicle_plate": "MBR-ET43",
+      "total_distance": 5491.574,
+      "ice_emissions_kg": 947.4873,
+      "ev_emissions_kg": 490.3558,
+      "prevented_kg": 457.1315,
+      "trees_saved": 21,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET54",
-      "total_distance": 4929.0905999999995,
-      "ice_emissions_kg": 674.9245,
-      "ev_emissions_kg": 448.5318,
-      "prevented_kg": 226.3927,
-      "trees_saved": 10,
+      "vehicle_plate": "MBR-ET56",
+      "total_distance": 2024.6658,
+      "ice_emissions_kg": 316.6576,
+      "ev_emissions_kg": 198.5314,
+      "prevented_kg": 118.12620000000001,
+      "trees_saved": 5,
       "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
+      "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-101",
-      "total_distance": 637.091,
-      "ice_emissions_kg": 92.62,
-      "ev_emissions_kg": 51.1675,
-      "prevented_kg": 41.45250000000001,
-      "trees_saved": 2,
+      "vehicle_plate": "MBR-ET35",
+      "total_distance": 8697.9813,
+      "ice_emissions_kg": 1382.9583,
+      "ev_emissions_kg": 797.7021,
+      "prevented_kg": 585.2562,
+      "trees_saved": 27,
       "risk_band_ev": "Low",
-      "risk_band_ice": "Low",
+      "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
-      "vehicle_plate": "MBR-ET45",
-      "total_distance": 6559.0578,
-      "ice_emissions_kg": 1135.7115,
-      "ev_emissions_kg": 582.3874,
-      "prevented_kg": 553.3240999999999,
+      "vehicle_plate": "MBR-ET26",
+      "total_distance": 8639.8304,
+      "ice_emissions_kg": 1375.5623,
+      "ev_emissions_kg": 790.3697999999999,
+      "prevented_kg": 585.1925000000001,
+      "trees_saved": 27,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET10",
+      "total_distance": 8901.5351,
+      "ice_emissions_kg": 1373.8261,
+      "ev_emissions_kg": 798.7238,
+      "prevented_kg": 575.1023,
+      "trees_saved": 26,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET58",
+      "total_distance": 1939.4383,
+      "ice_emissions_kg": 302.7667,
+      "ev_emissions_kg": 189.74530000000001,
+      "prevented_kg": 113.0214,
+      "trees_saved": 5,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET36",
+      "total_distance": 7830.122,
+      "ice_emissions_kg": 1320.7831,
+      "ev_emissions_kg": 741.6365,
+      "prevented_kg": 579.1466000000001,
+      "trees_saved": 26,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET63",
+      "total_distance": 1761.2798,
+      "ice_emissions_kg": 297.2965,
+      "ev_emissions_kg": 166.8876,
+      "prevented_kg": 130.4089,
+      "trees_saved": 6,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET53",
+      "total_distance": 3068.2349,
+      "ice_emissions_kg": 494.1635,
+      "ev_emissions_kg": 290.6089,
+      "prevented_kg": 203.5546,
+      "trees_saved": 9,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET16",
+      "total_distance": 8633.1346,
+      "ice_emissions_kg": 1370.3632,
+      "ev_emissions_kg": 812.7965,
+      "prevented_kg": 557.5667,
       "trees_saved": 25,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"
     },
     {
+      "vehicle_plate": "MBR-EV6",
+      "total_distance": 3946.8188,
+      "ice_emissions_kg": 627.4913,
+      "ev_emissions_kg": 343.9342,
+      "prevented_kg": 283.55710000000005,
+      "trees_saved": 13,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET66",
+      "total_distance": 1211.3855,
+      "ice_emissions_kg": 202.0546,
+      "ev_emissions_kg": 122.4834,
+      "prevented_kg": 79.57119999999999,
+      "trees_saved": 4,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
       "vehicle_plate": "MBR-ET28",
-      "total_distance": 10473.6082,
-      "ice_emissions_kg": 1704.75,
-      "ev_emissions_kg": 969.2282,
-      "prevented_kg": 735.5218,
-      "trees_saved": 33,
+      "total_distance": 8457.1424,
+      "ice_emissions_kg": 1351.3369,
+      "ev_emissions_kg": 787.8325,
+      "prevented_kg": 563.5044,
+      "trees_saved": 26,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET37",
+      "total_distance": 7743.3387999999995,
+      "ice_emissions_kg": 1310.5711,
+      "ev_emissions_kg": 722.8081,
+      "prevented_kg": 587.7629999999999,
+      "trees_saved": 27,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-102",
+      "total_distance": 241.0858,
+      "ice_emissions_kg": 46.4987,
+      "ev_emissions_kg": 23.5237,
+      "prevented_kg": 22.974999999999998,
+      "trees_saved": 1,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET38",
+      "total_distance": 8057.6685,
+      "ice_emissions_kg": 1391.8867,
+      "ev_emissions_kg": 735.0855,
+      "prevented_kg": 656.8012,
+      "trees_saved": 30,
+      "risk_band_ev": "Low",
+      "risk_band_ice": "Medium",
+      "actual_vehicle_type": "EV"
+    },
+    {
+      "vehicle_plate": "MBR-ET33",
+      "total_distance": 8050.1891,
+      "ice_emissions_kg": 1314.1598,
+      "ev_emissions_kg": 746.7081,
+      "prevented_kg": 567.4517,
+      "trees_saved": 26,
       "risk_band_ev": "Low",
       "risk_band_ice": "Medium",
       "actual_vehicle_type": "EV"

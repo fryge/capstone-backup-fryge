@@ -2,11 +2,11 @@
   "algorithm_comparison": {
     "ice": {
       "vehicle_type": "ICE",
-      "avg_energy_per_km": 0.37968753883958467,
-      "avg_emissions_per_km": 0.13023877711745915,
-      "avg_cost_per_route": 0.3911986306872125,
-      "total_routes": 17442,
-      "avg_efficiency": 2.8107879114030423,
+      "avg_energy_per_km": 0.3839156843739858,
+      "avg_emissions_per_km": 0.13065450356508224,
+      "avg_cost_per_route": 0.33756105350233484,
+      "total_routes": 15518,
+      "avg_efficiency": 2.80789080340965,
       "best_conditions": [
         "Highway driving",
         "Steady speeds",
@@ -20,11 +20,11 @@
     },
     "ev": {
       "vehicle_type": "EV",
-      "avg_energy_per_km": 0.31995717368877663,
-      "avg_emissions_per_km": 0.10398731704386432,
-      "avg_cost_per_route": 0.28894723084487206,
-      "total_routes": 15938,
-      "avg_efficiency": 3.235712875097199,
+      "avg_energy_per_km": 0.3215155930053188,
+      "avg_emissions_per_km": 0.10449391524642934,
+      "avg_cost_per_route": 0.23764331613522077,
+      "total_routes": 14178,
+      "avg_efficiency": 3.1893467564634688,
       "best_conditions": [
         "Flat terrain",
         "Regenerative braking opportunities",
@@ -43,7 +43,7 @@
         "factor": "Distance Optimization",
         "importance": "High",
         "recommendation": "Minimize total travel distance to reduce fuel consumption",
-        "impact_score": 99.7853477118021
+        "impact_score": 98.41437068934854
       },
       {
         "factor": "Traffic Avoidance",
@@ -63,106 +63,106 @@
         "factor": "Elevation Gain",
         "importance": "High",
         "recommendation": "Minimize uphill segments; EVs are sensitive to elevation changes",
-        "impact_score": 1.1238492715409554
+        "impact_score": 1.5796374710067094
       },
       {
         "factor": "Regenerative Braking",
         "importance": "High",
         "recommendation": "Prefer routes with controlled descents to recover energy",
-        "impact_score": 0.4402990667209098
+        "impact_score": 0.42543012783998
       },
       {
         "factor": "Distance Optimization",
         "importance": "Medium",
         "recommendation": "Balance distance with range limitations",
-        "impact_score": 79.82827816944169
+        "impact_score": 78.73149655147883
       }
     ]
   },
   "sensitivity_analysis": [
     {
       "factor": "Distance",
-      "energy_increase_high": 9.395201422944988,
-      "energy_decrease_low": 0.1200355456852792,
-      "sensitivity_percent": 406.4308503598727,
+      "energy_increase_high": 7.079506648122392,
+      "energy_decrease_low": 0.11763512574683897,
+      "sensitivity_percent": 360.42319568019263,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Elevation Gain",
-      "energy_increase_high": 8.048386906273812,
-      "energy_decrease_low": 0.900571627965994,
-      "sensitivity_percent": 313.2119339127366,
+      "energy_increase_high": 6.409801487557346,
+      "energy_decrease_low": 0.36151606823497046,
+      "sensitivity_percent": 313.125910498595,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Slope",
-      "energy_increase_high": 1.6537920975733706,
-      "energy_decrease_low": 1.488427594968873,
-      "sensitivity_percent": 7.246149158115103,
+      "energy_increase_high": 1.1591021276595745,
+      "energy_decrease_low": 1.225038768418126,
+      "sensitivity_percent": -3.41360720292419,
       "recommendation": "Minor factor"
     }
   ],
   "optimization_opportunities": [
     {
-      "route_id": "Alabang, Muntinlupa City_Pacific Rim Cor. Commerce Ave., Filinvest City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines_EV",
-      "origin": "Alabang, Muntinlupa City",
-      "destination": "Pacific Rim Cor. Commerce Ave., Filinvest City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines",
-      "frequency": 13,
-      "current_energy_per_km": 0.352569558355961,
-      "potential_savings_percent": 16.612221107585487
-    },
-    {
-      "route_id": "Alabang, Muntinlupa City_Parkway Ave., Filinvest Corporate City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines_ICE",
-      "origin": "Alabang, Muntinlupa City",
-      "destination": "Parkway Ave., Filinvest Corporate City, Alabang, Muntinlupa City, 1781 Metro Manila, Philippines",
-      "frequency": 3,
-      "current_energy_per_km": 0.3631775846878336,
-      "potential_savings_percent": 19.047888372148194
-    },
-    {
-      "route_id": "Alfonso_Alfonso, Cavite, Philippines_ICE",
-      "origin": "Alfonso",
-      "destination": "Alfonso, Cavite, Philippines",
+      "route_id": "Antipolo_146 P. Oliveros Street, Antipolo City, 1870 Rizal, Philippines_ICE",
+      "origin": "Antipolo",
+      "destination": "146 P. Oliveros Street, Antipolo City, 1870 Rizal, Philippines",
       "frequency": 2,
-      "current_energy_per_km": 0.3496070321954333,
-      "potential_savings_percent": 15.905603523591989
+      "current_energy_per_km": 0.3488766579445998,
+      "potential_savings_percent": 15.318440549131124
     },
     {
-      "route_id": "Alfonso_Bayuyungan Road, Alfonso, Cavite, Philippines_ICE",
-      "origin": "Alfonso",
-      "destination": "Bayuyungan Road, Alfonso, Cavite, Philippines",
+      "route_id": "Antipolo_1870 Marikina-Infanta Hwy, Antipolo City, 1870 Metro Manila, Philippines_ICE",
+      "origin": "Antipolo",
+      "destination": "1870 Marikina-Infanta Hwy, Antipolo City, 1870 Metro Manila, Philippines",
       "frequency": 2,
-      "current_energy_per_km": 0.34951996222653586,
-      "potential_savings_percent": 15.884654515589675
+      "current_energy_per_km": 0.37905633377973247,
+      "potential_savings_percent": 22.060609946373848
     },
     {
-      "route_id": "Alfonso_brgy, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines_ICE",
-      "origin": "Alfonso",
-      "destination": "brgy, Tagaytay - Nasugbu Hwy, Alfonso, Cavite, Philippines",
+      "route_id": "Antipolo_88 Aster Loop St, Antipolo City, 1870 Rizal, Philippines_ICE",
+      "origin": "Antipolo",
+      "destination": "88 Aster Loop St, Antipolo City, 1870 Rizal, Philippines",
       "frequency": 2,
-      "current_energy_per_km": 0.348430186094303,
-      "potential_savings_percent": 15.6215691127692
+      "current_energy_per_km": 0.3483089166214505,
+      "potential_savings_percent": 15.180410144755246
+    },
+    {
+      "route_id": "Antipolo_Antipolo City, 1870 Rizal, Philippines_ICE",
+      "origin": "Antipolo",
+      "destination": "Antipolo City, 1870 Rizal, Philippines",
+      "frequency": 2,
+      "current_energy_per_km": 0.3488324374313624,
+      "potential_savings_percent": 15.307705704492713
+    },
+    {
+      "route_id": "Antipolo_Block 3, Lot 9, Vercelli St, Antipolo City, 1870 Rizal, Philippines_ICE",
+      "origin": "Antipolo",
+      "destination": "Block 3, Lot 9, Vercelli St, Antipolo City, 1870 Rizal, Philippines",
+      "frequency": 2,
+      "current_energy_per_km": 0.3494200180788027,
+      "potential_savings_percent": 15.45012328374009
     }
   ],
   "tradeoff_metrics": {
     "ice": {
-      "energy_efficiency": 28.107879114030425,
-      "emissions": 86.97612228825409,
-      "cost": 96.08801369312788,
+      "energy_efficiency": 28.0789080340965,
+      "emissions": 86.93454964349178,
+      "cost": 96.62438946497664,
       "reliability": 85,
       "infrastructure": 95
     },
     "ev": {
-      "energy_efficiency": 32.35712875097199,
-      "emissions": 89.60126829561356,
-      "cost": 97.11052769155128,
+      "energy_efficiency": 31.893467564634687,
+      "emissions": 89.55060847535707,
+      "cost": 97.62356683864779,
       "reliability": 75,
       "infrastructure": 60
     }
   },
   "summary": {
     "recommended_vehicle_type": "EV",
-    "total_optimization_potential": 83.07193663168454,
+    "total_optimization_potential": 83.31728962849303,
     "most_sensitive_factor": "Distance"
   }
 }

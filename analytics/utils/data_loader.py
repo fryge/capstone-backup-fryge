@@ -4,6 +4,62 @@ Shared utility functions for loading and preprocessing data
 import pandas as pd
 from pathlib import Path
 
+def map_new_to_old_columns(df):
+    """
+    Map new column names from v2 datasets to old format expected by analytics scripts
+    
+    Args:
+        df: DataFrame with new v2 column names
+        
+    Returns:
+        DataFrame with old column names
+    """
+    column_mapping = {
+        'trip_id': 'trip_id',
+        'date_id': 'date_id',
+        'driver_name': 'Driver Name',
+        'stop_number': 'Stop Number',
+        'trip_total_duration_min': 'trip_total_duration_min',
+        'duration_min': 'duration_min',
+        'arrive_at': 'Arrive at',
+        'start_at': 'Start at',
+        'finish_by': 'Finish by',
+        'duration': 'Duration',
+        'distance_km': 'Distance(km)',
+        'load': 'Load',
+        'driver_phone_normalized': 'Driver Phone_normalized',
+        'latitude_new': 'Latitude_new',
+        'longitude_new': 'Longitude_new',
+        'display_name': 'display_name',
+        'geocode_status': 'geocode_status',
+        'same_long_lat': 'same long lat?',
+        'google_status': 'google_status',
+        'google_error': 'google_error',
+        'street_road_name': 'Street / Road Name',
+        'house_building_name': 'House / Building Number or Name',
+        'barangay_estate': 'Barangay / Village / Estate',
+        'city_municipality': 'City / Municipality',
+        'province_metro': 'Province / Metro Area',
+        'postal_code': 'Postal Code',
+        'vehicle_used': 'vehicle_used',
+        'total_distance': 'total_distance',
+        'road_type': 'Road Type',
+        'surface_type': 'Surface Type',
+        'steepness_category': 'Steepness Category',
+        'slope_pct': 'Slope (%)',
+        'elevation_gain_m': 'Elevation Gain (m)',
+        'elevation_loss_m': 'Elevation Loss (m)',
+        'energy_kwh': 'Energy (kWh)',
+        'emissions_kg_co2': 'Emissions (kg CO2)',
+        'type_label': 'Type',
+        'trip_key': 'trip_key'
+    }
+    
+    # Rename columns
+    df_renamed = df.rename(columns=column_mapping)
+    
+    return df_renamed
+
 def load_data():
     """
     Load both ICE and EV datasets and return combined dataframe
@@ -11,13 +67,17 @@ def load_data():
     Returns:
         tuple: (combined_df, ice_df, ev_df)
     """
-    # File paths
-    ice_file = Path(__file__).parent.parent / 'data' / 'ice_stops_master_updated-2.csv'
-    ev_file = Path(__file__).parent.parent / 'data' / 'ev_stops_master_updated-2.csv'
+    # File paths - use new datasets
+    ice_file = Path(__file__).parent.parent / 'data' / 'ICE_v2.csv'
+    ev_file = Path(__file__).parent.parent / 'data' / 'EV_v2.csv'
     
     # Load datasets with low_memory=False to avoid dtype warnings
     ice_data_raw = pd.read_csv(ice_file, low_memory=False)
     ev_data_raw = pd.read_csv(ev_file, low_memory=False)
+    
+    # Map new column names to old format for consistency with analytics scripts
+    ice_data_raw = map_new_to_old_columns(ice_data_raw)
+    ev_data_raw = map_new_to_old_columns(ev_data_raw)
     
     # Add vehicle type identifier
     ice_data_raw['vehicle_type'] = 'ICE'

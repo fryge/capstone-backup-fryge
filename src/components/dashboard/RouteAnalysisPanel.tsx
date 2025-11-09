@@ -181,7 +181,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   
   // Sync internal filter with prop
   useEffect(() => {
-    setRouteAlgorithmFilter(algorithmFilter);
+    setRouteAlgorithmFilter(algorithmFilter || "ev");
   }, [algorithmFilter]);
 
   // Fetch route analysis analytics data
@@ -674,7 +674,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold">Energy Consumption Summary</h3>
                 {analyticsData?.energy_consumption_summary ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                       <MetricCard
                         title="Min Energy"
                         value={`${analyticsData.energy_consumption_summary.min_energy.toFixed(2)} kWh`}
@@ -715,7 +715,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
               <div className="space-y-2">
                 <h3 className="text-lg font-semibold">Energy Consumption Distribution</h3>
                 {analyticsData?.energy_consumption_distribution && analyticsData.energy_consumption_distribution.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={200}>
+                  <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={analyticsData.energy_consumption_distribution}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="range" />
@@ -725,13 +725,11 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
                     No route energy distribution data available.
                   </div>
                 )}
               </div>
-
-
             </CardContent>
           </Card>
 
@@ -1084,7 +1082,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
             </div>
 
             {/* Segment Factor Correlation with Energy */}
-            <div className="space-y-4">
+            {/* <div className="space-y-4">
               <h3 className="text-lg font-semibold">Segment Factor Correlation with Energy</h3>
               <div className="grid grid-cols-1 gap-4">
                 <MetricCard
@@ -1100,13 +1098,13 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
                     : 'N/A'}
                 />
               </div>
-            </div>
+            </div> */}
           </div>
         </CardContent>
       </Card>
 
       {/* PHASE 6: Route Comparison Section */}
-      <Card className="lg:col-span-2">
+      {/* <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Route Comparison</CardTitle>
           <CardDescription>Compare selected routes side-by-side based on key performance indicators.</CardDescription>
@@ -1151,49 +1149,42 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
                     className="h-auto p-0.5"
                     onClick={() => setSelectedRoutesForComparison(prev => prev.filter(id => id !== routeId))}
                   >
-                    x
+                    <X className="h-3 w-3" />
                   </Button>
                 </Badge>
               ))}
             </div>
-          </div>
+            {selectedRoutesForComparison.length === 0 && (
+              <p className="text-center text-gray-500 py-8">Select routes above to compare their performance.</p>
+            )}
 
-          {routesForComparison.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Route ID</TableHead>
-                  <TableHead>Vehicle Type</TableHead>
-                  <TableHead>Distance (km)</TableHead>
-                  <TableHead>Energy (kWh)</TableHead>
-                  <TableHead>Emissions (kg CO2)</TableHead>
-                  <TableHead>Duration (min)</TableHead>
-                  <TableHead>Energy/km (kWh/km)</TableHead>
-                  <TableHead>MCDA Score</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {routesForComparison.map(route => (
-                  <TableRow key={route.route_id}>
-                    <TableCell className="font-mono text-xs text-primary">{route.route_id}</TableCell>
-                    <TableCell>{route.vehicle_type}</TableCell>
-                    <TableCell>{route.distance.toFixed(2)}</TableCell>
-                    <TableCell>{route.energy.toFixed(2)}</TableCell>
-                    <TableCell>{route.emissions.toFixed(2)}</TableCell>
-                    <TableCell>{route.duration.toFixed(2)}</TableCell>
-                    <TableCell>{route.energy_per_km.toFixed(4)}</TableCell>
-                    <TableCell>{route.mcda_score.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">
-              Select routes above to compare their performance.
-            </div>
-          )}
+            {selectedRoutesForComparison.length > 0 && (
+              <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {selectedRoutesForComparison.map(routeId => {
+                  const routeData = [...(analyticsData?.route_rankings.eco_friendly || []), ...(analyticsData?.route_rankings.balanced || [])].find(r => r.route_id === routeId);
+                  if (!routeData) return null;
+
+                  return (
+                    <Card key={routeId} className="p-4">
+                      <CardTitle className="text-lg font-semibold mb-2">Route: {routeId}</CardTitle>
+                      <div className="space-y-2">
+                        <p><strong>Total Distance:</strong> {formatNumber(routeData.total_distance_km, 2)} km</p>
+                        <p><strong>Total Energy:</strong> {formatNumber(routeData.total_energy_kwh, 2)} kWh</p>
+                        <p><strong>Avg. Energy/km:</strong> {formatNumber(routeData.avg_energy_per_km, 2)} kWh/km</p>
+                        <p><strong>Avg. Speed:</strong> {formatNumber(routeData.avg_speed_kmh, 2)} km/h</p>
+                        <p><strong>Max Elevation:</strong> {formatNumber(routeData.max_elevation_m, 2)} m</p>
+                        <p><strong>Min Elevation:</strong> {formatNumber(routeData.min_elevation_m, 2)} m</p>
+                        <p><strong>Elevation Gain:</strong> {formatNumber(routeData.elevation_gain_m, 2)} m</p>
+                        <p><strong>Elevation Loss:</strong> {formatNumber(routeData.elevation_loss_m, 2)} m</p>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

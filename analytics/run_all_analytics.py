@@ -18,8 +18,8 @@ def ensure_directories():
 
 def check_data_files():
     """Verify CSV files exist"""
-    ice_file = Path('data/ice_stops_master_updated-2.csv')
-    ev_file = Path('data/ev_stops_master_updated-2.csv')
+    ice_file = Path('data/ICE_v2.csv')
+    ev_file = Path('data/EV_v2.csv')
     
     if not ice_file.exists():
         print(f"❌ ERROR: {ice_file} not found!")
