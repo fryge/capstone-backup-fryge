@@ -153,8 +153,8 @@ def preprocess_data(df):
     # Categorize slope (FIXED: using correct column name with space)
     df['slope_category'] = pd.cut(
         df['Slope (%)'],
-        bins=[-float('inf'), 2, 5, 10, float('inf')],
-        labels=['Flat (0-2%)', 'Gentle (2-5%)', 'Moderate (5-10%)', 'Steep (>10%)']
+        bins=[-float('inf'), -0.001, 2, 5, 10, float('inf')],
+        labels=['Decline (<0%)', 'Flat (0-2%)', 'Gentle (2-5%)', 'Moderate (5-10%)', 'Steep (>10%)']
     )
     
     # Categorize elevation gain (FIXED: using correct column name with space)

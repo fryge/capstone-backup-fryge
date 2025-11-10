@@ -63,10 +63,10 @@
   "energy_by_elevation": [
     {
       "category": "Flat (0-50m gain)",
-      "ice_energy": 1.165,
-      "ev_energy": 1.026,
-      "ice_energy_per_km": 0.362,
-      "ev_energy_per_km": 0.323
+      "ice_energy": 1.156,
+      "ev_energy": 0.94,
+      "ice_energy_per_km": 0.37,
+      "ev_energy_per_km": 0.324
     },
     {
       "category": "Low Rise (50-150m)",
@@ -92,11 +92,18 @@
   ],
   "energy_by_slope": [
     {
+      "slope_category": "Decline (<0%)",
+      "ice_energy": 2.035,
+      "ev_energy": 1.398,
+      "ice_energy_per_km": 0.367,
+      "ev_energy_per_km": 0.32
+    },
+    {
       "slope_category": "Flat (0-2%)",
-      "ice_energy": 2.309,
-      "ev_energy": 1.619,
-      "ice_energy_per_km": 0.362,
-      "ev_energy_per_km": 0.321
+      "ice_energy": 2.542,
+      "ev_energy": 1.748,
+      "ice_energy_per_km": 0.358,
+      "ev_energy_per_km": 0.322
     },
     {
       "slope_category": "Gentle (2-5%)",

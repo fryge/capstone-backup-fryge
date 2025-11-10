@@ -165,26 +165,21 @@ def generate():
     # Merge EV and ICE data
     per_vehicle_data = []
     all_vehicles = set(ev_per_vehicle['vehicle_used'].tolist() + ice_per_vehicle['vehicle_used'].tolist())
-    
     for vehicle in all_vehicles:
         ev_row = ev_per_vehicle[ev_per_vehicle['vehicle_used'] == vehicle]
         ice_row = ice_per_vehicle[ice_per_vehicle['vehicle_used'] == vehicle]
-        
-        distance = float(ev_row['Distance(km)'].iloc[0]) if len(ev_row) > 0 else (float(ice_row['Distance(km)'].iloc[0]) if len(ice_row) > 0 else 0)
+        # Sum distances from both EV and ICE trips
+        distance_ev = float(ev_row['Distance(km)'].iloc[0]) if len(ev_row) > 0 else 0
+        distance_ice = float(ice_row['Distance(km)'].iloc[0]) if len(ice_row) > 0 else 0
+        total_distance = distance_ev
         ev_emissions_kg = float(ev_row['Emissions (kg CO2)'].iloc[0]) if len(ev_row) > 0 else 0
         ice_emissions_kg = float(ice_row['Emissions (kg CO2)'].iloc[0]) if len(ice_row) > 0 else 0
-        
         # Calculate prevented emissions and trees saved
         prevented_kg = ice_emissions_kg - ev_emissions_kg
         trees_saved = round(prevented_kg / 22) if prevented_kg > 0 else 0  # 22 kg CO2 per tree per year
-        
-        # Determine actual vehicle type based on emissions data
-        actual_vehicle_type = "EV" if ev_emissions_kg > 0 else "ICE"
-
         # Calculate emissions intensity for EV and ICE separately
-        per_vehicle_emissions_intensity_ev = (ev_emissions_kg / distance) if distance > 0 else 0
-        per_vehicle_emissions_intensity_ice = (ice_emissions_kg / distance) if distance > 0 else 0
-
+        per_vehicle_emissions_intensity_ev = (ev_emissions_kg / total_distance) if total_distance > 0 else 0
+        per_vehicle_emissions_intensity_ice = (ice_emissions_kg / total_distance) if total_distance > 0 else 0
         # Risk bands based on comparison to 0.231 kg/km standard
         def calculate_risk_band(intensity):
             if intensity > 0.25:  # Worse than industry standard
@@ -193,20 +188,18 @@ def generate():
                 return "Medium"
             else:  # Better than industry standard
                 return "Low"
-        
         risk_band_ev = calculate_risk_band(per_vehicle_emissions_intensity_ev)
         risk_band_ice = calculate_risk_band(per_vehicle_emissions_intensity_ice)
-
+    
         per_vehicle_data.append({
             'vehicle_plate': vehicle,
-            'total_distance': distance,
+            'total_distance': total_distance,
             'ice_emissions_kg': ice_emissions_kg,
             'ev_emissions_kg': ev_emissions_kg,
             'prevented_kg': prevented_kg,
             'trees_saved': trees_saved,
             'risk_band_ev': risk_band_ev,
-            'risk_band_ice': risk_band_ice,
-            'actual_vehicle_type': actual_vehicle_type
+            'risk_band_ice': risk_band_ice
         })
     
     # 8. GLEC Compliance (assuming GLEC framework standard is 0.231 kg CO2/km for light vehicles - Philippines baseline)

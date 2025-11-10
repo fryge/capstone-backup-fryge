@@ -54,7 +54,7 @@ def generate():
         })
     
     # 2. Energy by Elevation Gain
-    elevation_bins = [0, 50, 150, 300, float('inf')]
+    elevation_bins = [-0.001, 50, 150, 300, float('inf')]
     elevation_labels = ['Flat (0-50m gain)', 'Low Rise (50-150m)', 'Moderate (150-300m)', 'High Climb (300m+)']
     combined_data['elevation_category'] = pd.cut(
         combined_data['Elevation Gain(m)'], 
