@@ -37,27 +37,30 @@ def generate():
     pollution_prevented = total_emissions_ice - total_emissions_ev
     reduction_percentage = (pollution_prevented / total_emissions_ice * 100) if total_emissions_ice > 0 else 0
     
-    # Pollution Prevented for EV (contextual)
+    # Pollution Prevented (contextual, potential savings views)
+    # Prepare raw totals used for contextual comparisons
     total_distance_ev_raw = float(ev_data_raw['Distance(km)'].sum())
-    total_emissions_ev_raw = float(ev_data_raw['Emissions (kg CO2)'].sum())
-    pollution_prevented_ev_contextual = (total_distance_ev_raw * 0.231) - total_emissions_ev_raw
-
-    # Pollution Prevented for ICE (contextual)
     total_distance_ice_raw = float(ice_data_raw['Distance(km)'].sum())
+    total_emissions_ev_raw = float(ev_data_raw['Emissions (kg CO2)'].sum())
     total_emissions_ice_raw = float(ice_data_raw['Emissions (kg CO2)'].sum())
-    
-    # Avoid division by zero
+
+    # EV contextual pollution prevented:
+    # "If our EV trips were driven by ICE with our ICE fleet’s intensity, how much would we have emitted extra?"
+    emissions_intensity_ice_for_context = (total_emissions_ice / total_distance_ice_raw) if total_distance_ice_raw > 0 else 0
+    pollution_prevented_ev_contextual = max(0.0, (total_distance_ev_raw * emissions_intensity_ice_for_context) - total_emissions_ev_raw)
+
+    # ICE contextual potential savings:
+    # "If our ICE trips were driven by EVs with our EV fleet’s intensity, how much could have been saved?"
     if total_distance_ev_raw > 0:
-        pollution_prevented_ice_contextual = total_emissions_ice_raw - (total_distance_ice_raw * (total_emissions_ev_raw / total_distance_ev_raw))
+        hypothetical_ev_for_ice = total_distance_ice_raw * (total_emissions_ev_raw / total_distance_ev_raw)
+        pollution_prevented_ice_contextual = max(0.0, total_emissions_ice_raw - hypothetical_ev_for_ice)
     else:
-        pollution_prevented_ice_contextual = 0 # Or handle as appropriate if EV distance is zero
+        pollution_prevented_ice_contextual = 0.0
     
     # 2. Emissions Intensity (per km)
     total_distance_ice = float(ice_data_raw['Distance(km)'].sum())
     total_distance_ev = float(ev_data_raw['Distance(km)'].sum())
     total_distance_combined = float(combined_data_filtered['Distance(km)'].sum())
-    
-    total_distance_ev_raw = float(ev_data_raw['Distance(km)'].sum())
     
     emissions_intensity_ice = total_emissions_ice / total_distance_ice if total_distance_ice > 0 else 0
     emissions_intensity_ev = total_emissions_ev / total_distance_ev if total_distance_ev > 0 else 0

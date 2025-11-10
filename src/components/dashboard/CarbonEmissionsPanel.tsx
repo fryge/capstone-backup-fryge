@@ -139,6 +139,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
     }
   })();
   const industryAvgIntensity = GLEC_STANDARD_KG_CO2_PER_KM; // Using GLEC standard as industry average
+  const iceEmissionIntensityFleet = analyticsData?.summary?.emissions_intensity_ice || 0; // Get ICE fleet's emission intensity
   const glecCompliance = (() => {
     if (algorithmFilter === "ev") {
       return analyticsData?.summary?.glec_compliance_score_ev || 0;
@@ -377,9 +378,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                   })()}
                   subtitle={(() => {
                     if (algorithmFilter === "ev") {
-                      return `EV baseline: ${GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂e/km`;
+                      return `EV baseline: ${iceEmissionIntensityFleet.toFixed(3)} kg CO₂e/km`;
                     } else if (algorithmFilter === "ice") {
-                      return `ICE baseline: ${emissionsIntensity.toFixed(3)} kg CO₂e/km`;
+                      return `Potential savings if ICE trips were EV`;
                     } else {
                       return `vs. Gas Cars: ${reductionPercentage.toFixed(0)}% Less`;
                     }
@@ -391,9 +392,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
             <TooltipContent>
               {(() => {
                 if (algorithmFilter === "ev") {
-                  return <p>Pollution Prevented: Emissions saved by EV fleet compared to equivalent ICE vehicle travel (using Industry Avg baseline).</p>;
+                  return <p>Pollution Prevented: Emissions saved by EV fleet compared to equivalent ICE vehicle travel (using Your ICE Fleet baseline).</p>;
                 } else if (algorithmFilter === "ice") {
-                  return <p>Pollution Prevented: Potential emissions saved if ICE fleet travel was completed by equivalent EV vehicles (using Your ICE Fleet baseline).</p>;
+                  return <p>Pollution Prevented: Potential CO₂e savings if ICE fleet travel was completed by equivalent EV vehicles (using Your ICE Fleet baseline).</p>;
                 } else {
                   return <p>Pollution Prevented: ICE baseline − EV actual (never below 0).</p>;
                 }
@@ -483,56 +484,9 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
           <CardContent>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* LEFT: Metrics Grid */}
-              <div className="space-y-4">
-                {/* Emissions */}
-                <Card className="p-4 bg-gradient-to-br from-green-50/50 to-blue-50/50 dark:from-green-950/20 dark:to-blue-950/20">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Leaf className="h-4 w-4 text-success" />
-                        <h4 className="font-semibold text-sm">Emissions</h4>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">EV Average:</span>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-sm font-medium underline decoration-dotted cursor-help">0.089 kg CO₂/km</span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Your fleet's average CO₂ emissions per kilometer for Electric Vehicles.</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">ICE Average:</span>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-sm font-medium underline decoration-dotted cursor-help">0.245 kg CO₂/km</span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Your fleet's average CO₂ emissions per kilometer for Internal Combustion Engine vehicles.</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <div className="flex justify-between items-center pt-1 border-t">
-                          <span className="text-xs text-muted-foreground">GLEC Standard:</span>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-sm font-medium text-success underline decoration-dotted cursor-help">&lt; {GLEC_STANDARD_KG_CO2_PER_KM} kg CO₂/km</span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>The GLEC Framework's recommended maximum CO₂ emissions per kilometer for compliance.</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-
+              <div className="space-y-4 h-full flex flex-col">
                 {/* Energy Efficiency */}
-                <Card className="p-4 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
+                <Card className="p-4 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20 flex-grow">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
@@ -544,7 +498,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                           <span className="text-xs text-muted-foreground">EV Average:</span>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ev_efficiency?.toFixed(1)} km/kWh</span>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ev_efficiency?.toFixed(3)} km/kWh</span>
                             </TooltipTrigger>
                             <TooltipContent>
                               <p>Your fleet's average energy efficiency for Electric Vehicles (kilometers per kilowatt-hour).</p>
@@ -555,7 +509,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                           <span className="text-xs text-muted-foreground">ICE Average:</span>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ice_efficiency?.toFixed(1)} km/L</span>
+                              <span className="text-sm font-medium underline decoration-dotted cursor-help">{analyticsData?.summary?.ice_efficiency?.toFixed(3)} km/L</span>
                             </TooltipTrigger>
                             <TooltipContent>
                               <p>Your fleet's average fuel efficiency for Internal Combustion Engine vehicles (kilometers per liter).</p>
@@ -579,7 +533,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                 </Card>
 
                 {/* Emission Intensity */}
-                <Card className="p-4 bg-gradient-to-br from-orange-50/50 to-yellow-50/50 dark:from-orange-950/20 dark:to-yellow-950/20">
+                <Card className="p-4 bg-gradient-to-br from-orange-50/50 to-yellow-50/50 dark:from-orange-950/20 dark:to-yellow-950/20 flex-grow">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
@@ -827,7 +781,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
               config={{
                 treeSavings: {
                   label: "Tree Savings",
-                  color: "hsl(var(--chart-2))", // Use a single color for net savings
+                  color: "#FBBF24", // Use a single color for net savings
                 },
               }}
               className="h-[420px] w-full"
@@ -859,7 +813,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                       iconSize={12}
                       wrapperStyle={{ paddingTop: '15px', fontSize: '13px' }}
                     />
-                    <Bar dataKey="treeSavings" fill="var(--color-treeSavings)" radius={4} name="Tree Savings" maxBarSize={40} />
+                    <Bar dataKey="treeSavings" fill="#22c55e" radius={4} name="Tree Savings" maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
