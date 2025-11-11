@@ -23,6 +23,7 @@ import {
   ComposedChart,
   RectangleProps,
   ZAxis,
+  Treemap,
 } from "recharts";
 
 interface RouteAnalyticsData {
@@ -279,6 +280,20 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   const routeEnergyDistData = useMemo(() => {
     if (!analyticsData?.route_energy_distribution) return [];
     return analyticsData.route_energy_distribution;
+  }, [analyticsData]);
+
+  // Data for treemap visualization
+  const treemapData = useMemo(() => {
+    if (!analyticsData?.route_energy_distribution) return [];
+    
+    return analyticsData.route_energy_distribution.map(item => ({
+      name: item.energy_range,
+      count: item.count,
+      efficiency: item.count > 0 ? (100 - item.count * 0.5) : 0, // Mock efficiency calculation
+      percentage: analyticsData.route_energy_distribution.reduce((sum, i) => sum + i.count, 0) > 0 
+        ? ((item.count / analyticsData.route_energy_distribution.reduce((sum, i) => sum + i.count, 0)) * 100).toFixed(1)
+        : '0.0'
+    }));
   }, [analyticsData]);
 
 
@@ -728,74 +743,71 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
                   <div className="h-[300px] flex items-center justify-center text-muted-foreground">
                     No route energy distribution data available.
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+            )}
+          </div>
+          
+          {/* Interactive Treemap Visualization */} 
+          <div className="space-y-2 mt-6"> 
+            <h3 className="text-lg font-semibold">Route Distribution Treemap</h3> 
+            <div className="text-xs text-muted-foreground mb-2"> 
+              Size = number of routes | Color intensity = energy efficiency 
+            </div> 
+            <ResponsiveContainer width="100%" height={400}> 
+              <Treemap 
+                data={treemapData} 
+                dataKey="count" 
+                aspectRatio={4/3} 
+                stroke="#fff" 
+                fill="hsl(var(--chart-1))" 
+              > 
+                <ChartTooltip 
+                  content={({ active, payload }) => { 
+                    if (active && payload && payload.length) { 
+                      const data = payload[0].payload; 
+                      return ( 
+                        <div className="bg-background border rounded-lg shadow-lg p-3"> 
+                          <p className="font-semibold">{data.name}</p> 
+                          <p className="text-xs">Routes: {data.count.toLocaleString()}</p> 
+                          <p className="text-xs">Avg Efficiency: {data.efficiency.toFixed(3)} kWh/km</p> 
+                          <p className="text-xs text-green-600">{data.percentage}% of total</p> 
+                        </div> 
+                      ); 
+                    } 
+                    return null; 
+                  }} 
+                /> 
+              </Treemap> 
+            </ResponsiveContainer> 
+          </div>
+        </CardContent>
+      </Card>
 
-        {/* Route Density Heatmap with Top 10 Most Traveled Routes - Full Width */}
+        {/* Energy & Emissions Hotspots Heatmap - Full Width */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Route Density Analysis</CardTitle>
+            <CardTitle>Energy & Emissions Hotspots</CardTitle>
             <CardDescription>
-              Geographic density heatmap with top 10 most frequently traveled routes
+              Geographic heatmap of areas with highest energy consumption and/or carbon emissions. 
+              Segment-level data shows energy intensity as colored lines (green=low, yellow=medium, red=high).
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-              {/* Heatmap Visualization */}
-              <div className="lg:col-span-3 min-h-[400px]">
-                <RouteHeatmap />
-              </div>
-
-              {/* Top 10 Most Traveled Routes */}
-              <div className="lg:col-span-2 space-y-4">
-                <h3 className="text-base font-semibold text-foreground">Top Routes by Elevation/Energy</h3>
-                <div className="space-y-3 max-h-[356px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-                  {topElevationEnergyRoutes.map((item, index) => (
-                    <div 
-                      key={index} 
-                      className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-muted/40 to-muted/20 hover:from-muted/60 hover:to-muted/40 transition-all cursor-pointer border border-border/50 hover:border-border"
-                    >
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <Badge 
-                          variant="secondary" 
-                          className="text-xs font-bold shrink-0 min-w-[36px] justify-center bg-primary/10 text-primary border border-primary/20"
-                        >
-                          #{index + 1}
-                        </Badge>
-                        <div className="flex-1 min-w-0">
-                          <span className="text-sm font-medium truncate block">Route {item.route_id}</span>
-                          <span className="text-xs text-muted-foreground">Elevation: {item.avg_elevation_gain?.toFixed(0)}m, Energy: {item.avg_energy?.toFixed(1)}kWh</span>
-                        </div>
-                      </div>
-                      <div 
-                        className={`w-3 h-3 rounded-full shrink-0 shadow-lg ${
-                          (item.avg_elevation_gain + item.avg_energy) > 200 
-                            ? "bg-destructive shadow-destructive/50" 
-                            : (item.avg_elevation_gain + item.avg_energy) > 100 
-                            ? "bg-yellow-500 shadow-yellow-500/50" 
-                            : "bg-green-500 shadow-green-500/50"
-                        }`}
-                      ></div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 pt-4 border-t space-y-2">
-                  <p className="text-xs font-semibold text-foreground">Elevation/Energy Legend:</p>
-                  <div className="flex flex-wrap gap-3 text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full bg-destructive shadow-sm"></div>
-                      <span className="text-muted-foreground">High (Elevation/Energy)</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full bg-warning shadow-sm"></div>
-                      <span className="text-muted-foreground">Medium (Elevation/Energy)</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full bg-success shadow-sm"></div>
-                      <span className="text-muted-foreground">Low (Elevation/Energy)</span>
-                    </div>
+            <div className="min-h-[400px]">
+              <RouteHeatmap />
+              <div className="mt-4 pt-2 border-t space-y-2">
+                <p className="text-xs font-semibold text-foreground">Heatmap Legend:</p>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-sm"></div>
+                    <span className="text-muted-foreground">High Energy/Emissions</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 shadow-sm"></div>
+                    <span className="text-muted-foreground">Medium</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-sm"></div>
+                    <span className="text-muted-foreground">Low</span>
                   </div>
                 </div>
               </div>
@@ -804,148 +816,7 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
         </Card>
       </div>
 
-      {/* Route Performance Cards */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <CardTitle>Route Performance Overview</CardTitle>
-              <CardDescription>
-                High-level metrics for individual routes from PostgreSQL data warehouse
-              </CardDescription>
-            </div>
-          </div>
-          
-          {/* Filters and Search */}
-          <div className="flex flex-col sm:flex-row gap-3 mt-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by Route ID or Vehicle ID..."
-                value={routeSearch}
-                onChange={(e) => {
-                  setRouteSearch(e.target.value);
-                  setRouteCurrentPage(1);
-                }}
-                className="pl-9"
-              />
-            </div>
-            <Select value={routeAlgorithmFilter} onValueChange={(value) => {
-              setRouteAlgorithmFilter(value);
-              setRouteCurrentPage(1);
-            }}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Algorithm Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ev">EV Only</SelectItem>
-                <SelectItem value="ice">ICE Only</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={routeSortBy} onValueChange={setRouteSortBy}>
-              <SelectTrigger className="w-full sm:w-[200px]">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="routeId">Route ID</SelectItem>
-                <SelectItem value="energy-high">Energy (High to Low)</SelectItem>
-                <SelectItem value="energy-low">Energy (Low to High)</SelectItem>
-                <SelectItem value="distance-high">Distance (High to Low)</SelectItem>
-                <SelectItem value="distance-low">Distance (Low to High)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="text-sm text-muted-foreground">
-              Showing {((routeCurrentPage - 1) * routesPerPage) + 1}-{Math.min(routeCurrentPage * routesPerPage, filteredRoutes.length)} of {filteredRoutes.length} routes
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-              {paginatedRoutes.map((route) => (
-              <Card key={`${route.routeId}-${route.vehicleId}`} className="bg-muted/30">
-                <CardContent className="p-4 space-y-3">
-                  <div>
-                    <span className="font-mono text-sm font-semibold text-primary">{route.routeId}</span>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Vehicle</span>
-                      <span className="font-mono font-medium">{route.vehicleId}</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <Route className="h-3 w-3" />
-                        Distance
-                      </span>
-                      <span className="font-semibold">{route.totalDistance} km</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <Zap className="h-3 w-3" />
-                        Energy
-                      </span>
-                      <span className="font-semibold">{route.totalEnergy} kWh</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3" />
-                        Segments
-                      </span>
-                      <span className="font-semibold">{route.totalSegments}</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <Mountain className="h-3 w-3" />
-                        Slope
-                      </span>
-                      <Badge variant="outline" className="text-xs h-5">
-                        {route.avgSlopeCategory}
-                      </Badge>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          
-          {/* Pagination for Routes */}
-          {totalRoutePages > 1 && (
-            <div className="flex items-center justify-between mt-6 pt-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Page {routeCurrentPage} of {totalRoutePages}
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setRouteCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={routeCurrentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setRouteCurrentPage(p => Math.min(totalRoutePages, p + 1))}
-                  disabled={routeCurrentPage === totalRoutePages}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </div>
-            </div>
-          )}
-          </div>
-        </CardContent>
-      </Card>
+
 
       {/* Segment-Level Details Table */}
       <Card>

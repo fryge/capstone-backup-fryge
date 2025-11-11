@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Popup, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import 'leaflet.heat';
+import { loadSegments } from '@/lib/utils';
 
 interface HeatmapPoint {
   lat: number;
@@ -24,80 +27,145 @@ interface Route {
   path: [number, number][];  // NEW: Added path field
 }
 
+interface Segment {
+  segment_id: string;
+  trip_id: string;
+  start: [number, number];
+  end: [number, number];
+  energy: number;
+  emissions: number;
+}
+
+interface SegmentData {
+  segment_id: string;
+  trip_id: string;
+  start: [number, number];
+  end: [number, number];
+  energy: number;
+  emissions: number;
+}
+
 const RouteHeatmap = () => {
   const [heatmapData, setHeatmapData] = useState<HeatmapPoint[]>([]);
   const [topRoutes, setTopRoutes] = useState<Route[]>([]);
+  const [segments, setSegments] = useState<Segment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [error, setError] = useState<string>('');
   const position: [number, number] = [14.5995, 120.9842]; // Metro Manila coordinates
 
   useEffect(() => {
-    const fetchHeatmapData = async () => {
+    const fetchData = async () => {
       try {
-        console.log('Fetching heatmap data...');
-        const response = await fetch('/analytics/route_analysis_analytics.json');
+        setLoadingProgress(10);
         
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
+        // Load segments data
+        const segmentsData = await loadSegments();
+        setLoadingProgress(30);
         
-        const data = await response.json();
-        console.log('Analytics data loaded:', data);
+        // Process segment data for heatmap and routes
+        let heatmapPoints: { lat: number; lon: number; intensity: number }[] = [];
+        let routeList: Route[] = [];
+        // Stricter Metro Manila bounds for filtering
+        const minLat = 14.4, maxLat = 14.9, minLon = 120.9, maxLon = 121.2;
+        let maxIntensity = 0;
+        let filteredCount = 0;
         
-        // Get heatmap data
-        const heatmap = data.heatmap_data || [];
-        console.log('Heatmap points:', heatmap.length);
-        setHeatmapData(heatmap);
+        // Group segments by trip_id to create routes
+        const trips: Record<string, typeof segmentsData> = {};
+        segmentsData.forEach(segment => {
+          const tripId = segment.trip_id;
+          if (!trips[tripId]) trips[tripId] = [];
+          trips[tripId].push(segment);
+        });
         
-        // Get top routes from route_rankings
-        const allRoutes = [
-          ...(data.route_rankings?.eco_friendly || []),
-          ...(data.route_rankings?.balanced || []),
-          ...(data.route_rankings?.time_critical || [])
-        ];
+        setLoadingProgress(50);
+
+        Object.entries(trips).forEach(([tripId, segments]) => {
+          let path: [number, number][] = [];
+          let totalEnergy = 0;
+          let totalEmissions = 0;
+          
+          segments.forEach(segment => {
+            const startLat = segment.start[0];
+            const startLon = segment.start[1];
+            const endLat = segment.end[0];
+            const endLon = segment.end[1];
+            const energy = segment.energy;
+            const emissions = segment.emissions;
+            
+            // Use start point for heatmap (filter out invalid coordinates)
+            if (startLat !== 0 && startLon !== 0 && 
+                startLat >= minLat && startLat <= maxLat && 
+                startLon >= minLon && startLon <= maxLon) {
+              heatmapPoints.push({ lat: startLat, lon: startLon, intensity: energy });
+              path.push([startLat, startLon]);
+              if (energy > maxIntensity) maxIntensity = energy;
+            } else {
+              filteredCount++;
+            }
+            
+            // Add end point to complete the path (if valid)
+            if (endLat !== 0 && endLon !== 0) {
+              path.push([endLat, endLon]);
+            }
+            
+            totalEnergy += energy;
+            totalEmissions += emissions;
+          });
+          
+          if (path.length > 1) {
+            routeList.push({
+              route_id: tripId,
+              origin: segments[0]?.trip_id || tripId,
+              destination: segments[segments.length-1]?.trip_id || tripId,
+              distance: 0, // We don't have total distance in this format
+              energy: totalEnergy,
+              emissions: totalEmissions,
+              path,
+            });
+          }
+        });
         
-        // Sort by energy descending (high energy first) and get top 20
-        const sortedRoutes = allRoutes
-          .sort((a: Route, b: Route) => b.energy - a.energy)
-          .slice(0, 20);
+        setLoadingProgress(70);
         
-        console.log('Top routes:', sortedRoutes.length);
-        setTopRoutes(sortedRoutes);
+        // Sort by intensity and prepare for rendering
+        heatmapPoints.sort((a, b) => b.intensity - a.intensity);
+        heatmapPoints = heatmapPoints.slice(0, 200); // Limit to top 200 points for performance
+        routeList.sort((a, b) => b.energy - a.energy);
+        routeList = routeList.slice(0, 5); // Top 5 routes for performance
+
+        console.log(`[RouteHeatmap] Loaded ${heatmapPoints.length} heatmap points (filtered ${filteredCount}), ${routeList.length} routes, max intensity: ${maxIntensity}`);
+
+        setLoadingProgress(90);
+        setHeatmapData(heatmapPoints);
+        setTopRoutes(routeList);
+        setSegments(segmentsData.slice(0, 20)); // Sample 20 segments for table
         
-        if (heatmap.length === 0 && sortedRoutes.length === 0) {
+        setLoadingProgress(100);
+        if (heatmapPoints.length === 0 && routeList.length === 0 && segmentsData.length === 0) {
           setError('No route data available to display');
         }
       } catch (error) {
-        console.error('Error loading heatmap data:', error);
         setError(`Failed to load data: ${error instanceof Error ? error.message : 'Unknown error'}`);
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchHeatmapData();
+    fetchData();
   }, []);
-
-  const getColorForEnergy = (energy: number, maxEnergy: number): string => {
-    const normalized = energy / maxEnergy;
-    
-    if (normalized > 0.6) return '#ef4444'; // High energy - red
-    if (normalized > 0.3) return '#f59e0b'; // Medium energy - orange
-    return '#22c55e'; // Low energy - green
-  };
-
-  const getColorForIntensity = (intensity: number): string => {
-    const normalized = Math.min(intensity / 10, 1);
-    
-    if (normalized > 0.7) return '#ef4444';
-    if (normalized > 0.4) return '#f59e0b';
-    return '#22c55e';
-  };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full w-full bg-muted/20 rounded-lg" style={{ minHeight: '400px' }}>
-        <div className="text-sm text-muted-foreground">Loading map data...</div>
+      <div className="flex flex-col items-center justify-center h-full w-full bg-muted/20 rounded-lg" style={{ minHeight: '400px' }}>
+        <div className="text-sm text-muted-foreground mb-2">Loading map data...</div>
+        <div className="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div 
+            className="h-full bg-blue-500 transition-all duration-300 ease-out"
+            style={{ width: `${loadingProgress}%` }}
+          />
+        </div>
+        <div className="text-xs text-muted-foreground mt-1">{loadingProgress}%</div>
       </div>
     );
   }
@@ -110,8 +178,6 @@ const RouteHeatmap = () => {
     );
   }
 
-  const maxEnergy = Math.max(...topRoutes.map(r => r.energy), 1);
-
   return (
     <MapContainer 
       center={position} 
@@ -119,117 +185,128 @@ const RouteHeatmap = () => {
       style={{ height: '100%', width: '100%', minHeight: '400px' }}
       className="rounded-lg z-0"
     >
+      <HeatmapContent heatmapData={heatmapData} topRoutes={topRoutes} segments={segments} />
+    </MapContainer>
+  );
+};
+
+interface HeatmapContentProps {
+  heatmapData: HeatmapPoint[];
+  topRoutes: Route[];
+}
+
+const HeatmapContent = ({ heatmapData, topRoutes, segments }: HeatmapContentProps & { segments: Segment[] }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map || !heatmapData || heatmapData.length === 0) return;
+
+    const points = heatmapData.map((dataPoint) => [
+      dataPoint.lat,
+      dataPoint.lon,
+      dataPoint.intensity,
+    ]);
+
+    const heatLayer = L.heatLayer(points as L.LatLng.HeatLatLngTuple[], {
+      radius: 25,
+      blur: 15,
+      maxZoom: 17,
+      gradient: {
+        0.0: 'blue',
+        0.4: 'lime',
+        0.7: 'yellow',
+        1.0: 'red'
+      }
+    }).addTo(map);
+
+    return () => {
+      map.removeLayer(heatLayer);
+    };
+  }, [map, heatmapData]);
+
+  const getColorForEnergy = (energy: number, maxEnergy: number): string => {
+    const normalized = energy / maxEnergy;
+    
+    if (normalized > 0.6) return '#ef4444'; // High energy - red
+    if (normalized > 0.3) return '#f59e0b'; // Medium energy - orange
+    return '#22c55e'; // Low energy - green
+  };
+
+  const maxEnergy = Math.max(...topRoutes.map(r => r.energy), 1);
+
+  return (
+    <>
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
       
-      {/* Auto-fit bounds to routes */}
-      <AutoFitBounds topRoutes={topRoutes} />
-      
-      {/* Render routes as polylines using the actual path coordinates */}
-      {topRoutes.map((route, index) => {
-        if (!route.path || route.path.length < 2) {
-          console.warn(`Route ${route.route_id} has no valid path`);
-          return null;
-        }
-        const color = getColorForEnergy(route.energy, maxEnergy);
-        const normalized = route.energy / maxEnergy;
-        const weight = normalized > 0.6 ? 6 : normalized > 0.3 ? 5 : 4;
+      {/* Render segments as colored lines - limited to top segments for performance */}
+      {segments
+        .filter(segment => 
+          segment.start[0] !== 0 && segment.start[1] !== 0 && 
+          segment.end[0] !== 0 && segment.end[1] !== 0 &&
+          segment.energy > 0 // Only show segments with actual energy data
+        )
+        .slice(0, 10) // Limit to top 10 segments for performance
+        .map((segment) => {
+        const maxEnergy = Math.max(...segments.map(s => s.energy), 1);
+        const color = segment.energy > maxEnergy * 0.6 ? '#ef4444' : 
+                     segment.energy > maxEnergy * 0.3 ? '#f59e0b' : '#22c55e';
         
         return (
           <Polyline
-            key={`route-${route.route_id}-${index}`}
-            positions={route.path}  // Use the path: [[lat, lon], ...]
+            key={segment.segment_id}
+            positions={[segment.start, segment.end]}
             color={color}
-            weight={weight}
-            opacity={0.8}
-            className="route-line"
+            weight={2}
+            opacity={0.6}
           >
             <Popup>
-              <div className="text-sm space-y-1">
-                <strong className="text-base">{route.route_id}</strong>
-                <div><strong>Origin:</strong> {route.origin}</div>
-                <div><strong>Destination:</strong> {route.destination}</div>
-                <div><strong>Distance:</strong> {route.distance.toFixed(1)} km</div>
-                <div className="flex items-center gap-2">
-                  <strong>Energy:</strong> 
-                  <span className={normalized > 0.6 ? 'text-red-600 font-bold' : normalized > 0.3 ? 'text-orange-600 font-bold' : 'text-green-600'}>
-                    {route.energy.toFixed(1)} kWh
-                  </span>
-                </div>
-                <div><strong>Emissions:</strong> {route.emissions.toFixed(1)} kg CO₂</div>
-                <div className="text-xs mt-2 pt-2 border-t">
-                  <span className={`inline-block px-2 py-1 rounded ${
-                    normalized > 0.6 ? 'bg-red-100 text-red-800' : 
-                    normalized > 0.3 ? 'bg-orange-100 text-orange-800' : 
-                    'bg-green-100 text-green-800'
-                  }`}>
-                    {normalized > 0.6 ? 'High Energy' : normalized > 0.3 ? 'Medium Energy' : 'Low Energy'}
-                  </span>
-                </div>
+              <div>
+                <strong>Segment ID:</strong> {segment.segment_id}<br/>
+                <strong>Trip ID:</strong> {segment.trip_id}<br/>
+                <strong>Energy:</strong> {segment.energy.toFixed(2)} kWh<br/>
+                <strong>Emissions:</strong> {segment.emissions.toFixed(2)} kg
               </div>
             </Popup>
           </Polyline>
         );
       })}
       
-      {/* Render heatmap points as road segments with high energy consumption */}
-      {heatmapData.length > 0 && heatmapData
-        .filter(point => point.intensity > 0)
-        .map((point, index) => (
-          <CircleMarker
-            key={`marker-${index}`}
-            center={[point.lat, point.lon]}
-            radius={point.intensity > 8 ? 6 : 4}
-            fillColor={getColorForIntensity(point.intensity)}
-            color="white"
-            weight={1}
-            fillOpacity={0.8}
-          >
-            <Popup>
-              <div className="text-sm space-y-1">
-                <strong>High Energy Road Segment</strong>
-                <div>Energy Consumption: {point.intensity.toFixed(1)} kWh</div>
-                {point.avg_distance && <div>Average Distance: {point.avg_distance.toFixed(1)} km</div>}
-                {point.avg_elevation && <div>Average Elevation Gain: {point.avg_elevation.toFixed(1)} m</div>}
-                {point.origin && <div>Origin: {point.origin}</div>}
-                {point.destination && <div>Destination: {point.destination}</div>}
-                {point.sample_routes && point.sample_routes.length > 0 && (
-                  <div>Sample Routes: {point.sample_routes.join(', ')}</div>
-                )}
-                <div className="text-xs text-muted-foreground mt-1">
-                  {point.lat.toFixed(4)}, {point.lon.toFixed(4)}
-                </div>
-              </div>
-            </Popup>
-          </CircleMarker>
-        ))}
+
       
       {/* Show message if no data */}
-      {topRoutes.length === 0 && heatmapData.length === 0 && (
+      {topRoutes.length === 0 && heatmapData.length === 0 && segments.length === 0 && (
         <div className="leaflet-top leaflet-right" style={{ marginTop: '60px', marginRight: '10px' }}>
           <div className="bg-white p-3 rounded shadow text-sm">
             No route data available
           </div>
         </div>
       )}
-    </MapContainer>
+      
+      {/* Segment Energy Legend */}
+      {segments.length > 0 && (
+        <div className="leaflet-bottom leaflet-left" style={{ marginBottom: '20px', marginLeft: '10px' }}>
+          <div className="bg-white p-3 rounded shadow text-sm">
+            <div className="font-semibold mb-2">Energy Intensity</div>
+            <div className="flex items-center mb-1">
+              <div className="w-4 h-1 bg-green-500 mr-2"></div>
+              <span>Low</span>
+            </div>
+            <div className="flex items-center mb-1">
+              <div className="w-4 h-1 bg-yellow-500 mr-2"></div>
+              <span>Medium</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-4 h-1 bg-red-500 mr-2"></div>
+              <span>High</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
-};
-
-// Component for auto-fitting bounds
-const AutoFitBounds = ({ topRoutes }: { topRoutes: Route[] }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (topRoutes.some(r => r.path?.length > 0)) {
-      const bounds = topRoutes.flatMap(r => r.path || []);
-      if (bounds.length > 0) {
-        map.fitBounds(bounds);
-      }
-    }
-  }, [topRoutes, map]);
-  return null;
 };
 
 export default RouteHeatmap;
