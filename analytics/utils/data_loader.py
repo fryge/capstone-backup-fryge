@@ -3,6 +3,7 @@ Shared utility functions for loading and preprocessing data
 """
 import pandas as pd
 from pathlib import Path
+import numpy as np
 
 def map_new_to_old_columns(df):
     """
@@ -20,7 +21,7 @@ def map_new_to_old_columns(df):
         'driver_name': 'Driver Name',
         'stop_number': 'Stop Number',
         'trip_total_duration_min': 'trip_total_duration_min',
-        'duration_min': 'duration_min',
+        'duration_min': 'Duration (min)',
         'arrive_at': 'Arrive at',
         'start_at': 'Start at',
         'finish_by': 'Finish by',
@@ -192,8 +193,15 @@ def safe_json_serialize(obj):
     """
     if pd.isna(obj):
         return None
-    if hasattr(obj, 'item'):  # numpy types
-        return obj.item()
-    if isinstance(obj, (pd.Period, pd.Timestamp)):
+    if isinstance(obj, np.integer):
+        return int(obj)
+    elif isinstance(obj, np.floating):
+        return float(obj)
+    elif isinstance(obj, np.ndarray):
+        return obj.tolist()
+    elif isinstance(obj, (pd.Period, pd.Timestamp)):
         return str(obj)
+    # Fallback for other numpy types that have .item()
+    elif hasattr(obj, 'item'):
+        return obj.item()
     return obj

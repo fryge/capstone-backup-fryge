@@ -12,11 +12,11 @@
     "peak_energy_consumption_ev": 32.1204,
     "peak_energy_consumption_ice": 35.2655,
     "peak_energy_consumption_all": 35.2655,
-    "energy_efficiency_improvement": 12.292250737293871,
     "high_consumption_routes_count_ev": 818,
     "high_consumption_routes_count_ice": 2625,
     "high_consumption_routes_count_all": 3443,
-    "high_consumption_threshold": 6.425346008861792
+    "high_consumption_threshold": 6.425346008861792,
+    "energy_efficiency_improvement": 12.29
   },
   "insights": {
     "slope_efficiency_advantage": "EVs are more energy efficient than ICE vehicles on steep uphill slopes due to regenerative braking.",

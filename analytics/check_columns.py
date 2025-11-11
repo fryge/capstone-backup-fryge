@@ -1,8 +1,8 @@
 import pandas as pd
 
 # Load just the first few rows to check column names
-ice_df = pd.read_csv('data/ice_stops_master_updated-2.csv', nrows=5)
-ev_df = pd.read_csv('data/ev_stops_master_updated-2.csv', nrows=5)
+ice_df = pd.read_csv('data/ICE_v2.csv', nrows=5)
+ev_df = pd.read_csv('data/EV_v2.csv', nrows=5)
 
 print("=" * 60)
 print("ICE CSV COLUMNS:")
