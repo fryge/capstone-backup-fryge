@@ -79,17 +79,17 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         <MetricCard
           title="Avg Energy Use"
           value={algorithmFilter === 'ev' ? analyticsData?.summary?.average_energy_consumption_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.average_energy_consumption_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.average_energy_consumption_all?.toFixed(1) + " kWh" || "N/A"}
-          change={
-            algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ev !== 0
-                ? `${(((analyticsData.summary.average_energy_consumption_ice - analyticsData.summary.average_energy_consumption_ev) / analyticsData.summary.average_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
-                : "")
-              : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ice !== 0
-                  ? `${(((analyticsData.summary.average_energy_consumption_ev - analyticsData.summary.average_energy_consumption_ice) / analyticsData.summary.average_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
-                  : "")
-                : ""
-          }
+          // change={
+          //   algorithmFilter === 'ev'
+          //     ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ev !== 0
+          //       ? `${(((analyticsData.summary.average_energy_consumption_ice - analyticsData.summary.average_energy_consumption_ev) / analyticsData.summary.average_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
+          //       : "")
+          //     : algorithmFilter === 'ice'
+          //       ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ice !== 0
+          //         ? `${(((analyticsData.summary.average_energy_consumption_ev - analyticsData.summary.average_energy_consumption_ice) / analyticsData.summary.average_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
+          //         : "")
+          //       : ""
+          // }
           changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ice > analyticsData.summary.average_energy_consumption_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.average_energy_consumption_ev > analyticsData.summary.average_energy_consumption_ice ? "positive" : "negative") : "neutral"}
           icon={Battery}
           tooltip={
@@ -103,17 +103,17 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
         <MetricCard
           title="Peak Consumption"
           value={algorithmFilter === 'ev' ? analyticsData?.summary?.peak_energy_consumption_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.peak_energy_consumption_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.peak_energy_consumption_all?.toFixed(1) + " kWh" || "N/A"}
-          change={
-            algorithmFilter === 'ev'
-              ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ev !== 0
-                ? `${(((analyticsData.summary.peak_energy_consumption_ice - analyticsData.summary.peak_energy_consumption_ev) / analyticsData.summary.peak_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
-                : "")
-              : algorithmFilter === 'ice'
-                ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ice !== 0
-                  ? `${(((analyticsData.summary.peak_energy_consumption_ev - analyticsData.summary.peak_energy_consumption_ice) / analyticsData.summary.peak_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
-                  : "")
-                : ""
-          }
+          // change={
+          //   algorithmFilter === 'ev'
+          //     ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ev !== 0
+          //       ? `${(((analyticsData.summary.peak_energy_consumption_ice - analyticsData.summary.peak_energy_consumption_ev) / analyticsData.summary.peak_energy_consumption_ev) * 100).toFixed(1)}% vs ICE`
+          //       : "")
+          //     : algorithmFilter === 'ice'
+          //       ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ice !== 0
+          //         ? `${(((analyticsData.summary.peak_energy_consumption_ev - analyticsData.summary.peak_energy_consumption_ice) / analyticsData.summary.peak_energy_consumption_ice) * 100).toFixed(1)}% vs EV`
+          //         : "")
+          //       : ""
+          // }
           changeType={algorithmFilter === 'ev' ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ice > analyticsData.summary.peak_energy_consumption_ev ? "positive" : "negative") : algorithmFilter === 'ice' ? (analyticsData?.summary && analyticsData.summary.peak_energy_consumption_ev > analyticsData.summary.peak_energy_consumption_ice ? "positive" : "negative") : "neutral"}
           icon={Zap}
           tooltip={

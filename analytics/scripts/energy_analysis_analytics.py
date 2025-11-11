@@ -124,7 +124,6 @@ def generate():
         "peak_energy_consumption_ev": ev_data['Energy (kWh)'].max() if not ev_data.empty else 0,
         "peak_energy_consumption_ice": ice_data['Energy (kWh)'].max() if not ice_data.empty else 0,
         "peak_energy_consumption_all": combined_data['Energy (kWh)'].max() if not combined_data.empty else 0,
-        "energy_efficiency_improvement": ((ice_data['energy_per_km'].mean() - ev_data['energy_per_km'].mean()) / ice_data['energy_per_km'].mean()) * 100 if not ice_data.empty and not ev_data.empty and ice_data['energy_per_km'].mean() != 0 else 0,
         "high_consumption_routes_count_ev": high_consumption_routes_count_ev,
         "high_consumption_routes_count_ice": high_consumption_routes_count_ice,
         "high_consumption_routes_count_all": high_consumption_routes_count_all,
