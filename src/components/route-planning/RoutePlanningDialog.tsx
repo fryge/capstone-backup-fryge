@@ -10,7 +10,13 @@ import { routeService, DatabaseOrder, Order } from "@/services/routeService";
 import { toast } from "sonner";
 import { calculateOptimalDBSCANParams } from "@/utils/clusteringUtils";
 
-export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () => void }) {
+export function RoutePlanningDialog({ 
+  onRouteCreated, 
+  onRouteGeometryStored 
+}: { 
+  onRouteCreated?: () => void;
+  onRouteGeometryStored?: (routeId: string, geometry: Array<[number, number]>) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -74,34 +80,43 @@ export function RoutePlanningDialog({ onRouteCreated }: { onRouteCreated?: () =>
     }
   };
 
-const handleOptimize = async () => {
-  if (selectedOrderIds.size < 1) {
-    toast.error("Please select at least 1 order");
-    return;
-  }
+  const handleOptimize = async () => {
+    if (selectedOrderIds.size < 1) {
+      toast.error("Please select at least 1 order");
+      return;
+    }
 
-  setLoading(true);
+    setLoading(true);
 
-  try {
-    const result = await routeService.clusterOrders({
-      selectedOrderIds: Array.from(selectedOrderIds),
-    });
+    try {
+      const result = await routeService.clusterOrders({
+        selectedOrderIds: Array.from(selectedOrderIds),
+      });
 
-    toast.success(`✅ ${result.assignments.length} routes created successfully!`);
+      // ✅ STORE THE GEOMETRY IN CACHE
+      if (result.assignments) {
+        result.assignments.forEach((assignment: any) => {
+          if (assignment.geometry && assignment.geometry.length > 0 && onRouteGeometryStored) {
+            onRouteGeometryStored(assignment.routeId, assignment.geometry);
+            console.log(`🗺️ Stored geometry for route ${assignment.routeId}: ${assignment.geometry.length} points`);
+          }
+        });
+      }
 
-    setOpen(false);
-    setSelectedOrderIds(new Set());
-    onRouteCreated?.();
+      toast.success(`✅ ${result.assignments?.length || 0} routes created successfully!`);
 
-  } catch (error: any) {
-    toast.error("Route creation failed", {
-      description: error.message,
-    });
-  } finally {
-    setLoading(false);
-  }
-};
+      setOpen(false);
+      setSelectedOrderIds(new Set());
+      onRouteCreated?.();
 
+    } catch (error: any) {
+      toast.error("Route creation failed", {
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -113,9 +128,9 @@ const handleOptimize = async () => {
       </DialogTrigger>
       <DialogContent className="max-w-6xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Plan & Optimizlllle Routes</DialogTitle>
+          <DialogTitle>Plan & Optimize Routes</DialogTitle>
           <DialogDescription>
-            Select orders from the table and optiddmize routes using smart DBSCAN clustering
+            Select orders from the table and optimize routes using smart DBSCAN clustering
           </DialogDescription>
         </DialogHeader>
 

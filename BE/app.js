@@ -23,6 +23,7 @@ app.use(express.json());
 
 
 
+
 // Test database connection
 pool.connect((err, client, release) => {
   if (err) {
@@ -34,8 +35,132 @@ pool.connect((err, client, release) => {
 });
 
 
+const fs = require('fs');
+const path = require('path');
+
+// File-based cache with TTL (24 hours)
+const CACHE_FILE = path.join(__dirname, 'cache', 'geometry-cache.json');
+const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours in ms
+
+// Ensure cache directory exists
+if (!fs.existsSync(path.dirname(CACHE_FILE))) {
+  fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
+}
+
+// In-memory cache: route_id → { geometry: [...], timestamp: Date }
+const routeGeometryCache = new Map();
+
+// Load cache from file on startup
+function loadCacheFromFile() {
+  try {
+    if (fs.existsSync(CACHE_FILE)) {
+      const data = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
+      const now = Date.now();
+      Object.entries(data).forEach(([routeId, entry]) => {
+        if (now - entry.timestamp < CACHE_TTL) {
+          routeGeometryCache.set(routeId, {
+            geometry: entry.geometry,
+            timestamp: entry.timestamp
+          });
+          console.log(`Loaded cached geometry for ${routeId}`);
+        }
+      });
+      console.log(`Loaded ${routeGeometryCache.size} routes from cache`);
+    }
+  } catch (err) {
+    console.error('Failed to load cache:', err);
+  }
+}
+
+// Save cache to file (debounced)
+let saveTimeout;
+function saveCacheToFile() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    try {
+      const data = {};
+      routeGeometryCache.forEach((value, key) => {
+        data[key] = {
+          geometry: value.geometry,
+          timestamp: value.timestamp
+        };
+      });
+      fs.writeFileSync(CACHE_FILE, JSON.stringify(data, null, 2));
+      console.log(`Saved ${routeGeometryCache.size} routes to cache file`);
+    } catch (err) {
+      console.error('Failed to save cache:', err);
+    }
+  }, 2000); // Debounce 2 seconds
+}
+
+// Load cache on startup
+loadCacheFromFile();
 
 
+// FIXED: Remove the coordinate scaling - Python service returns correct coordinates
+// FIXED: Better normalization that preserves coordinates
+function normalizeGeometry(geom) {
+  if (!geom || !Array.isArray(geom)) {
+    console.log('No geometry provided or not an array');
+    return [];
+  }
+
+  console.log('=== NORMALIZE GEOMETRY DEBUG ===');
+  console.log('Input geometry length:', geom.length);
+  console.log('First 3 raw points:', geom.slice(0, 3));
+
+  const normalized = geom
+    .map((point, index) => {
+      if (!Array.isArray(point) || point.length < 2) {
+        console.log(`Point ${index}: Invalid structure`, point);
+        return null;
+      }
+
+      // Parse coordinates
+      let lng = parseFloat(point[0]) / 10;
+      let lat = parseFloat(point[1]) / 10;
+
+      // Check if parsing faileds
+      if (isNaN(lng) || isNaN(lat)) {
+        console.log(`Point ${index}: NaN coordinates`, point);
+        return null;
+      }
+
+      // DEBUG: Log what we're working with
+      console.log(`Point ${index}: raw=[${point[0]}, ${point[1]}], parsed=[${lng}, ${lat}]`);
+
+      // Check if coordinates are already in correct scale
+      // Philippines coordinates should be roughly:
+      // Longitude: 116-127, Latitude: 4-21
+      
+      // If coordinates are very small (like 0.121), they need scaling
+      if (Math.abs(lng) < 1 && Math.abs(lat) < 1) {
+        console.log(`Point ${index}: Scaling up small coordinates`);
+        lng = lng / 1000;
+        lat = lat / 1000;
+      }
+
+      // Final validation for Philippines
+      if (lng < 116 || lng > 127 || lat < 4 || lat > 21) {
+        console.log(`Point ${index}: Outside Philippines bounds`, [lng, lat]);
+        return null;
+      }
+
+      const result = [parseFloat(lng.toFixed(6)), parseFloat(lat.toFixed(6))];
+      console.log(`Point ${index}: Final result`, result);
+      return result;
+    })
+    .filter(point => point !== null);
+
+  console.log('Normalization result:', {
+    input: geom.length,
+    output: normalized.length,
+    sample: normalized.slice(0, 3)
+  });
+  console.log('=== END NORMALIZE GEOMETRY DEBUG ===');
+
+  return normalized;
+}
 // GET all vehicles
 app.get('/api/vehicles', async (req, res) => {
   try {
@@ -670,7 +795,7 @@ app.get("/api/routes", async (req, res) => {
 
 
 
-//for ROUTE SI
+//for ROUTE SIMMMMMMMMMMMM
 // ===== PUT THIS AT THE TOP WITH YOUR OTHER FUNCTIONS =====
 
 // Utility function to calculate energy usage
@@ -679,123 +804,239 @@ function calculateEnergyUsage(distanceKm) {
 }
 
 // Function to update existing tables with optimization results
+// Function to update existing tables with optimization results
+// Function to update existing tables with optimization results
 async function updateExistingTablesWithOptimization(client, optimizedRoutes) {
-    for (const route of optimizedRoutes) {
-        // 1. Update routes table with optimized metrics
-        await client.query(
-            `UPDATE routes 
-             SET total_distance_km = $1,
-                 total_estimated_time_min = $2,
-                 total_energy_used_kwh = $3,
-                 updated_at = NOW()
-             WHERE route_id = $4`,
-            [
-                route.total_distance_km,
-                route.total_time_minutes,
-                calculateEnergyUsage(route.total_distance_km),
-                route.route_id
-            ]
-        );
+  for (const route of optimizedRoutes) {
+    try {
+      // 1. Update routes table with optimized metrics (REMOVED simulation_complete)
+      await client.query(
+        `UPDATE routes 
+         SET total_distance_km = $1,
+             total_estimated_time_min = $2,
+             total_energy_used_kwh = $3,
+             updated_at = NOW()
+         WHERE route_id = $4`,
+        [
+          route.total_distance_km,
+          route.total_duration_minutes,
+          calculateEnergyUsage(route.total_distance_km),
+          route.route_id
+        ]
+      );
 
-        // 2. Update route_stops with optimized order
+      // 2. Update route_stops with optimized order and distances
+      if (route.optimized_stops && route.optimized_stops.length > 0) {
         for (const stop of route.optimized_stops) {
-            await client.query(
-                `UPDATE route_stops 
-                 SET stop_order = $1,
-                     estimated_distance_km = $2,
-                     estimated_time_min = $3,
-                     estimated_energy_used_kwh = $4,
-                     updated_at = NOW()
-                 WHERE route_id = $5 
-                 AND ABS(latitude - $6) < 0.0001 
-                 AND ABS(longitude - $7) < 0.0001`,
-                [
-                    stop.stop_number,
-                    stop.estimated_distance_km || 0,
-                    stop.estimated_time_min || 0,
-                    stop.estimated_energy_used_kwh || 0,
-                    route.route_id,
-                    stop.latitude,
-                    stop.longitude
-                ]
-            );
+await client.query(
+  `UPDATE route_stops 
+   SET stop_order = $1,
+       estimated_distance_km = $2,
+       estimated_time_min = $3,
+       estimated_energy_used_kwh = $4,
+       updated_at = NOW()
+   WHERE ctid IN (
+     SELECT ctid FROM route_stops
+     WHERE route_id = $5
+       AND stop_order IS NULL
+       AND ABS(latitude - $6) < 0.001
+       AND ABS(longitude - $7) < 0.001
+     LIMIT 1
+   )`,
+  [
+    stop.stop_number,
+    stop.estimated_distance_km || 0,
+    stop.estimated_time_min || 0,
+    calculateEnergyUsage(stop.estimated_distance_km || 0),
+    route.route_id,
+    stop.latitude,
+    stop.longitude
+  ]
+);
+
         }
+      }
 
-        console.log(`✅ Updated route ${route.route_id} in existing tables`);
+      console.log(`✅ Updated route ${route.route_id} with optimization data`);
+    } catch (error) {
+      console.error(`❌ Error updating route ${route.route_id}:`, error.message);
     }
+  }
 }
-
 // ===== THEN PUT THIS WITH YOUR OTHER ROUTES =====
 
 // Get route details with simulation data from existing tables
+// Get route details with simulation data from existing tables
+// Get route details with simulation data from existing tables
+
+// In your /api/routes/:routeId/details endpoint - FIXED VERSION
 app.get('/api/routes/:routeId/details', async (req, res) => {
-    const { routeId } = req.params;
+  const { routeId } = req.params;
+  
+  try {
+    const client = await pool.connect();
     
-    try {
-        const client = await pool.connect();
-        
-        // 1. Get route basic info from routes table
-        const routeResult = await client.query(
-            `SELECT * FROM routes WHERE route_id = $1`,
-            [routeId]
-        );
-        
-        // 2. Get route stops with optimized order from route_stops table
-        const stopsResult = await client.query(
-            `SELECT * FROM route_stops 
-             WHERE route_id = $1 
-             ORDER BY stop_order ASC NULLS LAST, created_at ASC`,
-            [routeId]
-        );
-        
-        client.release();
-        
-        if (routeResult.rows.length === 0) {
-            return res.status(404).json({ error: 'Route not found' });
-        }
-        
-        const route = routeResult.rows[0];
-        const stops = stopsResult.rows;
-        
-        // 3. Check if simulation was completed
-        const isSimulated = route.total_distance_km !== null;
-        
-        // 4. Build response
-        const response = {
-            route_id: route.route_id,
-            vehicle_id: route.vehicle_id,
-            total_distance_km: route.total_distance_km,
-            total_duration_minutes: route.total_estimated_time_min,
-            simulation_complete: isSimulated,
-            optimized_stops: stops.map(stop => ({
-                stop_number: stop.stop_order,
-                latitude: stop.latitude,
-                longitude: stop.longitude,
-                address: stop.address_line,
-                city: stop.city,
-                estimated_service_time: 15, // Default
-                estimated_distance_km: stop.estimated_distance_km,
-                estimated_time_min: stop.estimated_time_min
-            }))
-        };
-        
-        // If simulation is complete, we can show optimized route
-        // If not, we'll use straight-line paths between stops
-        if (isSimulated) {
-            response.message = "✅ Optimized route ready";
-        } else {
-            response.message = "⏳ Route created, simulation pending";
-        }
-        
-        res.json(response);
-        
-    } catch (error) {
-        console.error('Error fetching route details:', error);
-        res.status(500).json({ error: 'Internal server error' });
+    // 1. Get route + stops
+    const routeResult = await client.query(
+      `SELECT * FROM routes WHERE route_id = $1`,
+      [routeId]
+    );
+    
+    const stopsResult = await client.query(
+      `SELECT * FROM route_stops
+       WHERE route_id = $1
+       ORDER BY stop_order ASC NULLS LAST, created_at ASC`,
+      [routeId]
+    );
+    
+    client.release();
+    
+    if (routeResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Route not found' });
     }
+    
+    const route = routeResult.rows[0];
+    const stops = stopsResult.rows;
+    
+    // 2. Check if optimization is complete
+    const hasOptimizationData = route.total_distance_km !== null &&
+                                route.total_estimated_time_min !== null;
+
+    // 3. Get geometry - FIXED: Always normalize the geometry
+    const cached = routeGeometryCache.get(routeId);
+    let finalGeometry = [];
+    
+    if (cached && cached.geometry.length > 0) {
+      console.log(`Using cached geometry for ${routeId}: ${cached.geometry.length} points`);
+      finalGeometry = cached.geometry;
+    } else if (route.geometry && route.geometry.length > 0) {
+      console.log(`Normalizing geometry from DB for ${routeId}: ${route.geometry.length} points`);
+      finalGeometry = normalizeGeometry(route.geometry);
+    } else {
+      // Fallback: create geometry from stops
+      console.log(`Creating fallback geometry from stops for ${routeId}`);
+      finalGeometry = stops
+        .filter(s => s.longitude != null && s.latitude != null)
+        .map(s => {
+          let lng = Number(s.longitude);
+          let lat = Number(s.latitude);
+          
+          // Ensure coordinates are in correct scale
+          if (Math.abs(lng) < 1 && Math.abs(lat) < 1) {
+            lng = lng / 1000;
+            lat = lat / 1000;
+          }
+          
+          return [parseFloat(lng.toFixed(6)), parseFloat(lat.toFixed(6))];
+        })
+        .filter(p => p[0] >= 116 && p[0] <= 127 && p[1] >= 4 && p[1] <= 21); // Philippines bounds
+    }
+    
+    console.log(`Final geometry for ${routeId}: ${finalGeometry.length} points`);
+    
+    const response = {
+      route_id: route.route_id,
+      vehicle_id: route.vehicle_id,
+      total_distance_km: route.total_distance_km,
+      total_duration_minutes: route.total_estimated_time_min,
+      total_estimated_time_min: route.total_estimated_time_min,
+      total_energy_used_kwh: route.total_energy_used_kwh,
+      route_date: route.route_date,
+      route_name: route.route_name,
+      total_stops: route.total_stops,
+      simulation_complete: hasOptimizationData,
+      optimized_stops: stops.map((stop, i) => ({
+        stop_number: stop.stop_order || (i + 1),
+        latitude: stop.latitude,
+        longitude: stop.longitude,
+        address: stop.address_line,
+        city: stop.city,
+        estimated_service_time: 15,
+        estimated_distance_km: stop.estimated_distance_km,
+        estimated_time_min: stop.estimated_time_min
+      })),
+      geometry: finalGeometry, // Use the properly processed geometry
+      message: hasOptimizationData 
+        ? "Optimized route ready" 
+        : "Route created, simulation pending"
+    };
+    
+    res.json(response);
+    
+  } catch (error) {
+    console.error('Error fetching route details:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 
+// ADD THIS DEBUG ENDPOINT to see raw geometry data
+app.get('/api/debug/route-geometry/:routeId', async (req, res) => {
+  const { routeId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    // 1. Get route from database
+    const routeResult = await client.query(
+      `SELECT * FROM routes WHERE route_id = $1`,
+      [routeId]
+    );
+    
+    // 2. Get cached geometry
+    const cached = routeGeometryCache.get(routeId);
+    
+    // 3. Get stops for fallback
+    const stopsResult = await client.query(
+      `SELECT * FROM route_stops WHERE route_id = $1 ORDER BY stop_order ASC`,
+      [routeId]
+    );
+    
+    client.release();
+    
+    if (routeResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+    
+    const route = routeResult.rows[0];
+    const stops = stopsResult.rows;
+    
+    // Test normalization with the actual geometry
+    const rawGeometry = route.geometry || [];
+    const normalizedGeometry = normalizeGeometry(rawGeometry);
+    
+    res.json({
+      route_id: routeId,
+      has_cached_geometry: !!cached,
+      cached_geometry_points: cached ? cached.geometry.length : 0,
+      raw_geometry_from_db: {
+        exists: !!route.geometry,
+        points: route.geometry ? route.geometry.length : 0,
+        sample: route.geometry ? route.geometry.slice(0, 3) : []
+      },
+      normalization_test: {
+        input_points: rawGeometry.length,
+        output_points: normalizedGeometry.length,
+        sample_input: rawGeometry.slice(0, 3),
+        sample_output: normalizedGeometry.slice(0, 3),
+        filtered_out: rawGeometry.length - normalizedGeometry.length
+      },
+      stops_data: {
+        count: stops.length,
+        sample: stops.slice(0, 3).map(s => ({
+          stop_order: s.stop_order,
+          latitude: s.latitude,
+          longitude: s.longitude,
+          address: s.address_line
+        }))
+      }
+    });
+    
+  } catch (error) {
+    console.error('Debug endpoint error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 
 //// CLUSTERING
@@ -828,6 +1069,8 @@ async function getNextRouteId(client) {
 
 // MAIN ENDPOINT
 app.post("/api/routing/cluster", async (req, res) => {
+  // Clear old geometry before new clustering
+routeGeometryCache.clear();
   const { selectedOrderIds } = req.body;
 
   if (!selectedOrderIds || selectedOrderIds.length === 0) {
@@ -1058,74 +1301,191 @@ app.post("/api/routing/cluster", async (req, res) => {
     }
 
     // === PYTHON OPTIMIZER ===
-   // === PYTHON OPTIMIZER ===
+// === PYTHON OPTIMIZER ===
+    // === PYTHON OPTIMIZER ===
 let optimizationResult = null;
 if (assignments.length > 0) {
   try {
     console.log('🔄 Starting route simulation...');
     
-    // Prepare data for Python optimization
-    const simulationData = assignments.map(assignment => ({
-      route_id: assignment.routeId,
-      vehicle_id: assignment.vehicleId,
-      orders: assignment.orders.map(order => ({
-        id: order.id,
-        latitude: order.latitude,
-        longitude: order.longitude,
-        service_time_minutes: order.service_time_minutes || 15,
-        address_line: order.address_line || `${order.barangay}, ${order.city}`,
-        barangay: order.barangay,
-        city: order.city
-      }))
-    }));
+    // Prepare data for Python optimization - FIXED FORMAT
+    const optimizationRequests = [];
+    
+    for (const assignment of assignments) {
+      // Convert orders to coordinates format expected by Python service
+      const coordinates = assignment.orders.map(order => ({
+        lat: order.latitude,
+        lng: order.longitude,
+        address: order.address_line || `${order.barangay}, ${order.city}`,
+        city: order.city || 'Unknown'
+      }));
 
-    // Call Python optimization API
-    const pythonResponse = await fetch('http://localhost:5000/optimize-routes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ clusters: simulationData })
+      optimizationRequests.push({
+        route_id: assignment.routeId,
+        vehicle_id: assignment.vehicleId,
+        coordinates: coordinates
+      });
+    }
+
+    // Call Python optimization API for each route
+    const optimizationPromises = optimizationRequests.map(async (request) => {
+      try {
+        console.log(`🚗 Optimizing route ${request.route_id} with ${request.coordinates.length} stops...`);
+        
+        const pythonUrl = 'http://localhost:5000/optimize-routes';
+        console.log(`📡 Calling Python service at: ${pythonUrl}`);
+        
+        const pythonResponse = await fetch(pythonUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            coordinates: request.coordinates
+          }),
+          timeout: 30000 // 30 second timeout
+        });
+
+        if (!pythonResponse.ok) {
+          const errorText = await pythonResponse.text();
+          console.error(`❌ Python API error ${pythonResponse.status}:`, errorText);
+          throw new Error(`Python API error: ${pythonResponse.status} - ${errorText}`);
+        }
+
+        const result = await pythonResponse.json();
+        
+        if (result.simulation_complete) {
+          console.log(`✅ Route ${request.route_id} optimized: ${result.total_distance_km}km, ${result.total_duration_minutes}min`);
+          return {
+            route_id: request.route_id,
+            vehicle_id: request.vehicle_id,
+            ...result
+          };
+        } else {
+          console.error(`❌ Python optimization failed:`, result.error);
+          throw new Error(result.error || 'Optimization failed');
+        }
+      } catch (error) {
+        console.error(`❌ Route ${request.route_id} optimization failed:`, error.message);
+        // Return fallback data without affecting the main flow
+        return createFallbackRoute(request);
+      }
     });
 
-    if (!pythonResponse.ok) {
-      throw new Error(`Python API error: ${pythonResponse.status}`);
+    // Wait for all optimizations to complete
+    const optimizationResults = await Promise.allSettled(optimizationPromises);
+    
+    // Process successful optimizations
+   // Process successful optimizations
+const successfulOptimizations = optimizationResults
+  .filter(result => result.status === 'fulfilled')
+  .map(result => result.value);
+
+console.log(`Optimized ${successfulOptimizations.length}/${assignments.length} routes optimized successfully`);
+
+// === CACHE GEOMETRY TO FILE (24H TTL) ===
+successfulOptimizations.forEach(opt => {
+  if (opt.geometry && opt.geometry.length > 0) {
+    const normalized = normalizeGeometry(opt.geometry);
+    routeGeometryCache.set(opt.route_id, {
+      geometry: normalized,
+      timestamp: Date.now()
+    });
+    console.log(`Cached normalized geometry for ${opt.route_id}: ${normalized.length} points`);
+    saveCacheToFile();
+  }
+});
+    // Update existing tables with optimized results
+    if (successfulOptimizations.length > 0) {
+      await updateExistingTablesWithOptimization(client, successfulOptimizations);
+      
+      // Update assignments with optimized data - FIXED: Ensure geometry is included
+ // Update assignments with optimized data
+assignments.forEach(assignment => {
+  const optimizedRoute = successfulOptimizations.find(
+    r => r.route_id === assignment.routeId
+  );
+  if (optimizedRoute) {
+    assignment.optimizedDistance = optimizedRoute.total_distance_km;
+    assignment.optimizedTime = optimizedRoute.total_duration_minutes;
+    assignment.optimizedStops = optimizedRoute.optimized_stops || fallbackStops; // add this
+    assignment.optimizedStops = optimizedRoute.optimized_stops;
+
+    // Use global normalizeGeometry (defined at top)
+    assignment.geometry = normalizeGeometry(optimizedRoute.geometry || []) || [];
+    console.log(`Normalized geometry for ${assignment.routeId}: ${assignment.geometry.length} valid points`);
+  }
+});
     }
 
-    optimizationResult = await pythonResponse.json();
-    
-    if (optimizationResult.status === 'success') {
-      console.log('✅ Route optimization completed successfully');
-      
-      // Update existing tables with optimized results
-      await updateExistingTablesWithOptimization(client, optimizationResult.routes);
-      
-      // Update assignments with optimized data
-      assignments.forEach(assignment => {
-        const optimizedRoute = optimizationResult.routes.find(
-          r => r.route_id === assignment.routeId
-        );
-        if (optimizedRoute) {
-          assignment.optimizedDistance = optimizedRoute.total_distance_km;
-          assignment.optimizedTime = optimizedRoute.total_time_minutes;
-          assignment.optimizedStops = optimizedRoute.optimized_stops;
-          assignment.routeGeometry = optimizedRoute.geometry; // Store for map
-        }
-      });
-    } else {
-      console.warn('⚠️ Python optimization failed:', optimizationResult.message);
-    }
+    optimizationResult = {
+      status: 'success',
+      routes: successfulOptimizations,
+      summary: {
+        total_routes: successfulOptimizations.length,
+        total_distance_km: successfulOptimizations.reduce((sum, r) => sum + (r.total_distance_km || 0), 0),
+        total_duration_minutes: successfulOptimizations.reduce((sum, r) => sum + (r.total_duration_minutes || 0), 0)
+      }
+    };
 
   } catch (error) {
     console.warn('⚠️ Route simulation failed, but routes were created:', error.message);
     // Continue even if simulation fails - routes are still created
+    optimizationResult = {
+      status: 'partial_success',
+      message: 'Routes created but optimization failed: ' + error.message
+    };
   }
 }
 
 await client.query("COMMIT");
-res.json({ 
-  success: true, 
-  assignments,
-  simulation: optimizationResult ? optimizationResult.summary : null
-});
+
+// ✅ SEND RESPONSE BACK TO FRONTEND WITH GEOMETRY - FIXED VERSION
+const responseData = {
+  success: true,
+assignments: assignments.map(assignment => {
+  const optimized = optimizationResult?.routes?.find(r => r.route_id === assignment.routeId);
+  
+  // Build fallback stops if Python didn't provide
+  const fallbackStops = assignment.orders.map((order, i) => ({
+    stop_number: i + 1,
+    latitude: order.latitude,
+    longitude: order.longitude,
+    address: order.address_line || `${order.barangay}, ${order.city}`,
+    city: order.city || 'Unknown',
+    estimated_service_time: 15,
+    estimated_distance_km: 0,
+    estimated_time_min: 0
+  }));
+
+  return {
+    routeId: assignment.routeId,
+    vehicleId: assignment.vehicleId,
+    totalStops: assignment.totalStops,
+    optimizedDistance: optimized?.total_distance_km || assignment.optimizedDistance,
+    optimizedTime: optimized?.total_duration_minutes || assignment.optimizedTime,
+    optimizedStops: optimized?.optimized_stops || assignment.optimizedStops || fallbackStops,
+    orders: assignment.orders,
+    geometry: optimized?.geometry || assignment.geometry || [],
+  };
+}),
+  simulation: optimizationResult ? {
+    status: optimizationResult.status,
+    message: optimizationResult.message,
+    ...optimizationResult.summary
+  } : null,
+  message: `Successfully created ${assignments.length} route(s) with optimization`
+};
+
+console.log(`🗺️ Sending geometry data to frontend:`, 
+  responseData.assignments.map(a => ({
+    route: a.routeId, 
+    geometryPoints: a.geometry?.length || 0 
+  }))
+);
+
+res.json(responseData);
+    
+
+
 
   } catch (err) {
     await client.query("ROLLBACK");
@@ -1137,6 +1497,8 @@ res.json({
 });
 
 // Helper function to create route and assign orders
+// === COORDINATE NORMALIZATION ===
+
 async function createRouteAndAssign(client, vehicle, orders, usedVehicleIds, assignments) {
   usedVehicleIds.add(vehicle.vehicle_id);
 
@@ -1198,12 +1560,85 @@ function getClusterCenter(orders) {
   return { lat: avgLat, lng: avgLng };
 }
 
+// Helper function to create fallback route data when Python service fails
+// Helper function to create fallback route data when Python service fails
+// Helper function to create fallback route data when Python service fails
+function createFallbackRoute(request) {
+  const coordinates = request.coordinates;
+  let totalDistance = 0;
+  
+  // Calculate straight-line distances between stops
+  for (let i = 1; i < coordinates.length; i++) {
+    const prev = coordinates[i - 1];
+    const curr = coordinates[i];
+    const distance = haversine(prev.lat, prev.lng, curr.lat, curr.lng);
+    totalDistance += distance;
+  }
+  
+  // Estimate time (2 minutes per km + 5 minutes per stop)
+  const totalTime = totalDistance * 2 + coordinates.length * 5;
+  
+  // Create basic optimized stops in original order
+  const optimizedStops = coordinates.map((coord, index) => ({
+    stop_number: index + 1,
+    latitude: coord.lat,
+    longitude: coord.lng,
+    address: coord.address,
+    city: coord.city,
+    estimated_service_time: 5,
+    estimated_distance_km: 0,
+    estimated_time_min: 0
+  }));
+  
+  return {
+    route_id: request.route_id,
+    vehicle_id: request.vehicle_id,
+    optimized_stops: optimizedStops,
+    total_distance_km: Math.round(totalDistance * 100) / 100,
+    total_duration_minutes: Math.round(totalTime),
+    geometry: [], // No road geometry for fallback
+    // REMOVED: simulation_complete: true,
+    message: 'Fallback route (road optimization unavailable)'
+  };
+}
 
 
 
 
+// Add this endpoint to test Python service connectivity
+app.get('/api/test-python-connection', async (req, res) => {
+  try {
+    console.log('🔍 Testing connection to Python service...');
+    
+    const response = await fetch('http://localhost:5000/health', {
+      timeout: 5000
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      res.json({ 
+        status: 'connected', 
+        pythonService: data,
+        message: '✅ Python service is accessible'
+      });
+    } else {
+      res.json({ 
+        status: 'error', 
+        message: `❌ Python service returned status: ${response.status}` 
+      });
+    }
+  } catch (error) {
+    console.error('❌ Connection test failed:', error.message);
+    res.json({ 
+      status: 'failed', 
+      message: `❌ Cannot connect to Python service: ${error.message}` 
+    });
+  }
+});
 
-///matic route simmmmm
+
+
+
 
 
 // Health check endpoint

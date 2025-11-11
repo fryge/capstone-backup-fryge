@@ -82,10 +82,16 @@ class RouteAPIClient:
             
             # Decode geometry
             geometry_polyline = route.get('geometry', '')
-            decoded_geometry = poly.decode(geometry_polyline) if geometry_polyline else []
-            
-            # Convert geometry to [lng, lat] format
-            geometry = [[lng, lat] for lat, lng in decoded_geometry]
+            if geometry_polyline:
+                try:
+                    decoded_geometry = poly.decode(geometry_polyline)
+                    # Convert geometry to [lng, lat] format
+                    geometry = [[lng, lat] for lat, lng in decoded_geometry]
+                except Exception as e:
+                    logger.error(f"Error decoding geometry: {e}")
+                    geometry = []
+            else:
+                geometry = []
             
             # Process legs for distance and duration between stops
             legs = route.get('legs', [])
@@ -98,11 +104,11 @@ class RouteAPIClient:
                 'legs': legs
             }
             
-            logger.info(f"✅ Route optimized: {len(geometry)} points, {route['distance']/1000:.1f}km, {route['duration']/60:.1f}min")
+            logger.info(f"✅ Route fetched: {len(geometry)} road points, {route['distance']/1000:.1f}km, {route['duration']/60:.1f}min")
             return result
             
         except Exception as e:
-            logger.error(f"Error fetching route: {e}")
+            logger.error(f"Error fetching route from OSRM: {e}")
             return None
     
     def get_route_between_points(self, start: tuple, end: tuple) -> Optional[Dict[str, Any]]:

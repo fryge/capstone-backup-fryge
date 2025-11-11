@@ -50,8 +50,6 @@ export interface OptimizedRoute {
   simulation_complete?: boolean;
 }
 
-
-
 export interface OptimizeRouteResponse {
   success: boolean;
   message: string;
@@ -85,7 +83,7 @@ export interface RouteDetails {
   route_name: string;
   total_stops: number;
   simulation_complete: boolean;
-   geometry?: Array<[number, number]>; // [lng, lat] format
+
   optimized_stops: Array<{
     stop_number: number;
     latitude: number;
@@ -96,9 +94,11 @@ export interface RouteDetails {
     estimated_distance_km: number;
     estimated_time_min: number;
   }>;
-  message: string;
-  // ADD THIS - road geometry from Python service
 
+  message: string;
+
+  // ✅ GEOMETRY FROM PYTHON SERVICE
+  geometry?: Array<[number, number]>;
 }
 
 export interface DatabaseOrder {
@@ -120,9 +120,24 @@ export interface DatabaseOrder {
   route_group_id?: number;
   created_at: string;
   updated_at: string;
-  // ADD THESE if they exist in your database
   customer_id?: string;
   city?: string;
+}
+
+export interface ClusterResponse {
+  success: boolean;
+  assignments: Array<{
+    routeId: string;
+    vehicleId: string;
+    totalStops: number;
+    optimizedDistance: number;
+    optimizedTime: number;
+    geometry: Array<[number, number]>; // ✅ Geometry from Python service
+    optimizedStops: Array<any>;
+    orders: Array<any>;
+  }>;
+  simulation: any;
+  message: string;
 }
 
 // Single routeService object with all methods
@@ -149,18 +164,32 @@ export const routeService = {
     return response.json();
   },
 
-  // Get all routes from database
+  // Get all routes from database - UPDATED to ensure geometry is preserved
   getAllRoutes: async (): Promise<OptimizedRoute[]> => {
     const response = await fetch(`${API_BASE_URL}/api/routes`);
     if (!response.ok) throw new Error('Failed to fetch routes');
-    return response.json();
+    
+    const routes = await response.json();
+    
+    // ✅ Ensure geometry is preserved from backend
+    return routes.map((route: any) => ({
+      ...route,
+      geometry: route.geometry || [] // Preserve geometry array
+    }));
   },
 
-  // Get specific route details
+  // Get specific route details - UPDATED to ensure geometry is preserved
   getRouteDetails: async (routeId: string): Promise<RouteDetails> => {
     const response = await fetch(`${API_BASE_URL}/api/routes/${routeId}/details`);
     if (!response.ok) throw new Error('Failed to fetch route details');
-    return response.json();
+    
+    const routeDetails = await response.json();
+    
+    // ✅ Ensure geometry is preserved from backend
+    return {
+      ...routeDetails,
+      geometry: routeDetails.geometry || [] // Preserve geometry array
+    };
   },
 
   // Get available vehicles
@@ -177,8 +206,8 @@ export const routeService = {
     return response.json();
   },
 
-  // Cluster + assign orders using backend DBSCAN (new)
-  clusterOrders: async (data: { selectedOrderIds: number[] }) => {
+  // Cluster + assign orders using backend DBSCAN
+  clusterOrders: async (data: { selectedOrderIds: number[] }): Promise<ClusterResponse> => {
     const response = await fetch(`${API_BASE_URL}/api/routing/cluster`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -192,4 +221,18 @@ export const routeService = {
 
     return response.json();
   },
+
+  // ✅ NEW: Test Python service connection
+  testPythonConnection: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/test-python-connection`);
+    if (!response.ok) throw new Error('Failed to test Python connection');
+    return response.json();
+  },
+
+  // ✅ NEW: Debug route geometry
+  debugRouteGeometry: async (routeId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/debug-route-geometry/${routeId}`);
+    if (!response.ok) throw new Error('Failed to fetch route debug info');
+    return response.json();
+  }
 };

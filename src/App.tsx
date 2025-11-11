@@ -17,6 +17,9 @@ import CarbonEmissions from "./pages/CarbonEmissions"; // Add this line
 import NotFound from "./pages/NotFound";
 import ForgotPassword from "./pages/ForgotPassword";
 import ProtectedRoute from "./components/ProtectedRoute";
+import 'leaflet/dist/leaflet.css';
+// app/layout.tsx or _app.tsx
+import 'leaflet/dist/leaflet.css';
 
 const queryClient = new QueryClient();
 
