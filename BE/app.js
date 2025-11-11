@@ -1070,7 +1070,22 @@ async function getNextRouteId(client) {
 // MAIN ENDPOINT
 app.post("/api/routing/cluster", async (req, res) => {
   // Clear old geometry before new clustering
-routeGeometryCache.clear();
+  const now = Date.now();
+  let clearedCount = 0;
+  
+  routeGeometryCache.forEach((value, key) => {
+    if (now - value.timestamp > CACHE_TTL) {
+      routeGeometryCache.delete(key);
+      clearedCount++;
+    }
+  });
+  
+  if (clearedCount > 0) {
+    console.log(`🧹 Cleared ${clearedCount} expired cache entries`);
+    saveCacheToFile();
+  }
+  
+
   const { selectedOrderIds } = req.body;
 
   if (!selectedOrderIds || selectedOrderIds.length === 0) {
