@@ -172,7 +172,7 @@ def generate():
     # ===== BUILD OUTPUT =====
     output = {
         "generated_at": datetime.now().isoformat(),
-        "data_source": "ice_stops_master_updated-2.csv, ev_stops_master_updated-2.csv",
+        "data_source": "ICE_v2.csv, EV_v2.csv",
         "executive_summary": {
             "total_routes": int(ice_distance_count) + int(ev_distance_count),
             "total_ice_routes": ice_distance_count,

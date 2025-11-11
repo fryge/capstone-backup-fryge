@@ -130,6 +130,16 @@ def generate():
         "high_consumption_threshold": high_consumption_threshold,
     }
     
+    # Calculate energy_efficiency_improvement
+    average_energy_per_km_ice = ice_data['energy_per_km'].mean() if not ice_data.empty else 0
+    average_energy_per_km_ev = ev_data['energy_per_km'].mean() if not ev_data.empty else 0
+
+    if average_energy_per_km_ice != 0:
+        energy_efficiency_improvement = ((average_energy_per_km_ice - average_energy_per_km_ev) / average_energy_per_km_ice) * 100
+    else:
+        energy_efficiency_improvement = 0.0
+    summary['energy_efficiency_improvement'] = round(energy_efficiency_improvement, 2)
+    
     def generate_insights(combined_data, ice_data, ev_data, summary):
         insights = {}
 
