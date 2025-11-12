@@ -12,11 +12,11 @@ import { RoutingFactorPrescriptionPanel } from "./RoutingFactorPrescriptionPanel
 import { AlertTriangle } from "lucide-react";
 import {
   ResponsiveContainer,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
+  LineChart,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Line,
   Legend,
   Tooltip,
 } from "recharts";
@@ -262,27 +262,35 @@ export function OptimizationFindingsPanel() {
         </CardHeader>
         <CardContent className="space-y-4">
           <ResponsiveContainer width="100%" height={400}>
-            <RadarChart data={radarData}>
-              <PolarGrid />
-              <PolarAngleAxis dataKey="criterion" />
-              <PolarRadiusAxis angle={90} domain={[0, 1]} />
-              <Radar
-                name="EV-Based Best"
-                dataKey="evBest"
-                stroke="hsl(var(--chart-2))"
-                fill="hsl(var(--chart-2))"
-                fillOpacity={0.5}
-              />
-              <Radar
-                name="ICE-Based Best"
-                dataKey="iceBest"
-                stroke="hsl(var(--chart-1))"
-                fill="hsl(var(--chart-1))"
-                fillOpacity={0.5}
-              />
-              <Legend />
+            <LineChart
+              data={radarData}
+              margin={{
+                top: 20,
+                right: 30,
+                left: 20,
+                bottom: 5,
+              }}
+            >
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="criterion" />
+              <YAxis domain={[0.97, 1]} />
               <Tooltip />
-            </RadarChart>
+              <Legend />
+              <Line
+                type="monotone"
+                dataKey="evBest"
+                name="EV-Based Best"
+                stroke="hsl(var(--chart-2))"
+                activeDot={{ r: 8 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="iceBest"
+                name="ICE-Based Best"
+                stroke="hsl(var(--chart-1))"
+                activeDot={{ r: 8 }}
+              />
+            </LineChart>
           </ResponsiveContainer>
         </CardContent>
       </Card>

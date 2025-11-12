@@ -186,7 +186,7 @@ def generate():
             "avg_energy_ice": round(float(avg_energy_ice), 6),
             "avg_energy_ev": round(float(avg_energy_ev), 6),
             "energy_savings_percent": round(float(energy_savings_pct), 1),
-            "emissions_reduction_kg": round(float(emissions_reduction), 2),
+            "emissions_reduction_kg": round(float(emissions_reduction), 3),
             "emissions_reduction_percent": round(float(emissions_reduction_pct), 1),
             "fleet_avg_efficiency_ev": round(float(fleet_avg_efficiency_ev), 3),
             "fleet_avg_efficiency_ice": round(float(fleet_avg_efficiency_ice), 3),

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2025-11-13T03:46:50.596313",
+  "generated_at": "2025-11-13T04:02:31.131886",
   "data_source": "ICE_v2.csv, EV_v2.csv",
   "executive_summary": {
     "total_routes": 11874,
@@ -14,7 +14,7 @@
     "avg_energy_ice": 2.235882,
     "avg_energy_ev": 1.568589,
     "energy_savings_percent": 29.8,
-    "emissions_reduction_kg": 14039.42,
+    "emissions_reduction_kg": 14039.416,
     "emissions_reduction_percent": 44.2,
     "fleet_avg_efficiency_ev": 0.322,
     "fleet_avg_efficiency_ice": 0.384,

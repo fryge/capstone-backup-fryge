@@ -34,7 +34,7 @@ def generate():
     total_emissions_ev = float(ev_data_raw['Emissions (kg CO2)'].sum())
     total_emissions_combined = float(combined_data_filtered['Emissions (kg CO2)'].sum())
     
-    pollution_prevented = total_emissions_ice - total_emissions_ev
+    pollution_prevented = round(total_emissions_ice - total_emissions_ev, 3)
     reduction_percentage = (pollution_prevented / total_emissions_ice * 100) if total_emissions_ice > 0 else 0
     
     # Pollution Prevented (contextual, potential savings views)
