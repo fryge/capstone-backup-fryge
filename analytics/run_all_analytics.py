@@ -10,11 +10,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / 'scripts'))
 
 def ensure_directories():
-    """Create necessary directories if they don't exist"""
+    """Create necessary directories and clear old output files"""
     Path('data').mkdir(exist_ok=True)
     Path('output').mkdir(exist_ok=True)
     Path('../public/analytics').mkdir(parents=True, exist_ok=True)
-    print("✓ Directories verified")
+    
+    # Clear existing JSON files in output directory to prevent stale data issues
+    for file in Path('output').glob('*.json'):
+        file.unlink()
+    print("✓ Directories verified and old output cleared")
 
 def check_data_files():
     """Verify CSV files exist"""

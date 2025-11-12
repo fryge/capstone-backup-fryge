@@ -178,6 +178,7 @@ def preprocess_data(df):
     # Add aliases for other commonly used columns
     df['Slope Percent'] = df['Slope (%)']
     df['Elevation Gain(m)'] = df['Elevation Gain (m)']
+    df['duration_min'] = df['Duration (min)']
     
     return df
 
