@@ -809,6 +809,19 @@ function calculateEnergyUsage(distanceKm) {
 async function updateExistingTablesWithOptimization(client, optimizedRoutes) {
   for (const route of optimizedRoutes) {
     try {
+
+            console.log(`🔄 Updating route ${route.route_id} with ${route.optimized_stops?.length || 0} stops`);
+      
+      // DEBUG: LOG WHAT PYTHON SENT
+      console.log(`📊 PYTHON DATA FOR ROUTE ${route.route_id}:`);
+      console.log(`  Total: ${route.total_distance_km} km, ${route.total_duration_minutes} min`);
+
+      if (route.optimized_stops) {
+        route.optimized_stops.forEach((stop, index) => {
+          console.log(`  Stop ${stop.stop_order}: ${stop.estimated_distance_km} km, ${stop.estimated_time_min} min`);
+        });
+      }
+
       // 1. Update routes table with optimized metrics (REMOVED simulation_complete)
       await client.query(
         `UPDATE routes 
@@ -844,7 +857,7 @@ await client.query(
      LIMIT 1
    )`,
   [
-    stop.stop_number,
+    stop.stop_order,
     stop.estimated_distance_km || 0,
     stop.estimated_time_min || 0,
     calculateEnergyUsage(stop.estimated_distance_km || 0),
@@ -1619,6 +1632,76 @@ function createFallbackRoute(request) {
 
 
 
+async function updateExistingTablesWithOptimization(client, optimizedRoutes) {
+  for (const route of optimizedRoutes) {
+    try {
+      console.log(`🔄 Updating route ${route.route_id} with ${route.optimized_stops?.length || 0} stops`);
+      
+      // DEBUG: LOG WHAT PYTHON SENT
+      console.log(`📊 PYTHON DATA FOR ROUTE ${route.route_id}:`);
+      console.log(`  Total: ${route.total_distance_km} km, ${route.total_duration_minutes} min`);
+      
+      if (route.optimized_stops) {
+        route.optimized_stops.forEach((stop, index) => {
+          console.log(`  Stop ${stop.stop_order}: ${stop.estimated_distance_km} km, ${stop.estimated_time_min} min`);
+        });
+      }
+
+      // 1. Update routes table with optimized metrics (REMOVED simulation_complete)
+      await client.query(
+        `UPDATE routes 
+         SET total_distance_km = $1,
+             total_estimated_time_min = $2,
+             total_energy_used_kwh = $3,
+             updated_at = NOW()
+         WHERE route_id = $4`,
+        [
+          route.total_distance_km,
+          route.total_duration_minutes,
+          calculateEnergyUsage(route.total_distance_km),
+          route.route_id
+        ]
+      );
+
+      // 2. Update route_stops with optimized order and distances
+      if (route.optimized_stops && route.optimized_stops.length > 0) {
+        for (const stop of route.optimized_stops) {
+          console.log(`🔄 Updating stop ${stop.stop_order}: ${stop.estimated_distance_km} km, ${stop.estimated_time_min} min`);
+          
+          await client.query(
+            `UPDATE route_stops 
+             SET stop_order = $1,
+                 estimated_distance_km = $2,
+                 estimated_time_min = $3,
+                 estimated_energy_used_kwh = $4,
+                 updated_at = NOW()
+             WHERE ctid IN (
+               SELECT ctid FROM route_stops
+               WHERE route_id = $5
+                 AND stop_order IS NULL
+                 AND ABS(latitude - $6) < 0.001
+                 AND ABS(longitude - $7) < 0.001
+               LIMIT 1
+             )`,
+            [
+              stop.stop_order,
+              stop.estimated_distance_km || 0,
+              stop.estimated_time_min || 0,
+              calculateEnergyUsage(stop.estimated_distance_km || 0),
+              route.route_id,
+              stop.latitude,
+              stop.longitude
+            ]
+          );
+        }
+      }
+
+      console.log(`✅ Updated route ${route.route_id} with optimization data`);
+    } catch (error) {
+      console.error(`❌ Error updating route ${route.route_id}:`, error.message);
+    }
+  }
+}
 
 // Add this endpoint to test Python service connectivity
 app.get('/api/test-python-connection', async (req, res) => {
