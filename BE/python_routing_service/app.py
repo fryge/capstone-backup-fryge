@@ -130,7 +130,7 @@ def optimize_route_sequence(coordinates: List[Dict]) -> Dict[str, Any]:
                 'longitude': waypoint['location'][0] if waypoint else coord['lng'],
                 'address': coord.get('address', f'Stop {i+1}'),
                 'city': coord.get('city', ''),
-                'estimated_service_time': 5,  # 5 minutes per stop
+                'estimated_service_time': 0,  # 5 minutes per stop
                 'estimated_distance_km': 0,
                 'estimated_time_min': 0
             })
