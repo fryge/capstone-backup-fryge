@@ -161,6 +161,141 @@ function normalizeGeometry(geom) {
 
   return normalized;
 }
+
+
+
+////////////DASHBOARDD
+// Dashboard metrics endpoint
+app.get('/api/metrics/dashboard', async (req, res) => {
+  try {
+    // Calculate today's and yesterday's dates
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    const todayStr = today.toISOString().split('T')[0];
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+    console.log('Fetching metrics for:', { today: todayStr, yesterday: yesterdayStr });
+
+    // 1. Active Routes - count routes where route_date is today/yesterday
+    const activeRoutesToday = await pool.query(
+      'SELECT COUNT(*) as count FROM routes WHERE route_date = $1',
+      [todayStr]
+    );
+    
+    const activeRoutesYesterday = await pool.query(
+      'SELECT COUNT(*) as count FROM routes WHERE route_date = $1',
+      [yesterdayStr]
+    );
+
+    // 2. Pending Orders - count orders where status = 'pending' and created_at dates
+    const pendingOrdersToday = await pool.query(
+      'SELECT COUNT(*) as count FROM orders WHERE status = $1 AND DATE(created_at) = $2',
+      ['pending', todayStr]
+    );
+    
+    const pendingOrdersYesterday = await pool.query(
+      'SELECT COUNT(*) as count FROM orders WHERE status = $1 AND DATE(created_at) = $2',
+      ['pending', yesterdayStr]
+    );
+
+    // 3. Vehicles Utilized - count distinct vehicle_ids from orders
+    const vehiclesUtilizedToday = await pool.query(
+      'SELECT COUNT(DISTINCT vehicle_id) as count FROM orders WHERE DATE(created_at) = $1 AND vehicle_id IS NOT NULL',
+      [todayStr]
+    );
+    
+    const vehiclesUtilizedYesterday = await pool.query(
+      'SELECT COUNT(DISTINCT vehicle_id) as count FROM orders WHERE DATE(created_at) = $1 AND vehicle_id IS NOT NULL',
+      [yesterdayStr]
+    );
+
+    // Get total vehicles count
+    const totalVehicles = await pool.query(
+      'SELECT COUNT(*) as count FROM vehicles WHERE status = $1',
+      ['Active']
+    );
+
+    // 4. Average Stops - from route_stops table
+    const averageStopsToday = await pool.query(`
+      SELECT COALESCE(AVG(stop_count), 0) as avg_stops 
+      FROM (
+        SELECT route_id, COUNT(*) as stop_count 
+        FROM route_stops 
+        WHERE DATE(created_at) = $1 
+        GROUP BY route_id
+      ) as route_stop_counts
+    `, [todayStr]);
+    
+    const averageStopsYesterday = await pool.query(`
+      SELECT COALESCE(AVG(stop_count), 0) as avg_stops 
+      FROM (
+        SELECT route_id, COUNT(*) as stop_count 
+        FROM route_stops 
+        WHERE DATE(created_at) = $1 
+        GROUP BY route_id
+      ) as route_stop_counts
+    `, [yesterdayStr]);
+
+    // Helper function to calculate percentage change
+    const calculatePercentageChange = (todayVal, yesterdayVal) => {
+      if (yesterdayVal === 0) return todayVal > 0 ? 100 : 0;
+      return Number(((todayVal - yesterdayVal) / yesterdayVal * 100).toFixed(1));
+    };
+
+    // Extract values from query results
+    const activeRoutesTodayCount = parseInt(activeRoutesToday.rows[0]?.count || 0);
+    const activeRoutesYesterdayCount = parseInt(activeRoutesYesterday.rows[0]?.count || 0);
+    
+    const pendingOrdersTodayCount = parseInt(pendingOrdersToday.rows[0]?.count || 0);
+    const pendingOrdersYesterdayCount = parseInt(pendingOrdersYesterday.rows[0]?.count || 0);
+    
+    const vehiclesUtilizedTodayCount = parseInt(vehiclesUtilizedToday.rows[0]?.count || 0);
+    const vehiclesUtilizedYesterdayCount = parseInt(vehiclesUtilizedYesterday.rows[0]?.count || 0);
+    const totalVehiclesCount = parseInt(totalVehicles.rows[0]?.count || 0);
+    
+    const averageStopsTodayCount = parseFloat(averageStopsToday.rows[0]?.avg_stops || 0);
+    const averageStopsYesterdayCount = parseFloat(averageStopsYesterday.rows[0]?.avg_stops || 0);
+
+    // Calculate percentage changes
+    const metrics = {
+      activeRoutes: {
+        today: activeRoutesTodayCount,
+        yesterday: activeRoutesYesterdayCount,
+        percentage_change: calculatePercentageChange(activeRoutesTodayCount, activeRoutesYesterdayCount)
+      },
+      pendingOrders: {
+        today: pendingOrdersTodayCount,
+        yesterday: pendingOrdersYesterdayCount,
+        percentage_change: calculatePercentageChange(pendingOrdersTodayCount, pendingOrdersYesterdayCount)
+      },
+      vehiclesUtilized: {
+        today: vehiclesUtilizedTodayCount,
+        total: totalVehiclesCount,
+        yesterday: vehiclesUtilizedYesterdayCount,
+        percentage_change: calculatePercentageChange(vehiclesUtilizedTodayCount, vehiclesUtilizedYesterdayCount)
+      },
+      averageStops: {
+        today: averageStopsTodayCount,
+        yesterday: averageStopsYesterdayCount,
+        percentage_change: calculatePercentageChange(averageStopsTodayCount, averageStopsYesterdayCount)
+      }
+    };
+
+    console.log('Dashboard metrics calculated:', metrics);
+    res.json(metrics);
+
+  } catch (error) {
+    console.error('Error fetching dashboard metrics:', error);
+    res.status(500).json({ 
+      error: 'Failed to fetch dashboard metrics',
+      details: error.message 
+    });
+  }
+});
+
+
 // GET all vehicles
 app.get('/api/vehicles', async (req, res) => {
   try {

@@ -27,8 +27,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 export default function Dashboard() {
   const [exportOpen, setExportOpen] = useState(false);
-  const [addVehicleOpen, setAddVehicleOpen] = useState(false);
-  const [newOrderOpen, setNewOrderOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -54,57 +52,43 @@ export default function Dashboard() {
 
   // Pagination state for Today's Routes
   const [currentPage, setCurrentPage] = useState(1);
-  const routesPerPage = 5; // Display 5 routes per page
-  // ✅ State for Active Routes metrics
-  const [activeRoutes, setActiveRoutes] = useState({
-    today: 0,
-    yesterday: 0,
-    percentage_change: 0
+  const routesPerPage = 5;
+
+  // ✅ State for all dashboard metrics
+  const [dashboardMetrics, setDashboardMetrics] = useState({
+    activeRoutes: { today: 0, yesterday: 0, percentage_change: 0 },
+    pendingOrders: { today: 0, yesterday: 0, percentage_change: 0 },
+    vehiclesUtilized: { today: 0, total: 0, yesterday: 0, percentage_change: 0 },
+    averageStops: { today: 0, yesterday: 0, percentage_change: 0 }
   });
 
-  // ✅ Fetch metrics from backend
+  const [loading, setLoading] = useState(true);
+
+  // ✅ Fetch all dashboard metrics
   useEffect(() => {
-    const fetchActiveRoutes = async () => {
+    const fetchDashboardMetrics = async () => {
       try {
-        const res = await axios.get("http://localhost:3001/api/metrics/active-routes");
-        setActiveRoutes(res.data);
+        setLoading(true);
+        const res = await axios.get("http://localhost:3001/api/metrics/dashboard");
+        setDashboardMetrics(res.data);
       } catch (err) {
-        console.error("Error fetching active routes metrics:", err);
+        console.error("Error fetching dashboard metrics:", err);
+        toast({
+          title: "Error",
+          description: "Failed to load dashboard metrics",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
       }
     };
 
-    fetchActiveRoutes();
+    fetchDashboardMetrics();
 
-    // Optional: auto-refresh every 30 seconds
-    const interval = setInterval(fetchActiveRoutes, 30000);
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(fetchDashboardMetrics, 30000);
     return () => clearInterval(interval);
-  }, []);
-
-  // ✅ State for Pending Orders metrics
-const [pendingOrders, setPendingOrders] = useState({
-  today: 0,
-  yesterday: 0,
-  percentage_change: 0
-});
-
-// ✅ Fetch pending orders metrics
-useEffect(() => {
-  const fetchPendingOrders = async () => {
-    try {
-      const res = await axios.get("http://localhost:3001/api/metrics/pending-orders");
-      setPendingOrders(res.data);
-    } catch (err) {
-      console.error("Error fetching pending orders metrics:", err);
-    }
-  };
-
-  fetchPendingOrders();
-
-  // Auto-refresh every 30 seconds (real-time feel)
-  const interval = setInterval(fetchPendingOrders, 30000);
-  return () => clearInterval(interval);
-}, []);
-
+  }, [toast]);
 
   const handleNewRouteClick = () => {
     navigate('/routes', { state: { openNewRouteDialog: true } });
@@ -118,7 +102,7 @@ useEffect(() => {
     navigate('/orders', { state: { openNewOrderDialog: true } });
   };
 
-  // Example data for Today's Routes (expanded to demonstrate pagination)
+  // Example data for Today's Routes
   const allRoutes = [
     { id: "R001", status: "Routed", vehicle: "EV #1", location: "Quezon City" },
     { id: "R002", status: "To be Routed", vehicle: "EV #3", location: "Makati City" },
@@ -130,14 +114,6 @@ useEffect(() => {
     { id: "R008", status: "Routed", vehicle: "EV #8", location: "Iloilo City" },
     { id: "R009", status: "To be Routed", vehicle: "EV #9", location: "Zamboanga City" },
     { id: "R010", status: "Routed", vehicle: "EV #10", location: "Cagayan de Oro" },
-    { id: "R011", status: "Routed", vehicle: "EV #11", location: "Taguig City" },
-    { id: "R012", status: "To be Routed", vehicle: "EV #12", location: "Mandaluyong City" },
-    { id: "R013", status: "Routed", vehicle: "EV #13", location: "Parañaque City" },
-    { id: "R014", status: "Routed", vehicle: "EV #14", location: "Las Piñas City" },
-    { id: "R015", status: "To be Routed", vehicle: "EV #15", location: "Muntinlupa City" },
-    { id: "R016", status: "Routed", vehicle: "EV #16", location: "Caloocan City" },
-    { id: "R017", status: "Routed", vehicle: "EV #17", location: "Malabon City" },
-    { id: "R018", status: "To be Routed", vehicle: "EV #18", location: "Navotas City" },
   ];
 
   // Calculate routes to display for the current page
@@ -164,6 +140,8 @@ useEffect(() => {
     navigate("/login");
   };
 
+  const { activeRoutes, pendingOrders, vehiclesUtilized, averageStops } = dashboardMetrics;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -186,45 +164,50 @@ useEffect(() => {
 
       {/* Key Stats */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {/* ✅ Active Routes Card (Dynamic) */}
+        {/* Active Routes Card */}
         <StatCard
           title="Active Routes"
-          value={activeRoutes.today}
-          subtitle={`${activeRoutes.yesterday} from yesterday`}
+          value={loading ? "..." : activeRoutes.today}
+          subtitle={`${loading ? "..." : activeRoutes.yesterday} from yesterday`}
           icon={<Route className="h-6 w-6" />}
           variant={activeRoutes.percentage_change >= 0 ? "success" : "destructive"}
           trend={activeRoutes.percentage_change >= 0 ? "up" : "down"}
-          trendValue={`${activeRoutes.percentage_change >= 0 ? "+" : ""}${activeRoutes.percentage_change}%`}
+          trendValue={loading ? "" : `${activeRoutes.percentage_change >= 0 ? "+" : ""}${activeRoutes.percentage_change}%`}
         />
 
+        {/* Pending Orders Card */}
         <StatCard
           title="Pending Orders"
-          value={pendingOrders.today}
-          subtitle={`${pendingOrders.yesterday} from yesterday`}
+          value={loading ? "..." : pendingOrders.today}
+          subtitle={`${loading ? "..." : pendingOrders.yesterday} from yesterday`}
           icon={<Package className="h-6 w-6" />}
           variant={pendingOrders.percentage_change >= 0 ? "warning" : "success"}
           trend={pendingOrders.percentage_change >= 0 ? "up" : "down"}
-          trendValue={`${pendingOrders.percentage_change >= 0 ? "+" : ""}${pendingOrders.percentage_change}%`}
+          trendValue={loading ? "" : `${pendingOrders.percentage_change >= 0 ? "+" : ""}${pendingOrders.percentage_change}%`}
         />
 
+        {/* Vehicles Utilized Card */}
         <StatCard
-          title="Route Efficiency"
-          value="94.2%"
-          subtitle="This week"
-          icon={<TrendingUp className="h-6 w-6" />}
-          variant="warning"
-          trend="up"
-          trendValue="+2.1%"
+          title="Vehicles Utilized"
+          value={loading ? "..." : `${vehiclesUtilized.today}/${vehiclesUtilized.total}`}
+          subtitle={`${loading ? "..." : vehiclesUtilized.yesterday} from yesterday`}
+          icon={<Truck className="h-6 w-6" />}
+          variant={vehiclesUtilized.percentage_change >= 0 ? "success" : "destructive"}
+          trend={vehiclesUtilized.percentage_change >= 0 ? "up" : "down"}
+          trendValue={loading ? "" : `${vehiclesUtilized.percentage_change >= 0 ? "+" : ""}${vehiclesUtilized.percentage_change}%`}
+          info="Number of vehicles actively used in routes compared to total available fleet"
         />
+
+        {/* Average Stops per Route Card */}
         <StatCard
-          title="Distance Saved"
-          value="153 km"
-          subtitle="132.81 km yesterday"
-          icon={<Leaf className="h-6 w-6" />}
-          variant="success"
-          trend="up"
-          trendValue="+15.2%"
-          info="Quantifies the total distance saved by using optimized routes compared to a non-optimized baseline. The percentage indicates the improvement from the previous day."
+          title="Average Stops per Route"
+          value={loading ? "..." : averageStops.today.toFixed(1)}
+          subtitle={`${loading ? "..." : averageStops.yesterday.toFixed(1)} from yesterday`}
+          icon={<MapPin className="h-6 w-6" />}
+          variant={averageStops.percentage_change >= 0 ? "success" : "destructive"}
+          trend={averageStops.percentage_change >= 0 ? "up" : "down"}
+          trendValue={loading ? "" : `${averageStops.percentage_change >= 0 ? "+" : ""}${averageStops.percentage_change}%`}
+          info="Average number of delivery stops per route, indicating route density and efficiency"
         />
       </div>
 
@@ -334,9 +317,6 @@ useEffect(() => {
                 </ul>
               </div>
             </div>
-
-            {/* Removed the duplicate Route Efficiency section here */}
-
           </CardContent>
         </Card>
 
@@ -397,7 +377,7 @@ useEffect(() => {
         </Card>
       </div>
 
-      {/* Alerts and Performance */}
+      {/* Quick Actions and Performance */}
       <div className="grid gap-6 md:grid-cols-3">
         {/* Quick Actions */}
         <Card>
@@ -417,12 +397,8 @@ useEffect(() => {
               <Package className="h-4 w-4 mr-2" />
               New Order
             </Button>
-
           </CardContent>
         </Card>
-
-        {/* Performance Breakdown */}
-
 
         {/* Performance */}
         <Card>
