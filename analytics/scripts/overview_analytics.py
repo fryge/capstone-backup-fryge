@@ -35,8 +35,32 @@ def generate():
     emissions_reduction = total_emissions_ice - total_emissions_ev
     emissions_reduction_pct = (emissions_reduction / total_emissions_ice) * 100
 
+    # Carbon emissions contextual calculations (matching carbon_emissions_analytics.py)
+    # EV contextual pollution prevented: If EV trips were driven by ICE with ICE fleet intensity
+    total_distance_ev_raw = ev_data_raw['Distance(km)'].sum()
+    total_distance_ice_raw = ice_data_raw['Distance(km)'].sum()
+    
+    if total_distance_ice_raw > 0:
+        emissions_intensity_ice_for_context = total_emissions_ice / total_distance_ice_raw
+        pollution_prevented_ev_contextual = max(0.0, (total_distance_ev_raw * emissions_intensity_ice_for_context) - total_emissions_ev)
+    else:
+        pollution_prevented_ev_contextual = 0.0
+
+    # ICE contextual potential savings: If ICE trips were driven by EVs with EV fleet intensity
+    if total_distance_ev_raw > 0:
+        hypothetical_ev_for_ice = total_distance_ice_raw * (total_emissions_ev / total_distance_ev_raw)
+        pollution_prevented_ice_contextual = max(0.0, total_emissions_ice - hypothetical_ev_for_ice)
+    else:
+        pollution_prevented_ice_contextual = 0.0
+
     fleet_avg_efficiency_ev = ev_data['energy_per_km'].mean()
     fleet_avg_efficiency_ice = ice_data['energy_per_km'].mean()
+    
+    # For ICE vehicles, convert from liters per km to kWh/km equivalent
+    # 1 liter of gasoline ≈ 8.76 kWh of energy
+    # If energy_per_km for ICE is in liters per km, convert to kWh per km
+    # For EV, energy_per_km is already in kWh per km
+    ice_efficiency_kwh_per_km = fleet_avg_efficiency_ice * 8.76  # Convert L/km to kWh/km
 
     total_distance_traveled = combined_data['Distance(km)'].sum()
     avg_distance_per_route = combined_data['Distance(km)'].mean()
@@ -187,6 +211,8 @@ def generate():
             "avg_energy_ev": round(float(avg_energy_ev), 6),
             "energy_savings_percent": round(float(energy_savings_pct), 1),
             "emissions_reduction_kg": round(float(emissions_reduction), 3),
+            "pollution_prevented_ev_contextual": round(float(pollution_prevented_ev_contextual), 3),
+            "pollution_prevented_ice_contextual": round(float(pollution_prevented_ice_contextual), 3),
             "emissions_reduction_percent": round(float(emissions_reduction_pct), 1),
             "fleet_avg_efficiency_ev": round(float(fleet_avg_efficiency_ev), 3),
             "fleet_avg_efficiency_ice": round(float(fleet_avg_efficiency_ice), 3),

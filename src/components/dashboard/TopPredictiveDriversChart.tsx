@@ -46,7 +46,7 @@ export function TopPredictiveDriversChart({ algorithmFilter }: TopPredictiveDriv
 
   const driversData = getFilteredData();
 
-  const renderChart = (data: any[], label: string, fullWidth = false) => (
+  const renderChart = (data: { name: string; impact: number; category: string; normalizedImpact: number }[], label: string, fullWidth = false) => (
     <div className={fullWidth ? "w-full" : "w-full md:w-1/2"}>
       <h3 className="text-center text-sm font-medium mb-2">{label}</h3>
       <ResponsiveContainer width="100%" height={300}>
@@ -73,7 +73,7 @@ export function TopPredictiveDriversChart({ algorithmFilter }: TopPredictiveDriv
           />
           <Bar
             dataKey="normalizedImpact"
-            fill="hsl(var(--primary))"
+            fill={label === "Electric Vehicles (EV)" ? "hsl(var(--success))" : "hsl(var(--primary))"}
             radius={[0, 8, 8, 0]}
             isAnimationActive={true}
           />

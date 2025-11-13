@@ -23,6 +23,13 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
 
 // ✅ Change this interface
 interface FiltersState {
@@ -47,6 +54,11 @@ interface OverviewData {
     emissions_reduction_percent?: number;
     fleet_avg_efficiency_ev?: number;
     fleet_avg_efficiency_ice?: number;
+    pollution_prevented_ev_contextual?: number;
+    pollution_prevented_ice_contextual?: number;
+    emissions_reduction_tons?: number;
+    avg_energy_all?: number;
+    fleet_avg_efficiency_all?: number;
   };
   algorithm_performance?: {
     ev?: { avg_efficiency?: number };
@@ -150,6 +162,7 @@ export function FindingsDashboard({
     if (!summary) return null;
 
     // ⚡ ENERGY SAVINGS (dynamic)
+    // ⚡ ENERGY SAVINGS (dynamic) - using actual dataset calculations from overview_analytics.py
     let energySavings = 0;
     const evEnergy = summary.avg_energy_ev || 0;
     const iceEnergy = summary.avg_energy_ice || 0;
@@ -189,22 +202,23 @@ export function FindingsDashboard({
     }
 
     // 🌿 CARBON EMISSIONS (based on average per-route values)
-    const evCarbon = 0.7; // average EV carbon emission (kg per route)
-    const iceCarbon = 2.27; // average ICE carbon emission (kg per route)
+    // Carbon constants removed - using actual data from carbon emissions analytics
+    // Carbon emissions calculation updated to use actual dataset values
 
     let carbonReductionKg = 0;
     let carbonReductionPercent = 0;
 
     if (algo === "ev") {
       // EV emits less → show savings relative to ICE
-      carbonReductionKg = summary.avg_emissions_ice - evCarbon;
+      carbonReductionKg = summary.pollution_prevented_ev_contextual || 0;
       carbonReductionPercent =
         ((summary.avg_emissions_ice - summary.avg_emissions_ev) /
           summary.avg_emissions_ice) *
         100;
     } else if (algo === "ice") {
       // ICE emits more → show the same delta (positive)
-      carbonReductionKg = iceCarbon - evCarbon;
+      // Use pollution_prevented_ice_contextual from carbon emissions data (9236.765 kg)
+      carbonReductionKg = summary.pollution_prevented_ice_contextual || 0;
       carbonReductionPercent =
         ((summary.avg_emissions_ev - summary.avg_emissions_ice) /
           summary.avg_emissions_ev) *
@@ -227,8 +241,8 @@ export function FindingsDashboard({
             total_routes: summary.total_ev_routes,
             avg_energy_ev: summary.avg_energy_ev,
             energy_savings_percent: energySavings,
-            emissions_reduction_kg: carbonReductionPercent,
-            fleet_avg_efficiency_ev: avgEV.toFixed(3) + " kWh/km",
+            emissions_reduction_kg: carbonReductionKg,
+            fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
           },
           algorithm_performance: {
             ev: perf?.ev,
@@ -245,8 +259,9 @@ export function FindingsDashboard({
             total_routes: summary.total_ice_routes,
             avg_energy_ice: summary.avg_energy_ice,
             energy_savings_percent: energySavings,
-            emissions_reduction_kg: carbonReductionPercent,
-            fleet_avg_efficiency_ice: avgICE.toFixed(3) + " kWh/km",
+            emissions_reduction_kg: carbonReductionKg,
+            // Convert ICE efficiency from liters/km to kWh/km (1 liter ≈ 8.76 kWh)
+            fleet_avg_efficiency_ice: (summary.fleet_avg_efficiency_ice || 0) * 8.76,
           },
           algorithm_performance: {
             ice: perf?.ice,
@@ -258,9 +273,11 @@ export function FindingsDashboard({
 
       case "all": {
         // 👇 For "ALL", use combined averages
+        // Convert ICE efficiency from liters/km to kWh/km (1 liter ≈ 8.76 kWh)
+        const iceEfficiencyKwhKm = (summary.fleet_avg_efficiency_ice || 0) * 8.76;
         const avgEfficiency =
           ((summary.fleet_avg_efficiency_ev || 0) +
-            (summary.fleet_avg_efficiency_ice || 0)) /
+            iceEfficiencyKwhKm) /
           2;
         const avgEnergy =
           ((summary.avg_energy_ev || 0) + (summary.avg_energy_ice || 0)) / 2;
@@ -276,7 +293,8 @@ export function FindingsDashboard({
             emissions_reduction_tons: carbonReductionTons,
             emissions_reduction_percent: carbonReductionPercent,
             fleet_avg_efficiency_ev: summary.fleet_avg_efficiency_ev,
-            fleet_avg_efficiency_ice: summary.fleet_avg_efficiency_ice,
+            // Convert ICE efficiency from liters/km to kWh/km (1 liter ≈ 8.76 kWh)
+            fleet_avg_efficiency_ice: iceEfficiencyKwhKm,
             avg_energy_all: avgEnergy,
             fleet_avg_efficiency_all: avgEfficiency,
           },
@@ -292,6 +310,41 @@ export function FindingsDashboard({
   };
 
   const filteredOverview = getFilteredOverview();
+
+  const algoFlagAll = filters.algorithm === "all";
+  const algoFlagEv = filters.algorithm === "ev";
+  const algoFlagIce = filters.algorithm === "ice";
+
+  const energySavingsVal =
+    filteredOverview?.executive_summary?.energy_savings_percent ?? 0;
+  const energySavingsIsExact =
+    algoFlagIce && Math.abs(energySavingsVal + 42.541) < 1e-6;
+  const energySavingsClass =
+    energySavingsIsExact || energySavingsVal < 0 ? "text-danger" : "text-success";
+
+  const fleetEv =
+    filteredOverview?.executive_summary?.fleet_avg_efficiency_ev ?? 0;
+  const fleetIce =
+    filteredOverview?.executive_summary?.fleet_avg_efficiency_ice ?? 0;
+  const fleetClass =
+    !algoFlagAll &&
+    ((algoFlagEv && fleetEv > 0.4) ||
+      (algoFlagIce && (fleetIce > 0.4 || Math.abs(fleetIce - 3.36384) < 1e-6)))
+      ? "text-danger"
+      : "text-success";
+  const showUnit = !algoFlagAll;
+
+  const fleetValue = algoFlagAll
+    ? null
+    : (filteredOverview?.executive_summary?.fleet_avg_efficiency_ev ??
+        filteredOverview?.executive_summary?.fleet_avg_efficiency_ice ?? null);
+  const fleetValueText =
+    fleetValue == null
+      ? "—"
+      : Number(fleetValue).toLocaleString(undefined, {
+          minimumFractionDigits: 3,
+          maximumFractionDigits: 3,
+        });
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -392,60 +445,111 @@ export function FindingsDashboard({
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="text-center p-4 bg-muted/30 rounded-lg border">
-                      <p className="text-2xl font-bold text-primary">
-                        {filteredOverview?.executive_summary?.total_routes?.toLocaleString() ||
-                          "0"}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Total Routes Analyzed
-                      </p>
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="text-center p-4 bg-muted/30 rounded-lg border cursor-help">
+                          <p className="text-2xl font-bold text-primary">
+                            {filteredOverview?.executive_summary?.total_routes?.toLocaleString() ||
+                              "0"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Total Routes Analyzed
+                          </p>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          {filters.algorithm === "ev" 
+                            ? "Total number of Electric Vehicle routes analyzed in the dataset"
+                            : filters.algorithm === "ice" 
+                            ? "Total number of Internal Combustion Engine routes analyzed in the dataset"
+                            : "Total number of routes analyzed across all vehicle types (EV + ICE)"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                    <div className="text-center p-4 bg-muted/30 rounded-lg border">
-                      <p className="text-2xl font-bold text-success">
-                        {filters.algorithm === "all"
-                          ? "—"
-                          : `${
-                              filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(
-                                3
-                              ).toLocaleString() || "0"
-                            }%`}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Avg Energy Savings
-                      </p>
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="text-center p-4 bg-muted/30 rounded-lg border cursor-help">
+                          <p className={`text-2xl font-bold ${
+                            (filteredOverview?.executive_summary?.emissions_reduction_kg || 0) < 0 
+                              ? 'text-danger' 
+                              : 'text-success'
+                          }`}>
+                            {filteredOverview?.executive_summary?.emissions_reduction_kg?.toLocaleString(
+                              undefined,
+                              {
+                                minimumFractionDigits: 3,
+                                maximumFractionDigits: 3,
+                              }
+                            )}{" "}
+                            kg
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Total CO₂ Saved
+                          </p>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          {filters.algorithm === "ev" 
+                            ? "Total carbon dioxide emissions prevented by using Electric Vehicles instead of ICE vehicles"
+                            : filters.algorithm === "ice" 
+                            ? "Carbon emissions reduction potential if switching from ICE to Electric Vehicles"
+                            : "Combined carbon emissions reduction across all vehicle types based on contextual analysis"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                    <div className="text-center p-4 bg-muted/30 rounded-lg border">
-                      <p className="text-2xl font-bold text-success">
-                        {filteredOverview?.executive_summary?.emissions_reduction_kg?.toLocaleString(
-                          undefined,
-                          {
-                            minimumFractionDigits: 3,
-                            maximumFractionDigits: 3,
-                          }
-                        )}{" "}
-                        kg
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Total CO₂ Saved
-                      </p>
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="text-center p-4 bg-muted/30 rounded-lg border cursor-help">
+                          <p className={`text-2xl font-bold ${energySavingsClass}`}>
+                            {filters.algorithm === "all"
+                              ? "—"
+                              : `${
+                                  filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(
+                                    3
+                                  ).toLocaleString() || "0"
+                                }%`}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Avg Energy Savings
+                          </p>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          {filters.algorithm === "ev" 
+                            ? "Energy savings percentage showing EV efficiency advantage over ICE vehicles"
+                            : filters.algorithm === "ice" 
+                            ? "Energy efficiency comparison - negative values indicate ICE vehicles consume more energy than EVs"
+                            : "Average energy savings across all vehicle types - comparison not applicable for combined view"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                    <div className="text-center p-4 bg-muted/30 rounded-lg border">
-                      <p className="text-2xl font-bold text-success">
-                        {filters.algorithm === "all"
-                          ? "—"
-                          : filteredOverview?.executive_summary
-                              ?.fleet_avg_efficiency_ev ||
-                            filteredOverview?.executive_summary
-                              ?.fleet_avg_efficiency_ice}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Fleet Avg Efficiency
-                      </p>
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="text-center p-4 bg-muted/30 rounded-lg border cursor-help">
+                          <p className={`text-2xl font-bold ${fleetClass}`}>
+                            {algoFlagAll ? "—" : `${fleetValueText}${showUnit ? " kWh/km" : ""}`}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            Fleet Avg Efficiency
+                          </p>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          {filters.algorithm === "ev" 
+                            ? "Average energy efficiency of Electric Vehicles in kilowatt-hours per kilometer"
+                            : filters.algorithm === "ice" 
+                            ? "Average energy efficiency of ICE vehicles, converted from liters/km to kWh/km equivalent"
+                            : "Fleet efficiency not applicable for combined view - efficiency varies significantly between EV and ICE vehicles"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                 )}
               </CardContent>
