@@ -32,6 +32,28 @@ import { NewOrderDialog } from "@/components/dialogs/NewOrderDialog";
 import { ScheduleBulkDialog } from "@/components/dialogs/ScheduleBulkDialog";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
 
+interface Order {
+  id: string;
+  order_code: string;
+  customer_id: string;
+  address_line: string;
+  barangay: string;
+  city: string;
+  province: string;
+  postal_code: string;
+  latitude: number;
+  longitude: number;
+  load_kg: number;
+  route_id: string;
+  vehicle_id: string;
+  driver_id: string;
+  delivery_date: string;
+  time_slot: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export default function OrderManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -39,8 +61,17 @@ export default function OrderManagement() {
   const [exportOpen, setExportOpen] = useState(false);
   const [scheduleBulkOpen, setScheduleBulkOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const location = useLocation();
+
+  // ✅ Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+
+  // ✅ Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, priorityFilter]);
 
   // Helper: map status -> badge classes
   const getStatusColor = (status: string) => {
@@ -58,6 +89,10 @@ export default function OrderManagement() {
         return "bg-secondary text-secondary-foreground";
       case "failed":
         return "bg-destructive text-destructive-foreground";
+      case "pending":
+        return "bg-blue-500 text-white";
+      case "cancelled":
+        return "bg-gray-500 text-white";
       default:
         return "bg-muted text-muted-foreground";
     }
@@ -84,23 +119,8 @@ export default function OrderManagement() {
       const data = await res.json();
       console.log("Raw API response:", data);
 
-      // Map API rows to UI-friendly objects
-      const mapped = data.map((o: any) => ({
-        id: o.order_code || (o.id ? `ORD${o.id}` : ""),
-        customerRef: o.customer_ref || "",
-        location: o.customer_location || "",
-        deliveryDate: o.delivery_date ? new Date(o.delivery_date).toLocaleDateString("en-US") : (o.delivery_date || ""),
-        deliveryWindow: o.time_slot || "",
-        serviceType: o.service_type || "",
-        status: o.status || "",
-        barangay: o.barangay || "",
-        vehicleId: o.vehicle_id || "",
-        driverName: o.driver_name || "",
-        priority: o.priority || ""
-      }));
-      console.log("Mapped orders:", mapped);
-      setOrders(mapped);
-    } catch (err) {
+      setOrders(data);
+    } catch (err: any) {
       console.error("Failed to fetch orders:", err.message);
     }
   };
@@ -127,19 +147,37 @@ export default function OrderManagement() {
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
       !st ||
-      (order.id || "").toLowerCase().includes(st) ||
-      (order.customerRef || "").toLowerCase().includes(st) ||
-      (order.driverName || "").toLowerCase().includes(st) ||
-      (order.barangay || "").toLowerCase().includes(st);
-    console.log("Order:", order, "Search Term:", st, "Matches Search:", matchesSearch);
+      (order.order_code || "").toLowerCase().includes(st) ||
+      (order.customer_id || "").toLowerCase().includes(st) ||
+      (order.barangay || "").toLowerCase().includes(st) ||
+      (order.city || "").toLowerCase().includes(st) ||
+      (order.province || "").toLowerCase().includes(st);
+    
     const matchesStatus =
       statusFilter === "all" ||
       ((order.status || "").toLowerCase() === statusFilter.toLowerCase());
-    const matchesPriority =
-      priorityFilter === "all" ||
-      ((order.priority || "").toLowerCase() === priorityFilter.toLowerCase());
-    return matchesSearch && matchesStatus && matchesPriority;
+    
+    return matchesSearch && matchesStatus;
   });
+
+  // ✅ Pagination logic
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const paginatedOrders = filteredOrders.slice(startIdx, startIdx + itemsPerPage);
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+
+  // ✅ Format date for display
+  const formatDate = (dateString: string) => {
+    if (!dateString) return "Not scheduled";
+    try {
+      return new Date(dateString).toLocaleDateString("en-US", {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return dateString;
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -152,7 +190,6 @@ export default function OrderManagement() {
           </p>
         </div>
         <div className="flex gap-2">
-
           <Button variant="outline" size="sm" onClick={() => setScheduleBulkOpen(true)}>
             <Calendar className="h-4 w-4 mr-2" />
             Schedule Bulk
@@ -165,62 +202,61 @@ export default function OrderManagement() {
       </div>
 
       {/* Order Stats */}
-<div className="grid gap-4 md:grid-cols-4">
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Package className="h-5 w-5 text-primary" />
-        <div>
-          <p className="text-sm text-muted-foreground">Total Orders</p>
-          <p className="text-2xl font-bold">{orders.length}</p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-primary" />
+              <div>
+                <p className="text-sm text-muted-foreground">Total Orders</p>
+                <p className="text-2xl font-bold">{orders.length}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Truck className="h-5 w-5 text-warning" />
-        <div>
-          <p className="text-sm text-muted-foreground">Pending</p>
-          <p className="text-2xl font-bold">
-            {orders.filter(o => (o.status || "").toLowerCase() === "pending").length}
-          </p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-warning" />
+              <div>
+                <p className="text-sm text-muted-foreground">Pending</p>
+                <p className="text-2xl font-bold">
+                  {orders.filter(o => (o.status || "").toLowerCase() === "pending").length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Clock className="h-5 w-5 text-secondary" />
-        <div>
-          <p className="text-sm text-muted-foreground">Assigned to Route</p>
-          <p className="text-2xl font-bold">
-            {orders.filter(o => (o.status || "").toLowerCase() === "assigned").length}
-          </p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-secondary" />
+              <div>
+                <p className="text-sm text-muted-foreground">Assigned</p>
+                <p className="text-2xl font-bold">
+                  {orders.filter(o => (o.status || "").toLowerCase() === "assigned").length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-  <Card>
-    <CardContent className="p-4">
-      <div className="flex items-center gap-2">
-        <Package className="h-5 w-5 text-destructive" />
-        <div>
-          <p className="text-sm text-muted-foreground">Cancelled</p>
-          <p className="text-2xl font-bold">
-            {orders.filter(o => (o.status || "").toLowerCase() === "cancelled").length}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-destructive" />
+              <div>
+                <p className="text-sm text-muted-foreground">Cancelled</p>
+                <p className="text-2xl font-bold">
+                  {orders.filter(o => (o.status || "").toLowerCase() === "cancelled").length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-    </CardContent>
-  </Card>
-</div>
-
 
       {/* Order Management Table */}
       <Card>
@@ -236,7 +272,7 @@ export default function OrderManagement() {
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search orders, customer ref, driver, or location..."
+                  placeholder="Search orders, customer ID, barangay, city, or province..."
                   value={searchTerm}
                   onChange={(e) => {
                     console.log("Search term changed to:", e.target.value);
@@ -257,61 +293,71 @@ export default function OrderManagement() {
                   <SelectItem value="assigned">Assigned</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
                 </SelectContent>
               </Select>
-             
             </div>
           </div>
 
           {/* Orders Table */}
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Order Details</TableHead>
-                  <TableHead>Customer & Location</TableHead>
-                  <TableHead>Delivery Schedule</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="text-sm">
+                  <TableHead className="w-[20%]">Order Details</TableHead>
+                  <TableHead className="w-[25%]">Customer & Location</TableHead>
+                  <TableHead className="w-[20%]">Delivery Schedule</TableHead>
+                  <TableHead className="w-[15%]">Status</TableHead>
+                  <TableHead className="w-[10%] text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredOrders.map((order) => {
+                {paginatedOrders.map((order) => {
                   console.log("Rendering order:", order);
                   return (
-                    <TableRow key={order.id}>
+                    <TableRow key={order.id} className="h-12">
                       <TableCell>
                         <div>
-                          <p className="font-medium">{order.id}</p>
-                          <p className="text-sm text-muted-foreground">{order.customerRef}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{order.serviceType}</p>
+                          <p className="font-medium">{order.order_code}</p>
+                          <p className="text-sm text-muted-foreground">Order ID: {order.id}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Load: {order.load_kg || 0} kg
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <p className="font-medium text-sm">{order.location}</p>
+                          <p className="font-medium text-sm">Customer: {order.customer_id}</p>
                           <div className="flex items-center gap-1 mt-1">
                             <MapPin className="h-3 w-3 text-muted-foreground" />
-                            <p className="text-xs text-muted-foreground">{order.barangay}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {order.city}
+                            </p>
                           </div>
+
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
                           <div className="flex items-center gap-1">
                             <Calendar className="h-3 w-3 text-muted-foreground" />
-                            <p className="text-sm">{order.deliveryDate}</p>
+                            <p className="text-sm">{formatDate(order.delivery_date)}</p>
                           </div>
                           <div className="flex items-center gap-1 mt-1">
                             <Clock className="h-3 w-3 text-muted-foreground" />
-                            <p className="text-xs text-muted-foreground">{order.deliveryWindow}</p>
+                            <p className="text-xs text-muted-foreground">{order.time_slot || "No time slot"}</p>
                           </div>
+                          {order.vehicle_id && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Vehicle: {order.vehicle_id}
+                            </p>
+                          )}
                         </div>
                       </TableCell>
                      
                       <TableCell>
                         <Badge className={getStatusColor(order.status)}>
-                          {order.status}
+                          {order.status || "Unknown"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -350,6 +396,29 @@ export default function OrderManagement() {
                 })}
               </TableBody>
             </Table>
+          </div>
+
+          {/* ✅ Pagination Controls */}
+          <div className="flex justify-between items-center mt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => p - 1)}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages || 1}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === totalPages || totalPages === 0}
+              onClick={() => setCurrentPage((p) => p + 1)}
+            >
+              Next
+            </Button>
           </div>
         </CardContent>
       </Card>
