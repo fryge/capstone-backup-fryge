@@ -720,6 +720,57 @@ app.post("/api/orders", async (req, res) => {
   }
 });
 
+//FOR CANCEL ORDER
+// PUT update order status
+app.put('/api/orders/:id', async (req, res) => {
+  const client = await pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const { status } = req.body;
+    
+    console.log('UPDATE request for order:', id);
+    console.log('New status:', status);
+    
+    // Check if order exists
+    const existingOrder = await client.query(
+      'SELECT * FROM orders WHERE id = $1',
+      [id]
+    );
+    
+    if (existingOrder.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    
+    // Update order status
+    const updateQuery = `
+      UPDATE orders 
+      SET status = $1, updated_at = NOW()
+      WHERE id = $2
+      RETURNING *
+    `;
+    
+    const result = await client.query(updateQuery, [status, id]);
+    await client.query('COMMIT');
+    
+    const updatedOrder = result.rows[0];
+    
+    // Return the updated order
+    res.json(updatedOrder);
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error updating order:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  } finally {
+    client.release();
+  }
+});
+
+
 
 app.post("/api/customers", async (req, res) => {
   let { customer_ref, name, contact_number } = req.body;

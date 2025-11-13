@@ -28,6 +28,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { NewOrderDialog } from "@/components/dialogs/NewOrderDialog";
 import { ScheduleBulkDialog } from "@/components/dialogs/ScheduleBulkDialog";
 import { ExportReportDialog } from "@/components/dialogs/ExportReportDialog";
@@ -61,6 +78,10 @@ export default function OrderManagement() {
   const [exportOpen, setExportOpen] = useState(false);
   const [scheduleBulkOpen, setScheduleBulkOpen] = useState(false);
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [viewDetailsOpen, setViewDetailsOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const location = useLocation();
 
@@ -109,6 +130,59 @@ export default function OrderManagement() {
       default:
         return "bg-muted text-muted-foreground";
     }
+  };
+
+  // ✅ Open view details dialog
+  const openViewDetails = (order: Order) => {
+    console.log("Order details:", order);
+    setSelectedOrder(order);
+    setViewDetailsOpen(true);
+  };
+
+  // ✅ Open cancel confirmation dialog
+  const openCancelDialog = (order: Order) => {
+    setOrderToCancel(order);
+    setCancelDialogOpen(true);
+  };
+
+  // ✅ Handle cancel order
+  const handleCancelOrder = async () => {
+    if (!orderToCancel) return;
+
+    try {
+      const res = await fetch(`http://localhost:3001/api/orders/${orderToCancel.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "cancelled" }),
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Failed to cancel order: ${errorText}`);
+      }
+
+      const updated = await res.json();
+      
+      // Update the order in state
+      setOrders((prev) =>
+        prev.map((order) => order.id === orderToCancel.id ? updated : order)
+      );
+      
+      // Close dialog and reset
+      setCancelDialogOpen(false);
+      setOrderToCancel(null);
+      
+      console.log("Order cancelled successfully:", updated);
+    } catch (err) {
+      console.error("Error cancelling order:", err);
+      alert("Failed to cancel order. Check console for details.");
+    }
+  };
+
+  // ✅ Helper function to get display value with fallback
+  const getDisplayValue = (value: any, fallback: string = "Not specified") => {
+    if (value === null || value === undefined || value === "") return fallback;
+    return value;
   };
 
   // Fetcher (used on mount and after dialog closes)
@@ -173,6 +247,22 @@ export default function OrderManagement() {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
+  // ✅ Format datetime for display
+  const formatDateTime = (dateString: string) => {
+    if (!dateString) return "Not specified";
+    try {
+      return new Date(dateString).toLocaleString("en-US", {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
       });
     } catch {
       return dateString;
@@ -334,7 +424,6 @@ export default function OrderManagement() {
                               {order.city}
                             </p>
                           </div>
-
                         </div>
                       </TableCell>
                       <TableCell>
@@ -368,23 +457,26 @@ export default function OrderManagement() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openViewDetails(order)}>
                               <Eye className="h-4 w-4 mr-2" />
                               View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem className="text-muted-foreground opacity-50 cursor-not-allowed">
                               <Edit className="h-4 w-4 mr-2" />
                               Edit Order
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem className="text-muted-foreground opacity-50 cursor-not-allowed">
                               <Truck className="h-4 w-4 mr-2" />
                               Reassign Vehicle
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem className="text-muted-foreground opacity-50 cursor-not-allowed">
                               <Clock className="h-4 w-4 mr-2" />
                               Reschedule
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">
+                            <DropdownMenuItem 
+                              className="text-destructive"
+                              onClick={() => openCancelDialog(order)}
+                            >
                               <Trash2 className="h-4 w-4 mr-2" />
                               Cancel Order
                             </DropdownMenuItem>
@@ -422,6 +514,127 @@ export default function OrderManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ✅ View Details Dialog */}
+      <Dialog open={viewDetailsOpen} onOpenChange={setViewDetailsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Order Details</DialogTitle>
+            <DialogDescription>
+              Complete information for {selectedOrder?.order_code}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedOrder && (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              {/* Column 1 */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Order ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Order Code</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.order_code)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Customer ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.customer_id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Status</p>
+                  <Badge className={getStatusColor(selectedOrder.status)}>
+                    {getDisplayValue(selectedOrder.status)}
+                  </Badge>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Load Weight</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.load_kg, "0")} kg</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Vehicle ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.vehicle_id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Driver ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.driver_id)}</p>
+                </div>
+              </div>
+
+              {/* Column 2 */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Delivery Date</p>
+                  <p className="text-sm">{formatDate(selectedOrder.delivery_date)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Time Slot</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.time_slot)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Route ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.route_id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Coordinates</p>
+                  <p className="text-sm">
+                    {getDisplayValue(selectedOrder.latitude)}, {getDisplayValue(selectedOrder.longitude)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Address</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.address_line)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Location</p>
+                  <p className="text-sm">
+                    {getDisplayValue(selectedOrder.barangay)}, {getDisplayValue(selectedOrder.city)}, {getDisplayValue(selectedOrder.province)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Postal Code</p>
+                  <p className="text-sm">{getDisplayValue(selectedOrder.postal_code)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Created</p>
+                  <p className="text-sm">{formatDateTime(selectedOrder.created_at)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Updated</p>
+                  <p className="text-sm">{formatDateTime(selectedOrder.updated_at)}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ✅ Cancel Order Confirmation Dialog */}
+      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will cancel the order{" "}
+              <span className="font-semibold">
+                {orderToCancel?.order_code} for customer {orderToCancel?.customer_id}
+              </span>
+              . This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setOrderToCancel(null)}>
+              Keep Order
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleCancelOrder}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Cancel Order
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ExportReportDialog open={exportOpen} onOpenChange={setExportOpen} />
       <ScheduleBulkDialog open={scheduleBulkOpen} onOpenChange={setScheduleBulkOpen} />
