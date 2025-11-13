@@ -54,13 +54,52 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AddVehicleDialog } from "@/components/dialogs/AddVehicleDialog";
 import { FleetSettingsDialog } from "@/components/dialogs/FleetSettingsDialog";
 import { AddDriverDialog } from "@/components/dialogs/AddDriverDialog";
 
+interface Vehicle {
+  id: string;
+  registration: string;
+  type: string;
+  model: string;
+  make: string;
+  status: string;
+  routeName?: string;
+  is_available?: boolean;
+  battery_capacity?: number;
+  batteryCapacity?: number;
+  soc_level?: number;
+  max_range?: number;
+  consumption_per_km?: number;
+  odo_reading?: number;
+  load_capacity?: number;
+  current_location?: string;
+  vehicle_type?: string;
+}
+
+interface Route {
+  id: string;
+  route_name: string;
+  vehicle_id: string;
+}
+
+interface EditFormData {
+  registration: string;
+  model: string;
+  make: string;
+}
+
 export default function VehicleManagement() {
-  const [vehicles, setVehicles] = useState<any[]>([]);
-  const [routes, setRoutes] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [routes, setRoutes] = useState<Route[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -69,7 +108,16 @@ export default function VehicleManagement() {
   const [fleetSettingsOpen, setFleetSettingsOpen] = useState(false);
   const [addDriverOpen, setAddDriverOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [vehicleToDelete, setVehicleToDelete] = useState<any>(null);
+  const [viewDetailsOpen, setViewDetailsOpen] = useState(false);
+  const [editVehicleOpen, setEditVehicleOpen] = useState(false);
+  const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [vehicleToEdit, setVehicleToEdit] = useState<Vehicle | null>(null);
+  const [editFormData, setEditFormData] = useState<EditFormData>({
+    registration: "",
+    model: "",
+    make: ""
+  });
   const location = useLocation();
 
   // ✅ Pagination states
@@ -93,9 +141,9 @@ export default function VehicleManagement() {
         const routeData = await routeRes.json();
 
         // Match vehicles with routes
-        const updatedVehicles = vehicleData.map((v: any) => {
+        const updatedVehicles = vehicleData.map((v: Vehicle) => {
           const assignedRoute = routeData.find(
-            (r: any) => r.vehicle_id === v.id
+            (r: Route) => r.vehicle_id === v.id
           );
           return assignedRoute
             ? { ...v, status: "Assigned to Route", routeName: assignedRoute.route_name }
@@ -119,9 +167,9 @@ export default function VehicleManagement() {
     }
   }, [location.state]);
 
-  const handleVehicleAdded = (newVehicle: any) => {
+  const handleVehicleAdded = (newVehicle: Vehicle) => {
     setVehicles((prev) => [...prev, newVehicle]);
-    setCurrentPage(1); // Reset to page 1 when new vehicle is added
+    setCurrentPage(1);
   };
 
   const handleAvailabilityChange = async (vehicleId: string, isChecked: boolean) => {
@@ -158,23 +206,88 @@ export default function VehicleManagement() {
 
       if (!res.ok) throw new Error("Failed to delete vehicle");
 
-      // Remove vehicle from state
       setVehicles((prev) => prev.filter((v) => v.id !== vehicleToDelete.id));
-      
-      // Reset states
       setDeleteDialogOpen(false);
       setVehicleToDelete(null);
-      
-      console.log("Vehicle deleted successfully");
     } catch (err) {
       console.error("Error deleting vehicle:", err);
     }
   };
 
+  // ✅ Handle update vehicle
+  const handleUpdateVehicle = async () => {
+    if (!vehicleToEdit) return;
+
+    try {
+      // Map the form data to match your backend expectations
+      const updateData = {
+        registration: editFormData.registration,
+        model: editFormData.model,
+        make: editFormData.make
+      };
+
+      console.log("Sending update data:", updateData);
+
+      const res = await fetch(`http://localhost:3001/api/vehicles/${vehicleToEdit.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updateData),
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Failed to update vehicle: ${errorText}`);
+      }
+
+      const updated = await res.json();
+      
+      // Update the vehicle in state
+      setVehicles((prev) =>
+        prev.map((v) => v.id === vehicleToEdit.id ? updated : v)
+      );
+      
+      // Close dialog and reset
+      setEditVehicleOpen(false);
+      setVehicleToEdit(null);
+      setEditFormData({ registration: "", model: "", make: "" });
+      
+      console.log("Vehicle updated successfully:", updated);
+    } catch (err) {
+      console.error("Error updating vehicle:", err);
+      alert("Failed to update vehicle. Check console for details.");
+    }
+  };
+
   // ✅ Open delete confirmation dialog
-  const openDeleteDialog = (vehicle: any) => {
+  const openDeleteDialog = (vehicle: Vehicle) => {
     setVehicleToDelete(vehicle);
     setDeleteDialogOpen(true);
+  };
+
+  // ✅ Open view details dialog
+  const openViewDetails = (vehicle: Vehicle) => {
+    console.log("Vehicle details:", vehicle);
+    setSelectedVehicle(vehicle);
+    setViewDetailsOpen(true);
+  };
+
+  // ✅ Open edit vehicle dialog
+  const openEditDialog = (vehicle: Vehicle) => {
+    setVehicleToEdit(vehicle);
+    setEditFormData({
+      registration: vehicle.registration || "",
+      model: vehicle.model || "",
+      make: vehicle.make || ""
+    });
+    setEditVehicleOpen(true);
+  };
+
+  // ✅ Handle edit form changes
+  const handleEditFormChange = (field: keyof EditFormData, value: string) => {
+    setEditFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
   const getStatusColor = (status: string) => {
@@ -196,6 +309,12 @@ export default function VehicleManagement() {
       default:
         return `${baseClasses} bg-gray-200 text-gray-600`;
     }
+  };
+
+  // ✅ Helper function to get display value with fallback
+  const getDisplayValue = (value: any, fallback: string = "Not specified") => {
+    if (value === null || value === undefined || value === "") return fallback;
+    return value;
   };
 
   const filteredVehicles = vehicles.filter((v) => {
@@ -386,11 +505,11 @@ export default function VehicleManagement() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openViewDetails(vehicle)}>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openEditDialog(vehicle)}>
                             <Edit className="h-4 w-4 mr-2" />
                             Edit Vehicle
                           </DropdownMenuItem>
@@ -461,6 +580,152 @@ export default function VehicleManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ✅ View Details Dialog */}
+      <Dialog open={viewDetailsOpen} onOpenChange={setViewDetailsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Vehicle Details</DialogTitle>
+            <DialogDescription>
+              Complete information for {selectedVehicle?.registration}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedVehicle && (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              {/* Column 1 */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Vehicle ID</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Registration</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.registration)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Make & Model</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.make)} {getDisplayValue(selectedVehicle.model)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Type</p>
+                  <p className="text-sm capitalize">{getDisplayValue(selectedVehicle.vehicle_type || selectedVehicle.type)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Status</p>
+                  <Badge className={getStatusColor(selectedVehicle.status)}>
+                    {getDisplayValue(selectedVehicle.status)}
+                  </Badge>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Available</p>
+                  <p className="text-sm">{selectedVehicle.is_available ? "Yes" : "No"}</p>
+                </div>
+              </div>
+
+              {/* Column 2 */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Battery Capacity</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.battery_capacity || selectedVehicle.batteryCapacity, "N/A")} kWh</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Current Charge</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.soc_level, "N/A")}%</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Max Range</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.max_range, "N/A")} km</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Consumption</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.consumption_per_km, "N/A")} kWh/km</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Odometer</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.odo_reading, "N/A")} km</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Load Capacity</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.load_capacity, "N/A")} tons</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Current Location</p>
+                  <p className="text-sm">{getDisplayValue(selectedVehicle.current_location)}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ✅ Edit Vehicle Dialog */}
+      <Dialog open={editVehicleOpen} onOpenChange={setEditVehicleOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Vehicle</DialogTitle>
+            <DialogDescription>
+              Update vehicle information for {vehicleToEdit?.registration}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Vehicle ID</label>
+              <Input
+                value={vehicleToEdit?.id || ""}
+                disabled
+                className="bg-gray-100"
+                placeholder="Vehicle ID (cannot be changed)"
+              />
+              <p className="text-xs text-muted-foreground">Vehicle ID cannot be changed</p>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Registration *</label>
+              <Input
+                value={editFormData.registration}
+                onChange={(e) => handleEditFormChange("registration", e.target.value)}
+                placeholder="Enter registration number"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Make *</label>
+              <Input
+                value={editFormData.make}
+                onChange={(e) => handleEditFormChange("make", e.target.value)}
+                placeholder="Enter vehicle make"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Model *</label>
+              <Input
+                value={editFormData.model}
+                onChange={(e) => handleEditFormChange("model", e.target.value)}
+                placeholder="Enter vehicle model"
+              />
+            </div>
+          </div>
+          
+          <div className="flex justify-end space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditVehicleOpen(false);
+                setVehicleToEdit(null);
+                setEditFormData({ registration: "", model: "", make: "" });
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleUpdateVehicle}>
+              Save Changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AddVehicleDialog
         open={addVehicleOpen}

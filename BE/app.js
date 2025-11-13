@@ -411,6 +411,7 @@ app.post('/api/vehicles', async (req, res) => {
 
 
 // PUT update vehicle
+// PUT update vehicle - UPDATED VERSION
 app.put('/api/vehicles/:id', async (req, res) => {
   const client = await pool.connect();
   
@@ -419,6 +420,9 @@ app.put('/api/vehicles/:id', async (req, res) => {
     
     const { id } = req.params;
     const updates = req.body;
+    
+    console.log('UPDATE request for vehicle:', id);
+    console.log('Update data:', updates);
     
     // Check if vehicle exists
     const existingVehicle = await client.query(
@@ -436,22 +440,18 @@ app.put('/api/vehicles/:id', async (req, res) => {
     const values = [];
     let paramCount = 0;
     
+    // Field mapping - include the fields we want to update
     const fieldMapping = {
       registration: 'registration',
-      type: 'vehicle_type',
-      model: 'model',
-      capacity: 'capacity',
-      batteryCapacity: 'battery_capacity',
+      model: 'model', 
+      make: 'make',
+      // Add other fields if needed
       status: 'status',
-      location: 'current_location',
-      efficiency: 'efficiency',
-      isAvailable: 'is_available',
-      totalDistance: 'total_distance',
       isAvailable: 'is_available',
     };
     
     Object.keys(updates).forEach(key => {
-      if (fieldMapping[key]) {
+      if (fieldMapping[key] && updates[key] !== undefined && updates[key] !== null) {
         paramCount++;
         setClause.push(`${fieldMapping[key]} = $${paramCount}`);
         values.push(updates[key]);
@@ -479,34 +479,46 @@ app.put('/api/vehicles/:id', async (req, res) => {
       RETURNING *
     `;
     
+    console.log('Executing query:', updateQuery);
+    console.log('With values:', values);
+    
     const result = await client.query(updateQuery, values);
     
     await client.query('COMMIT');
     
     const updatedVehicle = result.rows[0];
-    res.json({
+    
+    // Return the updated vehicle in the expected format
+    const response = {
       id: updatedVehicle.vehicle_id,
       registration: updatedVehicle.registration,
       type: updatedVehicle.vehicle_type,
       model: updatedVehicle.model,
-      capacity: updatedVehicle.capacity,
-      batteryCapacity: updatedVehicle.battery_capacity,
+      make: updatedVehicle.make,
       status: updatedVehicle.status,
-      location: updatedVehicle.current_location,
-      lastMaintenance: updatedVehicle.last_maintenance,
-      totalDistance: updatedVehicle.total_distance,
-      efficiency: updatedVehicle.efficiency,
-      isAvailable: updatedVehicle.is_available
-    });
+      isAvailable: updatedVehicle.is_available,
+      batteryCapacity: updatedVehicle.battery_capacity,
+      loadCapacity: updatedVehicle.load_capacity,
+      maxRange: updatedVehicle.max_range,
+      currentLocation: updatedVehicle.current_location,
+      createdAt: updatedVehicle.created_at,
+      updatedAt: updatedVehicle.updated_at
+    };
+    
+    console.log('Update successful:', response);
+    res.json(response);
     
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error updating vehicle:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: 'Internal server error', details: error.message });
   } finally {
     client.release();
   }
 });
+
+
+
 
 // DELETE vehicle
 app.delete('/api/vehicles/:id', async (req, res) => {
