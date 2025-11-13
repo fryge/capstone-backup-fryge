@@ -296,6 +296,47 @@ app.get('/api/metrics/dashboard', async (req, res) => {
 });
 
 
+// Add to your backend routes
+app.get('/api/routes', async (req, res) => {
+  try {
+    const { date } = req.query;
+    
+    let query = `
+      SELECT 
+        r.*,
+        COALESCE(rs_counts.order_count, 0) AS number_of_orders,
+        COALESCE(rs_cities.cities, ARRAY[]::text[]) AS locations
+      FROM routes r
+      LEFT JOIN (
+        SELECT route_id, COUNT(*) AS order_count
+        FROM route_stops
+        GROUP BY route_id
+      ) rs_counts ON rs_counts.route_id = r.route_id
+      LEFT JOIN (
+        SELECT route_id, ARRAY_AGG(DISTINCT city) AS cities
+        FROM route_stops
+        GROUP BY route_id
+      ) rs_cities ON rs_cities.route_id = r.route_id
+    `;
+    
+    const queryParams = [];
+    
+    if (date) {
+      query += ' WHERE r.route_date = $1';
+      queryParams.push(date);
+    }
+    
+    query += ' ORDER BY r.created_at DESC';
+    
+    const result = await pool.query(query, queryParams);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching routes:', error);
+    res.status(500).json({ error: 'Failed to fetch routes' });
+  }
+});
+
+
 // GET all vehicles
 app.get('/api/vehicles', async (req, res) => {
   try {
