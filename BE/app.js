@@ -1973,7 +1973,614 @@ app.get('/api/test-python-connection', async (req, res) => {
   }
 });
 
+// ---------------- REAL Carbon Emissions API ----------------
 
+// Shared date column for all emissions queries
+const ROUTES_DATE_COL = process.env.ROUTES_DATE_COL || "route_date";
+
+/**
+ * Helper to build date filter SQL and params
+ * from ?from=YYYY-MM-DD&to=YYYY-MM-DD
+ */
+function buildDateFilter({ from, to }) {
+  const params = [];
+  let sql = "";
+
+  if (from) {
+    params.push(from);
+    sql += ` AND (${ROUTES_DATE_COL} >= $${params.length} OR (${ROUTES_DATE_COL} IS NULL AND created_at >= $${params.length}))`;
+  }
+  if (to) {
+    params.push(to);
+    sql += ` AND (${ROUTES_DATE_COL} < $${params.length} OR (${ROUTES_DATE_COL} IS NULL AND created_at < $${params.length}))`;
+  }
+
+  return { sql, params };
+}
+
+/**
+ * GET /api/emissions/total
+ * Sums ALL rows (with optional date filters).
+ * EV:  total_energy_used_kwh  * GRID_EF_KG_PER_KWH (default 0.7)
+ * ICE: (total_distance_km / 5) * 2.68
+ */
+app.get("/api/emissions/total", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      SELECT COALESCE(SUM(
+        CASE
+          -- EV: routes with both distance and energy data
+          WHEN r.total_energy_used_kwh IS NOT NULL 
+               AND r.total_distance_km IS NOT NULL 
+          THEN r.total_energy_used_kwh * $1
+          -- ICE: routes with distance but no energy data (calculate ICE baseline)
+          WHEN r.total_distance_km IS NOT NULL 
+               AND r.total_energy_used_kwh IS NULL
+          THEN (r.total_distance_km / 5.0) * 2.68
+          ELSE 0
+        END
+      ), 0) AS total_kg
+      FROM routes r
+      WHERE 1=1 ${dateFilter};
+    `;
+
+    const { rows } = await pool.query(query, params);
+    res.json({ total_kg: Number(rows[0]?.total_kg ?? 0) });
+  } catch (e) {
+    console.error("Error in /api/emissions/total:", e);
+    res.status(500).json({ error: "Failed to compute total emissions" });
+  }
+});
+
+/**
+ * GET /api/emissions/intensity
+ * Response: { total_km, total_kg, kg_per_km }
+ */
+app.get("/api/emissions/intensity", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      SELECT
+        COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0) AS total_km,
+        COALESCE(SUM(
+          CASE
+            -- EV: routes with both distance and energy data
+            WHEN total_energy_used_kwh IS NOT NULL 
+                 AND total_distance_km IS NOT NULL 
+            THEN total_energy_used_kwh * $1
+            -- ICE: routes with distance but no energy data (baseline comparison)
+            WHEN total_distance_km IS NOT NULL 
+                 AND total_energy_used_kwh IS NULL
+            THEN (total_distance_km / 5.0) * 2.68
+            ELSE 0
+          END
+        ), 0) AS total_kg
+      FROM routes
+      WHERE 1=1 ${dateFilter};
+    `;
+
+    const { rows } = await pool.query(query, params);
+    const total_km = Number(rows[0]?.total_km ?? 0);
+    const total_kg = Number(rows[0]?.total_kg ?? 0);
+    const kg_per_km = total_km > 0 ? total_kg / total_km : 0;
+
+    res.json({ total_km, total_kg, kg_per_km });
+  } catch (err) {
+    console.error("Error in /api/emissions/intensity:", err);
+    res.status(500).json({ error: "Failed to compute emissions intensity" });
+  }
+});
+
+/**
+ * GET /api/emissions/trees
+ *  - pollution_prevented_kg = sum over EV trips of (ICE baseline - EV actual), floored at 0
+ *    baseline (ICE)   = (total_distance_km / 5.0) * 2.68
+ *    actual (EV)      = total_energy_used_kwh  * GRID_EF_KG_PER_KWH
+ *  - trees_saved = ROUND(pollution_prevented_kg / TREE_ABSORB_KG_PER_YEAR)
+ */
+app.get("/api/emissions/trees", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const TREE = Number(process.env.TREE_ABSORB_KG_PER_YEAR || 22);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      SELECT
+        COALESCE(SUM(
+          CASE
+            -- Only calculate for routes with both distance and energy (EV routes)
+            WHEN total_energy_used_kwh IS NOT NULL 
+                 AND total_distance_km IS NOT NULL 
+            THEN GREATEST((total_distance_km / 5.0) * 2.68 - total_energy_used_kwh * $1, 0)
+            ELSE 0
+          END
+        ), 0) AS pollution_prevented_kg
+      FROM routes
+      WHERE 1=1 ${dateFilter};
+    `;
+
+    const { rows } = await pool.query(query, params);
+    const prevented = Number(rows[0]?.pollution_prevented_kg ?? 0);
+    const trees_saved = TREE > 0 ? Math.round(prevented / TREE) : 0;
+
+    res.json({
+      pollution_prevented_kg: prevented,
+      trees_saved,
+      factors: { GRID, TREE },
+    });
+  } catch (err) {
+    console.error("Error in /api/emissions/trees:", err);
+    res.status(500).json({ error: "Failed to compute trees saved" });
+  }
+});
+
+/**
+ * GET /api/emissions/glec
+ * Main GLEC gauge + supporting metrics.
+ */
+app.get("/api/emissions/glec", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const GLEC_THRESHOLD = Number(process.env.GLEC_INTENSITY_MAX || 0.5); // kg/km
+    const GLEC_EV_TARGET = Number(process.env.GLEC_EV_TARGET || 3.5);     // km/kWh
+    const INDUSTRY_AVG = Number(process.env.INDUSTRY_AVG_KG_PER_KM || 0.195);
+
+    const { from, to } = req.query;
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      WITH norm AS (
+        SELECT total_distance_km, total_energy_used_kwh
+        FROM routes
+        WHERE 1=1 ${dateFilter}
+      ),
+      agg AS (
+        SELECT
+          COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS total_km,
+          COALESCE(SUM(
+            CASE
+              -- EV: routes with both distance and energy data
+              WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN total_energy_used_kwh * $1
+              -- ICE: routes with distance but no energy data (baseline comparison)
+              WHEN total_distance_km IS NOT NULL AND total_energy_used_kwh IS NULL THEN (total_distance_km / 5.0) * 2.68
+              ELSE 0
+            END
+          ), 0)::float8 AS total_kg,
+          -- EV-only aggregates (only with valid data)
+          COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS ev_km,
+          COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL THEN total_energy_used_kwh ELSE 0 END), 0)::float8 AS ev_kwh,
+          -- Count all rows for completeness
+          COUNT(*)::int AS total_rows,
+          SUM(
+            CASE
+              -- Complete EV routes: have both distance and energy
+              WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN 1
+              -- Complete ICE routes: have distance but no energy
+              WHEN total_distance_km IS NOT NULL AND total_energy_used_kwh IS NULL THEN 1
+              ELSE 0
+            END
+          )::int AS complete_rows,
+          -- ICE km: routes with distance but no energy (baseline comparison routes)
+          COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL AND total_energy_used_kwh IS NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS ice_km
+        FROM norm
+      )
+      SELECT * FROM agg;
+    `;
+
+    const { rows } = await pool.query(query, params);
+    const r = rows[0] || {};
+
+    const total_km = Number(r.total_km || 0);
+    const total_kg = Number(r.total_kg || 0);
+    const ev_km = Number(r.ev_km || 0);
+    const ev_kwh = Number(r.ev_kwh || 0);
+    const ice_km = Number(r.ice_km || 0);
+    const total_rows = Number(r.total_rows || 0);
+    const complete_rows = Number(r.complete_rows || 0);
+
+    const fleet_intensity = total_km > 0 ? total_kg / total_km : null;      // kg/km
+    const ev_eff = ev_kwh > 0 ? ev_km / ev_kwh : null;                      // km/kWh
+    const ev_intensity = ev_km > 0 ? (ev_kwh * GRID) / ev_km : null;        // kg/km
+    const ice_intensity = ev_km > 0 ? 2.68 / 5.0 : null;                    // kg/km
+
+    const completeness_pct = total_rows > 0 ? (complete_rows / total_rows) * 100 : 0;
+
+    const f1 = fleet_intensity && fleet_intensity > 0
+      ? Math.min(100, (GLEC_THRESHOLD / fleet_intensity) * 100)
+      : 0;
+    const f2 = ev_eff && ev_eff > 0
+      ? Math.min(100, (ev_eff / GLEC_EV_TARGET) * 100)
+      : 0;
+    const f3 = Math.max(0, Math.min(100, completeness_pct));
+
+    const glec_pct = f1 * 0.4 + f2 * 0.3 + f3 * 0.3;
+
+    const perf_vs_industry_pct =
+      INDUSTRY_AVG > 0 && fleet_intensity && total_km > 0
+        ? (1 - fleet_intensity / INDUSTRY_AVG) * 100
+        : null;
+
+    res.json({
+      scores: { f1, f2, f3, glec_pct },
+      totals: {
+        total_km,
+        total_kg,
+        intensity_kg_per_km: fleet_intensity,
+      },
+      ev: {
+        ev_km,
+        ev_kwh,
+        efficiency_km_per_kwh: ev_eff,
+        intensity_kg_per_km: ev_intensity,
+      },
+      ice: {
+        ice_km,
+        intensity_kg_per_km: ice_intensity,
+      },
+      completeness: { complete_rows, total_rows, pct: f3 },
+      refs: {
+        industry_avg_intensity: total_km > 0 ? INDUSTRY_AVG : null,
+        targets: {
+          glec_threshold: GLEC_THRESHOLD,
+          ev_efficiency_target: GLEC_EV_TARGET,
+        },
+        comparisons: {
+          performance_vs_industry_pct: perf_vs_industry_pct,
+        },
+      },
+      factors: { GRID },
+    });
+  } catch (err) {
+    console.error("Error in /api/emissions/glec:", err);
+    res.status(500).json({ error: "Failed to compute GLEC compliance" });
+  }
+});
+
+/**
+ * GET /api/emissions/glec-monthly
+ * Monthly GLEC scores for the trend chart.
+ */
+app.get("/api/emissions/glec-monthly", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const GLEC_THRESHOLD = Number(process.env.GLEC_INTENSITY_MAX || 0.5);
+    const GLEC_EV_TARGET = Number(process.env.GLEC_EV_TARGET || 3.5);
+    const INDUSTRY_AVG = Number(process.env.INDUSTRY_AVG_KG_PER_KM || 0.195);
+
+    const { from, to } = req.query;
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      WITH norm AS (
+        SELECT 
+          total_distance_km, 
+          total_energy_used_kwh, 
+          date_trunc('month', COALESCE(${ROUTES_DATE_COL}, created_at)) AS month
+        FROM routes
+        WHERE (${ROUTES_DATE_COL} IS NOT NULL OR created_at IS NOT NULL) ${dateFilter}
+      ),
+      monthly_agg AS (
+        SELECT
+          month,
+          to_char(month, 'YYYY-MM') AS month_key,
+          to_char(month, 'Mon YYYY') AS month_display,
+          COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS total_km,
+          COALESCE(SUM(
+            CASE
+              WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN total_energy_used_kwh * $1
+              WHEN total_distance_km IS NOT NULL AND total_energy_used_kwh IS NULL THEN (total_distance_km / 5.0) * 2.68
+              ELSE 0
+            END
+          ), 0)::float8 AS total_kg,
+          COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL THEN total_energy_used_kwh ELSE 0 END), 0)::float8 AS total_kwh,
+          COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS ev_km,
+          COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL THEN total_energy_used_kwh ELSE 0 END), 0)::float8 AS ev_kwh,
+          COUNT(*) AS total_rows,
+          COUNT(CASE WHEN total_distance_km IS NOT NULL THEN 1 END) AS complete_rows
+        FROM norm
+        GROUP BY month
+      )
+      SELECT
+        month_key,
+        month_display,
+        total_km,
+        total_kg,
+        total_kwh,
+        ev_km,
+        ev_kwh,
+        total_rows,
+        complete_rows,
+        CASE WHEN total_km > 0 THEN total_kg / total_km ELSE NULL END AS fleet_intensity,
+        CASE WHEN ev_kwh > 0 AND ev_km > 0 THEN ev_km / ev_kwh ELSE NULL END AS ev_efficiency,
+        CASE WHEN ev_km > 0 AND ev_kwh > 0 THEN (ev_kwh * $1) / ev_km ELSE NULL END AS ev_intensity,
+        CASE WHEN ev_km > 0 THEN 2.68 / 5.0 ELSE NULL END AS ice_intensity
+      FROM monthly_agg
+      ORDER BY month DESC;
+    `;
+
+    const { rows } = await pool.query(query, params);
+
+    const monthly = rows.map((r) => {
+      const fleetIntensity = r.fleet_intensity;
+      const evEfficiency = r.ev_efficiency;
+      const completenessPct =
+        r.total_rows > 0 ? (r.complete_rows / r.total_rows) * 100 : 0;
+
+      const f1 = fleetIntensity && fleetIntensity > 0
+        ? Math.min(100, (GLEC_THRESHOLD / fleetIntensity) * 100)
+        : 0;
+      const f2 = evEfficiency && evEfficiency > 0
+        ? Math.min(100, (evEfficiency / GLEC_EV_TARGET) * 100)
+        : 0;
+      const f3 = Math.max(0, Math.min(100, completenessPct));
+      const glecPct = f1 * 0.4 + f2 * 0.3 + f3 * 0.3;
+
+      return {
+        month: r.month_display,
+        monthKey: r.month_key,
+        glecPct: Math.round(glecPct * 10) / 10,
+        f1: Math.round(f1 * 10) / 10,
+        f2: Math.round(f2 * 10) / 10,
+        f3: Math.round(f3 * 10) / 10,
+        fleetIntensity: fleetIntensity ? Math.round(fleetIntensity * 1000) / 1000 : null,
+        evEfficiency: evEfficiency ? Math.round(evEfficiency * 10) / 10 : null,
+        evIntensity: r.ev_intensity ? Math.round(r.ev_intensity * 1000) / 1000 : null,
+        iceIntensity: r.ice_intensity ? Math.round(r.ice_intensity * 1000) / 1000 : null,
+        totalKm: Math.round(r.total_km),
+        totalKwh: Math.round(r.total_kwh * 10) / 10,
+        completeness: Math.round(completenessPct * 10) / 10,
+      };
+    });
+
+    res.json({
+      monthly,
+      targets: {
+        glecThreshold: GLEC_THRESHOLD,
+        evTarget: GLEC_EV_TARGET,
+        industryAvg: INDUSTRY_AVG,
+      },
+    });
+  } catch (err) {
+    console.error("glec-monthly route error", err);
+    res.status(500).json({ error: "Failed to compute monthly GLEC compliance" });
+  }
+});
+
+/**
+ * GET /api/emissions/comparison
+ * Monthly ICE vs EV emissions (kg)
+ */
+app.get("/api/emissions/comparison", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      WITH norm AS (
+        SELECT 
+          total_distance_km, 
+          total_energy_used_kwh, 
+          COALESCE(${ROUTES_DATE_COL}, created_at) AS route_date,
+          date_trunc('month', COALESCE(${ROUTES_DATE_COL}, created_at)) AS m
+        FROM routes
+        WHERE (${ROUTES_DATE_COL} IS NOT NULL OR created_at IS NOT NULL) ${dateFilter}
+      )
+      SELECT
+        to_char(m, 'YYYY-MM') AS month_key,
+        COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL THEN (total_distance_km / 5.0) * 2.68 ELSE 0 END), 0)::float8 AS ice_kg,
+        COALESCE(SUM(CASE WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL THEN total_energy_used_kwh * $1 ELSE 0 END), 0)::float8 AS ev_kg,
+        COALESCE(SUM(CASE WHEN total_distance_km IS NOT NULL THEN total_distance_km ELSE 0 END), 0)::float8 AS distance_km
+      FROM norm
+      GROUP BY m
+      ORDER BY m;
+    `;
+
+    const { rows } = await pool.query(query, params);
+    res.json({ rows });
+  } catch (err) {
+    console.error("Error in /api/emissions/comparison:", err);
+    res.status(500).json({ error: "Failed to compute comparison series" });
+  }
+});
+
+/**
+ * GET /api/emissions/trees-series
+ * Monthly trees saved (rounded, >=0)
+ */
+app.get("/api/emissions/trees-series", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const TREE = Number(process.env.TREE_ABSORB_KG_PER_YEAR || 22);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID, TREE); // $1 = GRID, $2 = TREE
+
+    const query = `
+      WITH norm AS (
+        SELECT 
+          total_distance_km, 
+          total_energy_used_kwh, 
+          COALESCE(${ROUTES_DATE_COL}, created_at) AS route_date,
+          date_trunc('month', COALESCE(${ROUTES_DATE_COL}, created_at)) AS m
+        FROM routes
+        WHERE (${ROUTES_DATE_COL} IS NOT NULL OR created_at IS NOT NULL) ${dateFilter}
+      )
+      SELECT
+        to_char(m, 'YYYY-MM') AS month_key,
+        ROUND(SUM(CASE 
+          WHEN total_energy_used_kwh IS NOT NULL AND total_distance_km IS NOT NULL 
+          THEN GREATEST((total_distance_km / 5.0) * 2.68 - total_energy_used_kwh * $1, 0) 
+          ELSE 0 
+        END) / $2) AS trees
+      FROM norm
+      GROUP BY m
+      ORDER BY m;
+    `;
+
+    const { rows } = await pool.query(query, params);
+    res.json({ rows });
+  } catch (err) {
+    console.error("Error in /api/emissions/trees-series:", err);
+    res.status(500).json({ error: "Failed to compute trees series" });
+  }
+});
+
+/**
+ * GET /api/emissions/vehicles
+ * Per-vehicle aggregates for the table + cards.
+ */
+app.get("/api/emissions/vehicles", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const TREE = Number(process.env.TREE_ABSORB_KG_PER_YEAR || 22);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      WITH r AS (
+        SELECT 
+          vehicle_id, 
+          total_distance_km, 
+          total_energy_used_kwh
+        FROM routes 
+        WHERE 1=1 ${dateFilter}
+      )
+      SELECT
+        COALESCE(v.registration, r.vehicle_id::text, 'Unknown') AS plate_no,
+        COALESCE(SUM(CASE WHEN r.total_distance_km IS NOT NULL THEN r.total_distance_km ELSE 0 END),0)::float8 AS distance_km,
+        COALESCE(SUM(CASE WHEN r.total_distance_km IS NOT NULL THEN (r.total_distance_km / 5.0) * 2.68 * 1000 ELSE 0 END), 0)::float8 AS ice_g,
+        COALESCE(SUM(CASE WHEN r.total_energy_used_kwh IS NOT NULL AND r.total_distance_km IS NOT NULL THEN r.total_energy_used_kwh * $1 * 1000 ELSE 0 END), 0)::float8 AS ev_g
+      FROM r
+      LEFT JOIN vehicles v
+        ON (
+          (r.vehicle_id IS NOT NULL AND v.vehicle_id IS NOT NULL AND lower(trim(r.vehicle_id::text)) = lower(trim(v.vehicle_id)))
+          OR (r.vehicle_id IS NOT NULL AND v.registration IS NOT NULL AND lower(trim(r.vehicle_id::text)) = lower(trim(v.registration)))
+        )
+      GROUP BY COALESCE(v.registration, r.vehicle_id::text, 'Unknown')
+      ORDER BY 1;
+    `;
+
+    const { rows } = await pool.query(query, params);
+
+    const vehicles = rows.map((r) => {
+      const prevented_g = Math.max((r.ice_g || 0) - (r.ev_g || 0), 0);
+      const trees = TREE > 0 ? Math.round((prevented_g / 1000 / TREE) * 10) / 10 : 0;
+      const riskBand =
+        prevented_g > 15000 ? "Low"
+        : prevented_g >= 10000 ? "Medium"
+        : "High";
+
+      return {
+        plateNo: r.plate_no,
+        distance: Number(r.distance_km || 0),
+        iceCO2: Math.round(r.ice_g || 0),
+        evCO2: Math.round(r.ev_g || 0),
+        prevented: Math.round(prevented_g),
+        trees,
+        riskBand,
+      };
+    });
+
+    res.json({ vehicles });
+  } catch (err) {
+    console.error("vehicles route error", err);
+    res.status(500).json({ error: "failed_to_compute_vehicles" });
+  }
+});
+
+/**
+ * GET /api/emissions/vehicles-monthly
+ * Monthly per-vehicle trends.
+ */
+app.get("/api/emissions/vehicles-monthly", async (req, res) => {
+  try {
+    const GRID = Number(process.env.GRID_EF_KG_PER_KWH || 0.7);
+    const TREE = Number(process.env.TREE_ABSORB_KG_PER_YEAR || 22);
+    const { from, to } = req.query;
+
+    const { sql: dateFilter, params } = buildDateFilter({ from, to });
+    params.unshift(GRID); // $1 = GRID
+
+    const query = `
+      WITH r AS (
+        SELECT 
+          vehicle_id, 
+          total_distance_km, 
+          total_energy_used_kwh,
+          date_trunc('month', COALESCE(${ROUTES_DATE_COL}, created_at)) AS month
+        FROM routes 
+        WHERE (${ROUTES_DATE_COL} IS NOT NULL OR created_at IS NOT NULL) ${dateFilter}
+      )
+      SELECT
+        COALESCE(v.registration, r.vehicle_id::text, 'Unknown') AS plate_no,
+        to_char(r.month, 'YYYY-MM') AS month_key,
+        to_char(r.month, 'Mon YYYY') AS month_display,
+        COALESCE(SUM(CASE WHEN r.total_distance_km IS NOT NULL THEN r.total_distance_km ELSE 0 END),0)::float8 AS distance_km,
+        COALESCE(SUM(CASE WHEN r.total_distance_km IS NOT NULL THEN (r.total_distance_km / 5.0) * 2.68 * 1000 ELSE 0 END), 0)::float8 AS ice_g,
+        COALESCE(SUM(CASE WHEN r.total_energy_used_kwh IS NOT NULL AND r.total_distance_km IS NOT NULL THEN r.total_energy_used_kwh * $1 * 1000 ELSE 0 END), 0)::float8 AS ev_g
+      FROM r
+      LEFT JOIN vehicles v
+        ON (
+          (r.vehicle_id IS NOT NULL AND v.vehicle_id IS NOT NULL AND lower(trim(r.vehicle_id::text)) = lower(trim(v.vehicle_id)))
+          OR (r.vehicle_id IS NOT NULL AND v.registration IS NOT NULL AND lower(trim(r.vehicle_id::text)) = lower(trim(v.registration)))
+        )
+      GROUP BY COALESCE(v.registration, r.vehicle_id::text, 'Unknown'), r.month
+      ORDER BY r.month DESC, plate_no;
+    `;
+
+    const { rows } = await pool.query(query, params);
+
+    const vehicles = rows.map((r) => {
+      const prevented_g = Math.max((r.ice_g || 0) - (r.ev_g || 0), 0);
+      const trees = TREE > 0 ? Math.round((prevented_g / 1000 / TREE) * 10) / 10 : 0;
+      const riskBand =
+        prevented_g > 15000 ? "Low"
+        : prevented_g >= 10000 ? "Medium"
+        : "High";
+
+      return {
+        plateNo: r.plate_no,
+        month: r.month_display,
+        monthKey: r.month_key,
+        distance: Number(r.distance_km || 0),
+        iceCO2: Math.round(r.ice_g || 0),
+        evCO2: Math.round(r.ev_g || 0),
+        prevented: Math.round(prevented_g),
+        trees,
+        riskBand,
+      };
+    });
+
+    res.json({ vehicles });
+  } catch (err) {
+    console.error("vehicles-monthly route error", err);
+    res.status(500).json({ error: "failed_to_compute_vehicles_monthly" });
+  }
+});
+
+// ---------------- END Carbon Emissions API ----------------
 
 
 

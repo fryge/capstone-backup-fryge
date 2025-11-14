@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start:all": "npx concurrently \"npm run start --prefix BE\" \"python BE/python_routing_service/app.py\" \"npm run dev\""
+    "dev:be": "cd BE && npm run dev",
+    "dev:py": "cd BE/python_routing_service && python app.py",
+    "dev:all": "concurrently -n WEB,BE,PY \"npm run dev\" \"npm run dev:be\" \"npm run dev:py\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -99,6 +101,6 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
-    "vite": "^5.4.19"
+    "vite": "^6.4.1"
   }
 }
