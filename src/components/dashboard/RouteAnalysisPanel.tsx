@@ -24,7 +24,106 @@ import {
   RectangleProps,
   ZAxis,
   Treemap,
+  Label,
+  Cell,
 } from "recharts";
+
+const TREEMAP_COLORS = ['#8884d8', '#83a6ed', '#8dd1e1', '#82ca9d', '#a4de6c', '#d0ed57', '#ffc658'];
+
+// Custom content for Treemap nodes to display labels
+// Enhanced CustomTreemapContent component
+// FIX THIS FUNCTION - Change 'efficiency' to 'avgEnergy'
+const CustomTreemapContent = (props: any) => {
+  const { root, depth, x, y, width, height, index, payload, name, value, count, avgEnergy } = props; // ← CHANGE efficiency to avgEnergy
+  
+  // Calculate font size based on rectangle size
+  const fontSize = Math.min(14, Math.max(8, Math.min(width, height) / 8));
+  
+  return (
+    <g>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        style={{
+          stroke: '#fff',
+          strokeWidth: 2 / (depth + 1),
+          fill: getTreemapColor(avgEnergy), // ← CHANGE efficiency to avgEnergy
+          opacity: 0.8,
+        }}
+      />
+      {width > 40 && height > 30 && (
+        <text
+          x={x + width / 2}
+          y={y + height / 2}
+          textAnchor="middle"
+          fill="#fff"
+          fontSize={fontSize}
+          fontWeight="bold"
+          className="select-none"
+        >
+          {name}
+        </text>
+      )}
+      {width > 60 && height > 40 && (
+        <text
+          x={x + width / 2}
+          y={y + height / 2 + fontSize + 2}
+          textAnchor="middle"
+          fill="#fff"
+          fontSize={fontSize - 2}
+          className="select-none"
+        >
+          {count} routes
+        </text>
+      )}
+    </g>
+  );
+};
+
+// Enhanced color function with better scaling
+const getTreemapColor = (avgEnergy: number) => {
+  if (avgEnergy <= 2.5) return '#22c55e'; // Bright green for 0-5 kWh
+  if (avgEnergy <= 7.5) return '#eab308'; // Yellow for 5-10 kWh  
+  return '#ef4444'; // Red for 10-15 kWh
+};
+
+// New: Enhanced tooltip component for treemap
+// UPDATE THE TOOLTIP TOO
+const CustomTreemapTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="bg-background border border-border rounded-lg shadow-lg p-3 min-w-[200px]">
+        <p className="font-semibold text-sm border-b border-border pb-2 mb-2">
+          {data.tooltipLabel || data.name}
+        </p>
+        <div className="space-y-1 text-xs">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Routes:</span>
+            <span className="font-medium">{data.count.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Percentage:</span>
+            <span className="font-medium">{data.percentage.toFixed(1)}%</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Avg Energy:</span>
+            <span className="font-medium">{data.avgEnergy?.toFixed(1)} kWh</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Efficiency Score:</span>
+            <span className="font-medium" style={{ color: getTreemapColor(data.avgEnergy) }}> {/* ← CHANGE efficiency to avgEnergy */}
+              {(data.efficiency).toFixed(3)}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
 
 interface RouteAnalyticsData {
   route_distribution: Array<{ range: string; count: number }>;
@@ -283,18 +382,38 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   }, [analyticsData]);
 
   // Data for treemap visualization
-  const treemapData = useMemo(() => {
-    if (!analyticsData?.route_energy_distribution) return [];
+  // Enhanced analytics data processing
+  // FIX THIS - Remove the duplicate efficiency calculation
+const treemapData = useMemo(() => {
+  if (!analyticsData?.route_energy_distribution) return [];
+  
+  const totalRoutes = analyticsData.route_energy_distribution.reduce((sum, item) => sum + item.count, 0);
+  
+  return analyticsData.route_energy_distribution.map(item => {
+    const rangeMatch = item.energy_range.match(/(\d+\.?\d*)\s*-\s*(\d+\.?\d*)/);
+    const minEnergy = rangeMatch ? parseFloat(rangeMatch[1]) : 0;
+    const maxEnergy = rangeMatch ? parseFloat(rangeMatch[2]) : 0;
+    const avgEnergy = (minEnergy + maxEnergy) / 2;
     
-    return analyticsData.route_energy_distribution.map(item => ({
+    // REMOVE THIS DUPLICATE LINE:
+    // const efficiency = 1 - (avgEnergy / 15); // DELETE THIS
+    
+    const percentage = totalRoutes > 0 
+      ? ((item.count / totalRoutes) * 100)
+      : 0;
+
+    return {
       name: item.energy_range,
       count: item.count,
-      efficiency: item.count > 0 ? (100 - item.count * 0.5) : 0, // Mock efficiency calculation
-      percentage: analyticsData.route_energy_distribution.reduce((sum, i) => sum + i.count, 0) > 0 
-        ? ((item.count / analyticsData.route_energy_distribution.reduce((sum, i) => sum + i.count, 0)) * 100).toFixed(1)
-        : '0.0'
-    }));
-  }, [analyticsData]);
+      efficiency: 1 - (avgEnergy / 35), // Keep only this one
+      percentage: percentage,
+      avgEnergy: avgEnergy,
+      minEnergy,
+      maxEnergy,
+      tooltipLabel: `${item.energy_range} kWh`
+    };
+  }).sort((a, b) => a.avgEnergy - b.avgEnergy);
+}, [analyticsData]);
 
 
   const [selectedRoutesForComparison, setSelectedRoutesForComparison] = useState<string[]>([]);
@@ -678,114 +797,137 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
           </CardContent>
         </Card>
 
-          {/* Route Performance Distribution Dashboard */}
-          <Card className="col-span-2">
+          {/* Enhanced Route Performance Distribution Dashboard */}
+          {/* Enhanced Route Performance Distribution Dashboard */}
+<Card className="col-span-2">
+  <CardHeader>
+    <CardTitle>Route Performance Distribution Dashboard</CardTitle>
+    <CardDescription>
+      Comprehensive analysis of route energy consumption patterns and efficiency distribution.
+    </CardDescription>
+  </CardHeader>
+  <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    {/* Enhanced Summary Statistics */}
+    <div className="space-y-4 lg:col-span-1">
+      <h3 className="text-lg font-semibold flex items-center gap-2">
+        <TrendingUp className="h-5 w-5" />
+        Energy Consumption Profile
+      </h3>
+      {analyticsData?.energy_consumption_summary ? (
+        <div className="grid grid-cols-1 gap-3">
+          <div className="p-3 bg-muted/50 rounded-lg">
+            <p className="text-xs text-muted-foreground">Energy Range</p>
+            <p className="font-semibold">
+              {analyticsData.energy_consumption_summary.min_energy.toFixed(1)} - {analyticsData.energy_consumption_summary.max_energy.toFixed(1)} kWh
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <MetricCard
+              title="Mean"
+              value={`${analyticsData.energy_consumption_summary.mean_energy.toFixed(1)} kWh`}
+              icon={Zap}
+            />
+            <MetricCard
+              title="Median"
+              value={`${analyticsData.energy_consumption_summary.median_energy.toFixed(1)} kWh`}
+              icon={Zap}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border">
+              <p className="text-xs text-muted-foreground">25th %ile</p>
+              <p className="font-semibold text-blue-600 dark:text-blue-400">
+                {analyticsData.energy_consumption_summary.percentile_25.toFixed(1)} kWh
+              </p>
+            </div>
+            <div className="p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg border">
+              <p className="text-xs text-muted-foreground">75th %ile</p>
+              <p className="font-semibold text-orange-600 dark:text-orange-400">
+                {analyticsData.energy_consumption_summary.percentile_75.toFixed(1)} kWh
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="text-muted-foreground">No summary data available.</div>
+      )}
+      
+      {/* Energy Distribution Insights */}
+      {treemapData.length > 0 && (
+        <div className="mt-4 p-3 bg-muted/30 rounded-lg">
+          <h4 className="font-semibold text-sm mb-2">Distribution Insights</h4>
+          <div className="space-y-1 text-xs">
+            <div className="flex justify-between">
+              <span>Most Common Range:</span>
+              <span className="font-medium">
+                {treemapData.reduce((max, item) => item.count > max.count ? item : max, treemapData[0]).name}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Total Routes Analyzed:</span>
+              <span className="font-medium">
+                {treemapData.reduce((sum, item) => sum + item.count, 0)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Efficiency Range:</span>
+              <span className="font-medium">
+                {Math.min(...treemapData.map(d => d.efficiency)).toFixed(2)} - {Math.max(...treemapData.map(d => d.efficiency)).toFixed(2)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+    {/* Enhanced Interactive Treemap Visualization */} 
+    <div className="space-y-3 lg:col-span-2"> 
+      <div className="flex justify-between items-center">
+        <h3 className="text-lg font-semibold">Route Energy Distribution</h3>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded bg-green-500"></div>
+            <span>High Efficiency</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-3 h-3 rounded bg-red-500"></div>
+            <span>Low Efficiency</span>
+          </div>
+        </div>
+      </div>
+      
+      <div className="text-xs text-muted-foreground mb-2"> 
+        <p>• Rectangle size represents number of routes in each energy range</p>
+        <p>• Color intensity indicates energy efficiency (darker green = better)</p>
+      </div>
+      
+      <ResponsiveContainer width="100%" height={400}> 
+        <Treemap 
+          data={treemapData} 
+          dataKey="count" 
+          aspectRatio={4/3} 
+          stroke="#fff" 
+          content={<CustomTreemapContent />} 
+        > 
+          <ChartTooltip content={<CustomTreemapTooltip />} />
+            {
+  treemapData.map((entry, index) => (
+    <Cell
+      key={`cell-${index}`}
+      fill={getTreemapColor(entry.avgEnergy)} // ← TO THIS
+    />
+  ))
+}
+        </Treemap>
+      </ResponsiveContainer>
+    </div>
+  </CardContent>
+</Card>
+
+          {/* Energy & Emissions Hotspots Heatmap - Full Width */}
+          <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Route Performance Distribution Dashboard</CardTitle>
-              <CardDescription>Detailed insights into energy consumption and route characteristics.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Summary Statistics */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">Energy Consumption Summary</h3>
-                {analyticsData?.energy_consumption_summary ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                      <MetricCard
-                        title="Min Energy"
-                        value={`${analyticsData.energy_consumption_summary.min_energy.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                      <MetricCard
-                        title="Max Energy"
-                        value={`${analyticsData.energy_consumption_summary.max_energy.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                      <MetricCard
-                        title="Mean Energy"
-                        value={`${analyticsData.energy_consumption_summary.mean_energy.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                      <MetricCard
-                        title="Median Energy"
-                        value={`${analyticsData.energy_consumption_summary.median_energy.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                      <MetricCard
-                        title="25th Percentile"
-                        value={`${analyticsData.energy_consumption_summary.percentile_25.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                      <MetricCard
-                        title="75th Percentile"
-                        value={`${analyticsData.energy_consumption_summary.percentile_75.toFixed(2)} kWh`}
-                        icon={Zap}
-                      />
-                  </div>
-                ) : (
-                  <div className="text-muted-foreground">No summary data available.</div>
-                )}
-              </div>
-
-              {/* Energy Consumption Distribution Bar Chart */}
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Energy Consumption Distribution</h3>
-                {analyticsData?.energy_consumption_distribution && analyticsData.energy_consumption_distribution.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={analyticsData.energy_consumption_distribution}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="range" />
-                      <YAxis />
-                      <ChartTooltip formatter={(value: number) => [`${value} routes`, 'Count']} />
-                      <Bar dataKey="count" fill="hsl(var(--chart-2))" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No route energy distribution data available.
-                  </div>
-            )}
-          </div>
-          
-          {/* Interactive Treemap Visualization */} 
-          <div className="space-y-2 mt-6"> 
-            <h3 className="text-lg font-semibold">Route Distribution Treemap</h3> 
-            <div className="text-xs text-muted-foreground mb-2"> 
-              Size = number of routes | Color intensity = energy efficiency 
-            </div> 
-            <ResponsiveContainer width="100%" height={400}> 
-              <Treemap 
-                data={treemapData} 
-                dataKey="count" 
-                aspectRatio={4/3} 
-                stroke="#fff" 
-                fill="hsl(var(--chart-1))" 
-              > 
-                <ChartTooltip 
-                  content={({ active, payload }) => { 
-                    if (active && payload && payload.length) { 
-                      const data = payload[0].payload; 
-                      return ( 
-                        <div className="bg-background border rounded-lg shadow-lg p-3"> 
-                          <p className="font-semibold">{data.name}</p> 
-                          <p className="text-xs">Routes: {data.count.toLocaleString()}</p> 
-                          <p className="text-xs">Avg Efficiency: {data.efficiency.toFixed(3)} kWh/km</p> 
-                          <p className="text-xs text-green-600">{data.percentage}% of total</p> 
-                        </div> 
-                      ); 
-                    } 
-                    return null; 
-                  }} 
-                /> 
-              </Treemap> 
-            </ResponsiveContainer> 
-          </div>
-        </CardContent>
-      </Card>
-
-        {/* Energy & Emissions Hotspots Heatmap - Full Width */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Energy & Emissions Hotspots</CardTitle>
+              <CardTitle>Energy & Emissions Hotspots</CardTitle>
             <CardDescription>
               Geographic heatmap of areas with highest energy consumption and/or carbon emissions. 
               Segment-level data shows energy intensity as colored lines (green=low, yellow=medium, red=high).
