@@ -520,7 +520,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
   const [animationPlaying, setAnimationPlaying] = useState<boolean>(false);
   const [hasAnimationCompleted, setHasAnimationCompleted] = useState<boolean>(false);
 
-  const routeColors = ['#cbff6bff', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
+  const routeColors = ['#0415ffff', '#4ECDC4', '#45B7D1', '#ff00f2ff', '#FFEAA7'];
 
   useEffect(() => {
     const fetchRoutes = async () => {
