@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Map, Loader2, Search, MapPin, Package, Calendar } from "lucide-react";
+import { Map, Loader2, Search, MapPin, Package, Calendar, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { routeService, DatabaseOrder, Order } from "@/services/routeService";
 import { toast } from "sonner";
@@ -68,7 +68,7 @@ export function RoutePlanningDialog({
     order.order_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.customer_location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.barangay.toLowerCase().includes(searchTerm.toLowerCase())
+    order.time_slot?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getPriorityColor = (priority: string) => {
@@ -140,7 +140,7 @@ export function RoutePlanningDialog({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by order code, customer, location, or barangay..."
+                placeholder="Search by order code, customer, location, or time slot..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -171,7 +171,7 @@ export function RoutePlanningDialog({
                     <TableHead>Order Code</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>City</TableHead>
-                    <TableHead>Barangay</TableHead>
+                    <TableHead>Time Slot</TableHead>
                     <TableHead>Delivery Date</TableHead>
                     <TableHead>Load</TableHead>
                     <TableHead>Coordinates</TableHead>
@@ -200,7 +200,12 @@ export function RoutePlanningDialog({
                         <TableCell className="font-medium">{order.order_code}</TableCell>
                         <TableCell>{order.customer_id}</TableCell>
                         <TableCell className="max-w-xs truncate">{order.city}</TableCell>
-                        <TableCell>{order.barangay}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-sm">
+                            <Clock className="h-3 w-3" />
+                            {order.time_slot || 'Not specified'}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm">
                             <Calendar className="h-3 w-3" />

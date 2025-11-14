@@ -1386,14 +1386,32 @@ app.post("/api/routing/cluster", async (req, res) => {
     console.log(`Cities found: ${Object.keys(cityGroups).join(', ')}`);
 
     // === CREATE ONE CLUSTER PER CITY ===
-    let finalClusters = [];
+// === CREATE ONE CLUSTER PER CITY ===
+let finalClusters = [];
+
+for (const [city, cityOrders] of Object.entries(cityGroups)) {
+  console.log(`City: ${city}, Orders: ${cityOrders.length}`);
+  
+  // 🚨 FIX: Skip DBSCAN for small groups in same city
+  // If all orders are in same city and won't exceed vehicle capacity, keep as one cluster
+  if (cityOrders.length <= 5) { // Adjust this number as needed
+    console.log(`✅ Keeping ${cityOrders.length} orders in ${city} as single cluster`);
+    finalClusters.push([...cityOrders]);
+  } else {
+    // Only run DBSCAN for large groups in same city
+    console.log(`🔍 Large group in ${city}, running DBSCAN on ${cityOrders.length} orders`);
     
-    for (const [city, cityOrders] of Object.entries(cityGroups)) {
-      console.log(`City: ${city}, Orders: ${cityOrders.length}`);
-      
-      // Create one big cluster per city
-      finalClusters.push([...cityOrders]);
-    }
+    // Your existing DBSCAN code here for large groups
+    const coordinates = cityOrders.map(o => [o.latitude, o.longitude]);
+    const dbscan = new DBSCAN();
+    const clusters = dbscan.run(coordinates, eps, minPoints, haversine);
+    
+    clusters.forEach(clusterIndices => {
+      const clusterOrders = clusterIndices.map(idx => cityOrders[idx]);
+      finalClusters.push(clusterOrders);
+    });
+  }
+}
 
     console.log(`Initial clusters by city: ${finalClusters.length}`);
 
