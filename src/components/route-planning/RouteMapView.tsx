@@ -17,7 +17,7 @@ L.Icon.Default.mergeOptions({
 });
 
 // Custom truck icon for animation
-const createTruckIcon = (color: string = '#FF6B6B') => {
+const createTruckIcon = (color: string = '#0d09f1ff') => {
   return L.divIcon({
     html: `
       <div style="
@@ -35,14 +35,12 @@ const createTruckIcon = (color: string = '#FF6B6B') => {
         transform: rotate(0deg);
         transition: transform 0.3s ease;
       ">
-        <svg width="14" height="10" viewBox="0 0 24 24" fill="white">
-          <path d="M18 18.5C18.83 18.5 19.5 17.83 19.5 17S18.83 15.5 18 15.5 16.5 16.17 16.5 17 17.17 18.5 18 18.5M19.5 9.5L21 16H3L4.5 9.5H19.5M20 8H4L2 16V8H1V6H2C2 4.9 2.9 4 4 4H15C16.1 4 17 4.9 17 6H20C20.55 6 21 6.45 21 7S20.55 8 20 8M6 18.5C6.83 18.5 7.5 17.83 7.5 17S6.83 15.5 6 15.5 4.5 16.17 4.5 17 5.17 18.5 6 18.5Z"/>
-        </svg>
+        🚚
       </div>
     `,
-    iconSize: [28, 16],
+    iconSize: [100, 100],
     iconAnchor: [14, 8],
-    className: 'truck-marker'
+    className: 'truck-marker-animated'
   });
 };
 
@@ -78,7 +76,7 @@ interface RouteMapViewProps {
   onRouteSelect: (routeId: string | null) => void;
 }
 
-// Truck Animation Component - FIXED VERSION
+// Truck Animation Component
 const TruckAnimation: React.FC<{ 
   geometry: [number, number][]; 
   color: string;
@@ -92,10 +90,10 @@ const TruckAnimation: React.FC<{
   const truckMarkerRef = useRef<L.Marker>();
   const startTimeRef = useRef<number>();
 
-  // Convert geometry to LatLng array - FIXED: Better validation
+  // Convert geometry to LatLng array
   const latLngs = React.useMemo(() => {
     if (!geometry || !Array.isArray(geometry)) {
-      console.log('No valid geometry for animation');
+      console.log('❌ No valid geometry for animation');
       return [];
     }
     
@@ -103,21 +101,16 @@ const TruckAnimation: React.FC<{
       .filter(point => {
         if (!point || point.length < 2) return false;
         const [lng, lat] = point;
-        // Check if coordinates are valid numbers
         if (typeof lng !== 'number' || typeof lat !== 'number') return false;
         if (isNaN(lng) || isNaN(lat)) return false;
         return true;
       })
-      .map(point => {
-        // Convert [lng, lat] to [lat, lng] for Leaflet
-        return L.latLng(point[1], point[0]);
-      });
+      .map(point => L.latLng(point[1], point[0]));
 
-    console.log(`Animation geometry: ${validPoints.length} valid points out of ${geometry.length}`);
+    console.log(`✅ Animation geometry: ${validPoints.length} valid points`);
     
-    // Ensure we have at least 2 points for animation
     if (validPoints.length < 2) {
-      console.warn('Not enough valid points for animation');
+      console.warn('❌ Not enough valid points for animation');
       return [];
     }
     
@@ -125,12 +118,13 @@ const TruckAnimation: React.FC<{
   }, [geometry]);
 
   useEffect(() => {
-    console.log(`TruckAnimation: isPlaying=${isPlaying}, validPoints=${latLngs.length}`);
+    console.log(`🔄 TruckAnimation: isPlaying=${isPlaying}, validPoints=${latLngs.length}`);
     
     if (!isPlaying || latLngs.length < 2) {
       // Clean up if not playing
       if (truckMarkerRef.current) {
-        truckMarkerRef.current.remove();
+        console.log('🗑️ Removing truck marker');
+        map.removeLayer(truckMarkerRef.current);
         truckMarkerRef.current = undefined;
       }
       if (animationRef.current) {
@@ -140,29 +134,38 @@ const TruckAnimation: React.FC<{
       return;
     }
 
-    // Create truck marker if it doesn't exist
-    if (!truckMarkerRef.current) {
-      console.log('Creating truck marker at position:', latLngs[0]);
-      truckMarkerRef.current = L.marker(latLngs[0], {
-        icon: createTruckIcon(color),
-        zIndexOffset: 1000
-      }).addTo(map);
-
-      truckMarkerRef.current.bindPopup(`
-        <div class="text-sm">
-          <strong>🚚 Vehicle on Route</strong><br/>
-          Route: ${routeId}<br/>
-          Progress: 0%<br/>
-          <small>Following optimized path</small>
-        </div>
-      `).openPopup();
+    // Create or recreate truck marker
+    if (truckMarkerRef.current) {
+      console.log('🗑️ Removing existing truck marker');
+      map.removeLayer(truckMarkerRef.current);
     }
+
+    console.log('🚚 Creating new truck marker at position:', latLngs[0]);
+    truckMarkerRef.current = L.marker(latLngs[0], {
+      icon: createTruckIcon(color),
+      zIndexOffset: 1000
+    }).addTo(map);
+
+    // Create popup but don't open it automatically
+    truckMarkerRef.current.bindPopup(`
+      <div class="text-sm">
+        <strong>🚚 Vehicle on Route</strong><br/>
+        Route: ${routeId}<br/>
+        Progress: 0%<br/>
+        <small>Following optimized path</small>
+      </div>
+    `);
+
+    console.log('✅ Truck marker created successfully');
 
     startTimeRef.current = performance.now();
     const totalDuration = 15000; // 15 seconds for full animation
 
     const animate = (currentTime: number) => {
-      if (!startTimeRef.current || !isPlaying) return;
+      if (!startTimeRef.current || !isPlaying || !truckMarkerRef.current) {
+        console.log('🛑 Animation stopped - missing refs or not playing');
+        return;
+      }
 
       const elapsed = currentTime - startTimeRef.current;
       const progress = Math.min(elapsed / totalDuration, 1);
@@ -170,10 +173,10 @@ const TruckAnimation: React.FC<{
       // Calculate current segment
       const totalSegments = latLngs.length - 1;
       const segmentProgress = progress * totalSegments;
-      const currentIndex = Math.min(Math.floor(segmentProgress), latLngs.length - 2); // FIXED: Ensure we don't go out of bounds
+      const currentIndex = Math.min(Math.floor(segmentProgress), latLngs.length - 2);
       const segmentFraction = segmentProgress - currentIndex;
 
-      // FIXED: Add bounds checking for all array accesses
+      // Safe bounds checking
       if (currentIndex < latLngs.length - 1 && 
           latLngs[currentIndex] && 
           latLngs[currentIndex + 1]) {
@@ -181,73 +184,72 @@ const TruckAnimation: React.FC<{
         const start = latLngs[currentIndex];
         const end = latLngs[currentIndex + 1];
         
-        // FIXED: Validate points before using them
+        // Validate points
         if (!start || !end) {
-          console.error('Invalid points in animation:', { currentIndex, start, end });
+          console.error('❌ Invalid points in animation');
           onComplete();
           return;
         }
 
-        // Interpolate between current and next point
+        // Interpolate position
         const lat = start.lat + (end.lat - start.lat) * segmentFraction;
         const lng = start.lng + (end.lng - start.lng) * segmentFraction;
 
         // Update truck position
-        if (truckMarkerRef.current) {
-          truckMarkerRef.current.setLatLng([lat, lng]);
-          
-          // Calculate rotation angle based on direction
-          const angle = Math.atan2(end.lng - start.lng, end.lat - start.lat) * 180 / Math.PI;
-          const iconElement = truckMarkerRef.current.getElement();
-          if (iconElement) {
-            iconElement.style.transform = `rotate(${angle}deg)`;
+        truckMarkerRef.current.setLatLng([lat, lng]);
+        
+        // Calculate and apply rotation
+        const angle = Math.atan2(end.lng - start.lng, end.lat - start.lat) * 180 / Math.PI;
+        const iconElement = truckMarkerRef.current.getElement();
+        if (iconElement) {
+          const truckDiv = iconElement.querySelector('div');
+          if (truckDiv) {
+            truckDiv.style.transform = `rotate(${angle}deg)`;
           }
-
-          // Update popup with progress
-          truckMarkerRef.current.setPopupContent(`
-            <div class="text-sm">
-              <strong>🚚 Vehicle on Route</strong><br/>
-              Route: ${routeId}<br/>
-              Progress: ${Math.round(progress * 100)}%<br/>
-              <small>Following optimized path</small>
-            </div>
-          `);
         }
 
-        setProgress(progress * 100);
+        // Update popup content
+        const progressPercent = Math.round(progress * 100);
+        truckMarkerRef.current.setPopupContent(`
+          <div class="text-sm">
+            <strong>🚚 Vehicle on Route</strong><br/>
+            Route: ${routeId}<br/>
+            Progress: ${progressPercent}%<br/>
+            <small>Following optimized path</small>
+          </div>
+        `);
+
+        setProgress(progressPercent);
         
         // Continue animation if not complete
         if (progress < 1) {
           animationRef.current = requestAnimationFrame(animate);
         } else {
           // Animation complete
-          console.log('Animation completed successfully');
-          if (truckMarkerRef.current) {
-            truckMarkerRef.current.setLatLng(latLngs[latLngs.length - 1]);
-            truckMarkerRef.current.setPopupContent(`
-              <div class="text-sm">
-                <strong>🚚 Route Completed</strong><br/>
-                Route: ${routeId}<br/>
-                Progress: 100%<br/>
-                <small>Delivery route finished</small>
-              </div>
-            `);
-          }
+          console.log('✅ Animation completed successfully');
+          truckMarkerRef.current.setPopupContent(`
+            <div class="text-sm">
+              <strong>🚚 Route Completed</strong><br/>
+              Route: ${routeId}<br/>
+              Progress: 100%<br/>
+              <small>Delivery route finished</small>
+            </div>
+          `);
           onComplete();
         }
       } else {
-        // Animation complete or invalid state
-        console.log('Animation ended - invalid state or completed');
+        console.log('🛑 Animation ended - invalid state');
         onComplete();
       }
     };
 
     // Start animation
+    console.log('▶️ Starting animation');
     animationRef.current = requestAnimationFrame(animate);
 
     // Cleanup function
     return () => {
-      console.log('Cleaning up animation');
+      console.log('🧹 Cleaning up animation');
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
@@ -257,14 +259,15 @@ const TruckAnimation: React.FC<{
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      console.log('🧹 Component unmounting - cleaning up truck');
       if (truckMarkerRef.current) {
-        truckMarkerRef.current.remove();
+        map.removeLayer(truckMarkerRef.current);
       }
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, []);
+  }, [map]);
 
   return null;
 };
@@ -510,7 +513,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
   const [animationPlaying, setAnimationPlaying] = useState<boolean>(false);
   const [hasAnimationCompleted, setHasAnimationCompleted] = useState<boolean>(false);
 
-  const routeColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
+  const routeColors = ['#9ddb2aff', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
 
   useEffect(() => {
     const fetchRoutes = async () => {
@@ -540,7 +543,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
         setAnimationPlaying(false);
         setHasAnimationCompleted(false);
         
-        console.log('Route details loaded:', {
+        console.log('📊 Route details loaded:', {
           routeId,
           hasGeometry: !!data.geometry,
           geometryPoints: data.geometry?.length || 0,
@@ -548,7 +551,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
           sampleGeometry: data.geometry?.slice(0, 3)
         });
       } catch (err) {
-        console.error(`Error fetching route ${routeId} details:`, err);
+        console.error(`❌ Error fetching route ${routeId} details:`, err);
         setRouteDetails({
           route_id: routeId,
           vehicle_id: '',
@@ -583,17 +586,17 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
   };
 
   const handleAnimationComplete = () => {
-    console.log('Animation completed callback');
+    console.log('✅ Animation completed callback');
     setAnimationPlaying(false);
     setHasAnimationCompleted(true);
   };
 
   const toggleAnimation = () => {
     if (animationPlaying) {
-      console.log('Stopping animation');
+      console.log('⏹️ Stopping animation');
       setAnimationPlaying(false);
     } else {
-      console.log('Starting animation', {
+      console.log('▶️ Starting animation', {
         selectedRoute,
         hasGeometry: routeDetails?.geometry?.length,
         geometryPoints: routeDetails?.geometry?.length,
@@ -605,7 +608,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
         setAnimationPlaying(true);
         setHasAnimationCompleted(false);
       } else {
-        console.warn('Cannot start animation: insufficient geometry data');
+        console.warn('❌ Cannot start animation: insufficient geometry data');
       }
     }
   };
@@ -697,8 +700,8 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
       {/* Debug Info */}
       {selectedRoute && routeDetails && (
         <div className="bg-gray-100 p-2 rounded text-xs">
-          <p>Route: {selectedRoute} | Geometry Points: {routeDetails.geometry?.length || 0} | Simulation: {routeDetails.simulation_complete ? 'Complete' : 'Pending'} | Animation: {animationPlaying ? 'Playing' : 'Stopped'}</p>
-          {routeDetails.geometry && (
+          <p><strong>Debug Info:</strong> Route: {selectedRoute} | Geometry Points: {routeDetails.geometry?.length || 0} | Simulation: {routeDetails.simulation_complete ? 'Complete' : 'Pending'} | Animation: {animationPlaying ? 'Playing' : 'Stopped'}</p>
+          {routeDetails.geometry && routeDetails.geometry.length > 0 && (
             <p>First point: {JSON.stringify(routeDetails.geometry[0])} | Last point: {JSON.stringify(routeDetails.geometry[routeDetails.geometry.length - 1])}</p>
           )}
         </div>

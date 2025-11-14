@@ -147,7 +147,7 @@ export default function RoutePlanning() {
       </div>
 
       {/* Quick Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="p-4 flex items-center gap-2">
             <RouteIcon className="h-5 w-5 text-primary" />
@@ -174,16 +174,6 @@ export default function RoutePlanning() {
             <div>
               <p className="text-sm text-muted-foreground">Avg. Orders per Vehicle</p>
               <p className="text-2xl font-bold">{avgOrdersPerVehicle}</p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4 flex items-center gap-2">
-            <Clock className="h-5 w-5 text-accent" />
-            <div>
-              <p className="text-sm text-muted-foreground">Efficiency Gain</p>
-              <p className="text-2xl font-bold">+23%</p>
             </div>
           </CardContent>
         </Card>
