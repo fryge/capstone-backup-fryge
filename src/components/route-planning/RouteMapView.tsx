@@ -16,6 +16,14 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
+// Mober Depot coordinates
+const MOBER_DEPOT = {
+  lat: 14.5328302,
+  lng: 120.9824917,
+  address: 'Mober Depot',
+  city: 'Manila'
+};
+
 // Custom truck icon for animation
 const createTruckIcon = (color: string = '#0d09f1ff') => {
   return L.divIcon({
@@ -35,7 +43,7 @@ const createTruckIcon = (color: string = '#0d09f1ff') => {
         transform: rotate(0deg);
         transition: transform 0.3s ease;
       ">
-        🚚
+      🐕
       </div>
     `,
     iconSize: [100, 100],
@@ -327,15 +335,13 @@ const AnimatedRouteMap: React.FC<{
             {/* Render markers for stops */}
             {optimizedStops.length > 0 && (
               <>
-                {optimizedStops[0] && (
-                  <StartMarker
-                    position={[optimizedStops[0].latitude, optimizedStops[0].longitude]}
-                    color={routeColor}
-                    routeId={route.route_id}
-                    stop={optimizedStops[0]}
-                  />
-                )}
+                {/* Always show Mober Depot as Start */}
+                <StartMarker
+                  color={routeColor}
+                  routeId={route.route_id}
+                />
                 
+                {/* Show End marker at last stop */}
                 {optimizedStops.length > 1 && (
                   <EndMarker
                     position={[
@@ -348,7 +354,8 @@ const AnimatedRouteMap: React.FC<{
                   />
                 )}
                 
-                {optimizedStops.slice(1, -1).map((stop) => (
+                {/* Show ALL stops as regular stops */}
+                {optimizedStops.map((stop) => (
                   <StopMarker
                     key={stop.stop_number}
                     position={[stop.latitude, stop.longitude]}
@@ -407,11 +414,11 @@ const SingleRouteBoundsFitter: React.FC<{ geometry: [number, number][] }> = ({ g
   return null;
 };
 
-const StartMarker: React.FC<{ position: [number, number]; color: string; routeId: string; stop: RouteStop }> = ({ 
-  position, color, routeId, stop 
+const StartMarker: React.FC<{ color: string; routeId: string }> = ({ 
+  color, routeId 
 }) => (
   <Marker
-    position={position}
+    position={[MOBER_DEPOT.lat, MOBER_DEPOT.lng]}
     icon={L.divIcon({
       html: `<div style="background-color: ${color}; color: white; border: 2px solid white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px;">S</div>`,
       iconSize: [24, 24],
@@ -420,8 +427,8 @@ const StartMarker: React.FC<{ position: [number, number]; color: string; routeId
   >
     <Popup>
       <div className="text-sm">
-        <strong>Start: {stop.address}</strong><br />
-        Stop #1 - {stop.city}<br />
+        <strong>Start: {MOBER_DEPOT.address}</strong><br />
+        Mober Depot - {MOBER_DEPOT.city}<br />
         Route: {routeId}
       </div>
     </Popup>
@@ -513,7 +520,7 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
   const [animationPlaying, setAnimationPlaying] = useState<boolean>(false);
   const [hasAnimationCompleted, setHasAnimationCompleted] = useState<boolean>(false);
 
-  const routeColors = ['#9ddb2aff', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
+  const routeColors = ['#cbff6bff', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
 
   useEffect(() => {
     const fetchRoutes = async () => {

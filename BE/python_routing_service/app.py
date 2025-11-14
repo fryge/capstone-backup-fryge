@@ -40,6 +40,23 @@ def validate_coordinates(coords: List[Dict]) -> bool:
     
     return True
 
+# Add this near your other functions at the top of app.py
+def add_depot_to_coordinates(coordinates: List[Dict]) -> List[Dict]:
+    """Add depot as starting point to all routes"""
+    depot_coord = {
+        'lat': 14.5328302,
+        'lng': 120.9824917,
+        'address': 'Mober Depot',
+        'city': 'Manila'
+    }
+    
+    # Check if first coordinate is already the depot
+    if coordinates and coordinates[0].get('lat') == depot_coord['lat'] and coordinates[0].get('lng') == depot_coord['lng']:
+        return coordinates
+    
+    # Add depot as first coordinate
+    return [depot_coord] + coordinates
+
 def calculate_distance(lat1, lon1, lat2, lon2):
     """Calculate distance between two coordinates in km"""
     R = 6371  # Earth radius in km

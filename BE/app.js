@@ -1596,6 +1596,14 @@ if (assignments.length > 0) {
     // Prepare data for Python optimization - FIXED FORMAT
     const optimizationRequests = [];
     
+    // Define depot coordinates
+    const DEPOT_COORD = {
+      lat: 14.5328302,
+      lng: 120.9824917,
+      address: 'Mober Depot',
+      city: 'Manila'
+    };
+
     for (const assignment of assignments) {
       // Convert orders to coordinates format expected by Python service
       const coordinates = assignment.orders.map(order => ({
@@ -1604,11 +1612,15 @@ if (assignments.length > 0) {
         address: order.address_line || `${order.barangay}, ${order.city}`,
         city: order.city || 'Unknown'
       }));
+    
+      
+  // ADD DEPOT AS STARTING POINT for each route
+  const coordinatesWithDepot = [DEPOT_COORD, ...coordinates];
 
       optimizationRequests.push({
         route_id: assignment.routeId,
         vehicle_id: assignment.vehicleId,
-        coordinates: coordinates
+        coordinates: coordinatesWithDepot
       });
     }
 
@@ -1849,7 +1861,16 @@ function getClusterCenter(orders) {
 // Helper function to create fallback route data when Python service fails
 // Helper function to create fallback route data when Python service fails
 function createFallbackRoute(request) {
-  const coordinates = request.coordinates;
+
+    // ADD DEPOT to coordinates for fallback too
+  const DEPOT_COORD = {
+    lat: 14.5328302,
+    lng: 120.9824917,
+    address: 'Mober Depot',
+    city: 'Manila'
+  };
+  
+  const coordinates = [DEPOT_COORD, ...request.coordinates];
   let totalDistance = 0;
   
   // Calculate straight-line distances between stops
