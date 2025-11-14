@@ -1,12 +1,12 @@
 // components/route-planning/RouteMapView.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RouteIcon, Loader2, AlertTriangle, Route, Clock, MapPin } from 'lucide-react';
+import { RouteIcon, Loader2, AlertTriangle, Route, Clock, MapPin, Truck } from 'lucide-react';
 
 // Fix for default markers
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -15,6 +15,36 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+// Custom truck icon for animation
+const createTruckIcon = (color: string = '#FF6B6B') => {
+  return L.divIcon({
+    html: `
+      <div style="
+        background-color: ${color};
+        color: white;
+        border: 2px solid white;
+        border-radius: 4px;
+        width: 28px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        transform: rotate(0deg);
+        transition: transform 0.3s ease;
+      ">
+        <svg width="14" height="10" viewBox="0 0 24 24" fill="white">
+          <path d="M18 18.5C18.83 18.5 19.5 17.83 19.5 17S18.83 15.5 18 15.5 16.5 16.17 16.5 17 17.17 18.5 18 18.5M19.5 9.5L21 16H3L4.5 9.5H19.5M20 8H4L2 16V8H1V6H2C2 4.9 2.9 4 4 4H15C16.1 4 17 4.9 17 6H20C20.55 6 21 6.45 21 7S20.55 8 20 8M6 18.5C6.83 18.5 7.5 17.83 7.5 17S6.83 15.5 6 15.5 4.5 16.17 4.5 17 5.17 18.5 6 18.5Z"/>
+        </svg>
+      </div>
+    `,
+    iconSize: [28, 16],
+    iconAnchor: [14, 8],
+    className: 'truck-marker'
+  });
+};
 
 interface RouteStop {
   stop_number: number;
@@ -48,6 +78,290 @@ interface RouteMapViewProps {
   onRouteSelect: (routeId: string | null) => void;
 }
 
+// Truck Animation Component - FIXED VERSION
+const TruckAnimation: React.FC<{ 
+  geometry: [number, number][]; 
+  color: string;
+  routeId: string;
+  isPlaying: boolean;
+  onComplete: () => void;
+}> = ({ geometry, color, routeId, isPlaying, onComplete }) => {
+  const map = useMap();
+  const [progress, setProgress] = useState<number>(0);
+  const animationRef = useRef<number>();
+  const truckMarkerRef = useRef<L.Marker>();
+  const startTimeRef = useRef<number>();
+
+  // Convert geometry to LatLng array - FIXED: Better validation
+  const latLngs = React.useMemo(() => {
+    if (!geometry || !Array.isArray(geometry)) {
+      console.log('No valid geometry for animation');
+      return [];
+    }
+    
+    const validPoints = geometry
+      .filter(point => {
+        if (!point || point.length < 2) return false;
+        const [lng, lat] = point;
+        // Check if coordinates are valid numbers
+        if (typeof lng !== 'number' || typeof lat !== 'number') return false;
+        if (isNaN(lng) || isNaN(lat)) return false;
+        return true;
+      })
+      .map(point => {
+        // Convert [lng, lat] to [lat, lng] for Leaflet
+        return L.latLng(point[1], point[0]);
+      });
+
+    console.log(`Animation geometry: ${validPoints.length} valid points out of ${geometry.length}`);
+    
+    // Ensure we have at least 2 points for animation
+    if (validPoints.length < 2) {
+      console.warn('Not enough valid points for animation');
+      return [];
+    }
+    
+    return validPoints;
+  }, [geometry]);
+
+  useEffect(() => {
+    console.log(`TruckAnimation: isPlaying=${isPlaying}, validPoints=${latLngs.length}`);
+    
+    if (!isPlaying || latLngs.length < 2) {
+      // Clean up if not playing
+      if (truckMarkerRef.current) {
+        truckMarkerRef.current.remove();
+        truckMarkerRef.current = undefined;
+      }
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = undefined;
+      }
+      return;
+    }
+
+    // Create truck marker if it doesn't exist
+    if (!truckMarkerRef.current) {
+      console.log('Creating truck marker at position:', latLngs[0]);
+      truckMarkerRef.current = L.marker(latLngs[0], {
+        icon: createTruckIcon(color),
+        zIndexOffset: 1000
+      }).addTo(map);
+
+      truckMarkerRef.current.bindPopup(`
+        <div class="text-sm">
+          <strong>🚚 Vehicle on Route</strong><br/>
+          Route: ${routeId}<br/>
+          Progress: 0%<br/>
+          <small>Following optimized path</small>
+        </div>
+      `).openPopup();
+    }
+
+    startTimeRef.current = performance.now();
+    const totalDuration = 15000; // 15 seconds for full animation
+
+    const animate = (currentTime: number) => {
+      if (!startTimeRef.current || !isPlaying) return;
+
+      const elapsed = currentTime - startTimeRef.current;
+      const progress = Math.min(elapsed / totalDuration, 1);
+
+      // Calculate current segment
+      const totalSegments = latLngs.length - 1;
+      const segmentProgress = progress * totalSegments;
+      const currentIndex = Math.min(Math.floor(segmentProgress), latLngs.length - 2); // FIXED: Ensure we don't go out of bounds
+      const segmentFraction = segmentProgress - currentIndex;
+
+      // FIXED: Add bounds checking for all array accesses
+      if (currentIndex < latLngs.length - 1 && 
+          latLngs[currentIndex] && 
+          latLngs[currentIndex + 1]) {
+        
+        const start = latLngs[currentIndex];
+        const end = latLngs[currentIndex + 1];
+        
+        // FIXED: Validate points before using them
+        if (!start || !end) {
+          console.error('Invalid points in animation:', { currentIndex, start, end });
+          onComplete();
+          return;
+        }
+
+        // Interpolate between current and next point
+        const lat = start.lat + (end.lat - start.lat) * segmentFraction;
+        const lng = start.lng + (end.lng - start.lng) * segmentFraction;
+
+        // Update truck position
+        if (truckMarkerRef.current) {
+          truckMarkerRef.current.setLatLng([lat, lng]);
+          
+          // Calculate rotation angle based on direction
+          const angle = Math.atan2(end.lng - start.lng, end.lat - start.lat) * 180 / Math.PI;
+          const iconElement = truckMarkerRef.current.getElement();
+          if (iconElement) {
+            iconElement.style.transform = `rotate(${angle}deg)`;
+          }
+
+          // Update popup with progress
+          truckMarkerRef.current.setPopupContent(`
+            <div class="text-sm">
+              <strong>🚚 Vehicle on Route</strong><br/>
+              Route: ${routeId}<br/>
+              Progress: ${Math.round(progress * 100)}%<br/>
+              <small>Following optimized path</small>
+            </div>
+          `);
+        }
+
+        setProgress(progress * 100);
+        
+        // Continue animation if not complete
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animate);
+        } else {
+          // Animation complete
+          console.log('Animation completed successfully');
+          if (truckMarkerRef.current) {
+            truckMarkerRef.current.setLatLng(latLngs[latLngs.length - 1]);
+            truckMarkerRef.current.setPopupContent(`
+              <div class="text-sm">
+                <strong>🚚 Route Completed</strong><br/>
+                Route: ${routeId}<br/>
+                Progress: 100%<br/>
+                <small>Delivery route finished</small>
+              </div>
+            `);
+          }
+          onComplete();
+        }
+      } else {
+        // Animation complete or invalid state
+        console.log('Animation ended - invalid state or completed');
+        onComplete();
+      }
+    };
+
+    // Start animation
+    animationRef.current = requestAnimationFrame(animate);
+
+    // Cleanup function
+    return () => {
+      console.log('Cleaning up animation');
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+    };
+  }, [isPlaying, latLngs, color, routeId, map, onComplete]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (truckMarkerRef.current) {
+        truckMarkerRef.current.remove();
+      }
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+    };
+  }, []);
+
+  return null;
+};
+
+// Map component that includes the truck animation
+const AnimatedRouteMap: React.FC<{
+  routesToDisplay: any[];
+  routeDetails: RouteDetails | null;
+  selectedRoute: string | null;
+  getRouteColor: (routeId: string) => string;
+  animationPlaying: boolean;
+  onAnimationComplete: () => void;
+}> = ({ routesToDisplay, routeDetails, selectedRoute, getRouteColor, animationPlaying, onAnimationComplete }) => {
+  return (
+    <>
+      <TileLayer
+        attribution='&copy; OpenStreetMap contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      
+      {selectedRoute ? (
+        <SingleRouteBoundsFitter geometry={routeDetails?.geometry || []} />
+      ) : (
+        <MapBoundsFitter geometry={routesToDisplay.map(route => route.geometry || [])} />
+      )}
+      
+      {/* Truck Animation */}
+      {selectedRoute && routeDetails && routeDetails.geometry && routeDetails.geometry.length > 1 && (
+        <TruckAnimation
+          geometry={routeDetails.geometry}
+          color={getRouteColor(selectedRoute)}
+          routeId={selectedRoute}
+          isPlaying={animationPlaying}
+          onComplete={onAnimationComplete}
+        />
+      )}
+      
+      {routesToDisplay.map((route) => {
+        const routeColor = getRouteColor(route.route_id);
+        const details = selectedRoute ? routeDetails : null;
+        const geometry = details?.geometry || [];
+        const optimizedStops = details?.optimized_stops || [];
+        const latLngs = convertToLatLngs(geometry);
+
+        return (
+          <React.Fragment key={route.route_id}>
+            {/* Render Polyline if we have valid geometry */}
+            {latLngs.length > 1 && (
+              <Polyline
+                positions={latLngs}
+                color={routeColor}
+                weight={6}
+                opacity={0.7}
+              />
+            )}
+            
+            {/* Render markers for stops */}
+            {optimizedStops.length > 0 && (
+              <>
+                {optimizedStops[0] && (
+                  <StartMarker
+                    position={[optimizedStops[0].latitude, optimizedStops[0].longitude]}
+                    color={routeColor}
+                    routeId={route.route_id}
+                    stop={optimizedStops[0]}
+                  />
+                )}
+                
+                {optimizedStops.length > 1 && (
+                  <EndMarker
+                    position={[
+                      optimizedStops[optimizedStops.length - 1].latitude,
+                      optimizedStops[optimizedStops.length - 1].longitude
+                    ]}
+                    color={routeColor}
+                    routeId={route.route_id}
+                    stop={optimizedStops[optimizedStops.length - 1]}
+                  />
+                )}
+                
+                {optimizedStops.slice(1, -1).map((stop) => (
+                  <StopMarker
+                    key={stop.stop_number}
+                    position={[stop.latitude, stop.longitude]}
+                    color={routeColor}
+                    stop={stop}
+                  />
+                ))}
+              </>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+};
+
 const MapBoundsFitter: React.FC<{ geometry: [number, number][][] }> = ({ geometry }) => {
   const map = useMap();
   
@@ -58,14 +372,12 @@ const MapBoundsFitter: React.FC<{ geometry: [number, number][][] }> = ({ geometr
       geometry.forEach((routeGeometry) => {
         routeGeometry.forEach(point => {
           if (point && point.length >= 2) {
-            // Convert [lng, lat] to [lat, lng] for Leaflet
             allPoints.push(L.latLng(point[1], point[0]));
           }
         });
       });
       
       if (allPoints.length > 0) {
-        console.log('Fitting bounds with points:', allPoints.length);
         map.fitBounds(L.latLngBounds(allPoints), { padding: [20, 20] });
       }
     }
@@ -81,10 +393,9 @@ const SingleRouteBoundsFitter: React.FC<{ geometry: [number, number][] }> = ({ g
     if (geometry && geometry.length > 0) {
       const points: L.LatLng[] = geometry
         .filter(point => point && point.length >= 2)
-        .map(point => L.latLng(point[1], point[0])); // [lng, lat] -> [lat, lng]
+        .map(point => L.latLng(point[1], point[0]));
       
       if (points.length > 0) {
-        console.log('Fitting single route bounds with points:', points.length);
         map.fitBounds(L.latLngBounds(points), { padding: [20, 20] });
       }
     }
@@ -156,60 +467,33 @@ const StopMarker: React.FC<{ position: [number, number]; color: string; stop: Ro
   </Marker>
 );
 
-// FIXED: Better formatNumber function that handles strings and numbers
 const formatNumber = (num: number | string | undefined, decimals: number = 1): string => {
   if (num === undefined || num === null) return '0.0';
-  
-  // Convert string to number if needed
   const numberValue = typeof num === 'string' ? parseFloat(num) : num;
-  
   if (isNaN(numberValue)) return '0.0';
-  
   return numberValue.toFixed(decimals);
 };
 
-// FIXED: Better number conversion for time values
 const formatTime = (time: number | string | undefined): string => {
   if (time === undefined || time === null) return '...';
-  
-  // Convert string to number if needed
   const timeValue = typeof time === 'string' ? parseFloat(time) : time;
-  
   if (isNaN(timeValue)) return '...';
-  
   return `${Math.round(timeValue)}m`;
 };
 
-// FIXED: Proper geometry conversion
 const convertToLatLngs = (geometry: [number, number][]): [number, number][] => {
   if (!geometry || !Array.isArray(geometry)) {
-    console.log('No geometry data provided');
     return [];
   }
   
   const validGeometry = geometry
     .filter(point => {
-      if (!point || point.length < 2) {
-        return false;
-      }
-      
+      if (!point || point.length < 2) return false;
       const [lng, lat] = point;
-      
-      // Validate coordinates are within reasonable bounds for Philippines
-      if (lng < 116 || lng > 127 || lat < 4 || lat > 21) {
-        return false;
-      }
-      
-      if (isNaN(lng) || isNaN(lat)) {
-        return false;
-      }
-      
+      if (isNaN(lng) || isNaN(lat)) return false;
       return true;
     })
-    .map(point => {
-      // Convert from [lng, lat] to [lat, lng] for Leaflet
-      return [point[1], point[0]] as [number, number];
-    });
+    .map(point => [point[1], point[0]] as [number, number]);
   
   return validGeometry;
 };
@@ -223,6 +507,8 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showRoutePanel, setShowRoutePanel] = useState<boolean>(true);
+  const [animationPlaying, setAnimationPlaying] = useState<boolean>(false);
+  const [hasAnimationCompleted, setHasAnimationCompleted] = useState<boolean>(false);
 
   const routeColors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7'];
 
@@ -251,6 +537,16 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
         if (!response.ok) throw new Error('Failed to fetch route details');
         const data = await response.json();
         setRouteDetails(data);
+        setAnimationPlaying(false);
+        setHasAnimationCompleted(false);
+        
+        console.log('Route details loaded:', {
+          routeId,
+          hasGeometry: !!data.geometry,
+          geometryPoints: data.geometry?.length || 0,
+          simulationComplete: data.simulation_complete,
+          sampleGeometry: data.geometry?.slice(0, 3)
+        });
       } catch (err) {
         console.error(`Error fetching route ${routeId} details:`, err);
         setRouteDetails({
@@ -276,6 +572,8 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
       setShowRoutePanel(true);
     } else {
       setRouteDetails(null);
+      setAnimationPlaying(false);
+      setHasAnimationCompleted(false);
     }
   }, [selectedRoute]);
 
@@ -284,13 +582,37 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
     return routeColors[index % routeColors.length];
   };
 
+  const handleAnimationComplete = () => {
+    console.log('Animation completed callback');
+    setAnimationPlaying(false);
+    setHasAnimationCompleted(true);
+  };
+
+  const toggleAnimation = () => {
+    if (animationPlaying) {
+      console.log('Stopping animation');
+      setAnimationPlaying(false);
+    } else {
+      console.log('Starting animation', {
+        selectedRoute,
+        hasGeometry: routeDetails?.geometry?.length,
+        geometryPoints: routeDetails?.geometry?.length,
+        simulationComplete: routeDetails?.simulation_complete
+      });
+      
+      // Only start if we have valid geometry
+      if (routeDetails?.geometry && routeDetails.geometry.length > 1) {
+        setAnimationPlaying(true);
+        setHasAnimationCompleted(false);
+      } else {
+        console.warn('Cannot start animation: insufficient geometry data');
+      }
+    }
+  };
+
   const routesToDisplay = selectedRoute 
     ? routesData.filter(route => route.route_id === selectedRoute)
     : routesData;
-
-  const allRouteGeometry = routesToDisplay.map(route => {
-    return route.geometry || [];
-  });
 
   if (loading && routesData.length === 0) {
     return (
@@ -344,6 +666,17 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
         </div>
         
         <div className="flex gap-2">
+          {selectedRoute && routeDetails?.geometry && routeDetails.geometry.length > 1 && (
+            <Button 
+              variant={animationPlaying ? "destructive" : "default"}
+              size="sm" 
+              onClick={toggleAnimation}
+              disabled={!routeDetails.simulation_complete}
+            >
+              <Truck className="h-4 w-4 mr-2" />
+              {animationPlaying ? 'Stop Animation' : 'Play Route'}
+            </Button>
+          )}
           {selectedRoute && (
             <>
               <Button 
@@ -361,6 +694,16 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
         </div>
       </div>
 
+      {/* Debug Info */}
+      {selectedRoute && routeDetails && (
+        <div className="bg-gray-100 p-2 rounded text-xs">
+          <p>Route: {selectedRoute} | Geometry Points: {routeDetails.geometry?.length || 0} | Simulation: {routeDetails.simulation_complete ? 'Complete' : 'Pending'} | Animation: {animationPlaying ? 'Playing' : 'Stopped'}</p>
+          {routeDetails.geometry && (
+            <p>First point: {JSON.stringify(routeDetails.geometry[0])} | Last point: {JSON.stringify(routeDetails.geometry[routeDetails.geometry.length - 1])}</p>
+          )}
+        </div>
+      )}
+
       <Card>
         <CardContent className="p-0">
           <div style={{ height: '500px', width: '100%' }} className="relative z-0">
@@ -371,77 +714,39 @@ export const RouteMapView: React.FC<RouteMapViewProps> = ({
               scrollWheelZoom={true}
               className="z-0"
             >
-              <TileLayer
-                attribution='&copy; OpenStreetMap contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              <AnimatedRouteMap
+                routesToDisplay={routesToDisplay}
+                routeDetails={routeDetails}
+                selectedRoute={selectedRoute}
+                getRouteColor={getRouteColor}
+                animationPlaying={animationPlaying}
+                onAnimationComplete={handleAnimationComplete}
               />
-              
-              {selectedRoute ? (
-                <SingleRouteBoundsFitter geometry={routeDetails?.geometry || []} />
-              ) : (
-                <MapBoundsFitter geometry={allRouteGeometry} />
-              )}
-              
-              {routesToDisplay.map((route) => {
-                const routeColor = getRouteColor(route.route_id);
-                const details = selectedRoute ? routeDetails : null;
-                const geometry = details?.geometry || [];
-                const optimizedStops = details?.optimized_stops || [];
-                const latLngs = convertToLatLngs(geometry);
-
-                return (
-                  <React.Fragment key={route.route_id}>
-                    {/* Render Polyline if we have valid geometry */}
-                    {latLngs.length > 1 && (
-                      <Polyline
-                        positions={latLngs}
-                        color={routeColor}
-                        weight={6}
-                        opacity={0.7}
-                      />
-                    )}
-                    
-                    {/* Render markers for stops */}
-                    {optimizedStops.length > 0 && (
-                      <>
-                        {optimizedStops[0] && (
-                          <StartMarker
-                            position={[optimizedStops[0].latitude, optimizedStops[0].longitude]}
-                            color={routeColor}
-                            routeId={route.route_id}
-                            stop={optimizedStops[0]}
-                          />
-                        )}
-                        
-                        {optimizedStops.length > 1 && (
-                          <EndMarker
-                            position={[
-                              optimizedStops[optimizedStops.length - 1].latitude,
-                              optimizedStops[optimizedStops.length - 1].longitude
-                            ]}
-                            color={routeColor}
-                            routeId={route.route_id}
-                            stop={optimizedStops[optimizedStops.length - 1]}
-                          />
-                        )}
-                        
-                        {optimizedStops.slice(1, -1).map((stop) => (
-                          <StopMarker
-                            key={stop.stop_number}
-                            position={[stop.latitude, stop.longitude]}
-                            color={routeColor}
-                            stop={stop}
-                          />
-                        ))}
-                      </>
-                    )}
-                  </React.Fragment>
-                );
-              })}
             </MapContainer>
           </div>
         </CardContent>
       </Card>
+
+      {/* Animation Status */}
+      {selectedRoute && routeDetails?.geometry && routeDetails.geometry.length > 1 && (
+        <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3">
+          <div className="flex items-center">
+            <Truck className="h-4 w-4 text-blue-600 mr-2" />
+            <span className="text-sm text-blue-800">
+              {animationPlaying 
+                ? '🚚 Vehicle following route...' 
+                : hasAnimationCompleted 
+                  ? '✅ Route animation completed' 
+                  : 'Click "Play Route" to see vehicle animation'}
+            </span>
+          </div>
+          {!routeDetails.simulation_complete && (
+            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
+              Simulation Required
+            </Badge>
+          )}
+        </div>
+      )}
 
       {/* Simulation Warning */}
       {routeDetails && !routeDetails.simulation_complete && (
