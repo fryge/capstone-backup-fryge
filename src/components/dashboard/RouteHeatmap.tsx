@@ -45,7 +45,13 @@ interface SegmentData {
   emissions: number;
 }
 
-const RouteHeatmap = () => {
+interface RouteHeatmapProps {
+  highlightedSegment?: string | null;
+  highlightedLocation?: [number, number] | null;
+  algorithmFilter?: 'all' | 'ev' | 'ice';
+}
+
+const RouteHeatmap = ({ highlightedSegment, highlightedLocation, algorithmFilter = 'ev' }: RouteHeatmapProps) => {
   const [heatmapData, setHeatmapData] = useState<HeatmapPoint[]>([]);
   const [topRoutes, setTopRoutes] = useState<Route[]>([]);
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -59,8 +65,9 @@ const RouteHeatmap = () => {
       try {
         setLoadingProgress(10);
         
-        // Load segments data
-        const segmentsData = await loadSegments();
+        // Load segments data depending on filter
+        const type = algorithmFilter || 'ev';
+        const segmentsData = await loadSegments(type as 'ev' | 'ice' | 'all');
         setLoadingProgress(30);
         
         // Process segment data for heatmap and routes
@@ -72,7 +79,9 @@ const RouteHeatmap = () => {
         let filteredCount = 0;
         
         // Group segments by trip_id to create routes
-        const trips: Record<string, typeof segmentsData> = {};
+        const trips: Record<string, SegmentData[]> = {};
+
+
         segmentsData.forEach(segment => {
           const tripId = segment.trip_id;
           if (!trips[tripId]) trips[tripId] = [];
@@ -82,7 +91,7 @@ const RouteHeatmap = () => {
         setLoadingProgress(50);
 
         Object.entries(trips).forEach(([tripId, segments]) => {
-          let path: [number, number][] = [];
+          const path: [number, number][] = [];
           let totalEnergy = 0;
           let totalEmissions = 0;
           
@@ -153,7 +162,9 @@ const RouteHeatmap = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [algorithmFilter]);
+
+  // highlighting handled in HeatmapContent where map instance is available
 
   if (loading) {
     return (
@@ -185,7 +196,7 @@ const RouteHeatmap = () => {
       style={{ height: '100%', width: '100%', minHeight: '400px' }}
       className="rounded-lg z-0"
     >
-      <HeatmapContent heatmapData={heatmapData} topRoutes={topRoutes} segments={segments} />
+      <HeatmapContent heatmapData={heatmapData} topRoutes={topRoutes} segments={segments} highlightedSegment={highlightedSegment} highlightedLocation={highlightedLocation} />
     </MapContainer>
   );
 };
@@ -193,9 +204,12 @@ const RouteHeatmap = () => {
 interface HeatmapContentProps {
   heatmapData: HeatmapPoint[];
   topRoutes: Route[];
+  segments: Segment[];
+  highlightedSegment?: string | null;
+  highlightedLocation?: [number, number] | null;
 }
 
-const HeatmapContent = ({ heatmapData, topRoutes, segments }: HeatmapContentProps & { segments: Segment[] }) => {
+const HeatmapContent = ({ heatmapData, topRoutes, segments, highlightedSegment, highlightedLocation }: HeatmapContentProps) => {
   const map = useMap();
 
   useEffect(() => {
@@ -223,6 +237,50 @@ const HeatmapContent = ({ heatmapData, topRoutes, segments }: HeatmapContentProp
       map.removeLayer(heatLayer);
     };
   }, [map, heatmapData]);
+
+  // useEffect for segment highlighting with pulsing marker
+  useEffect(() => {
+    if (!map) return;
+
+    // Remove any existing highlight marker
+    const existingMarker = document.querySelector('.pulse-marker');
+    if (existingMarker && existingMarker.parentElement) {
+      existingMarker.parentElement.remove();
+    }
+
+    // Direct coordinate highlight
+    if (highlightedLocation) {
+      const [lat, lon] = highlightedLocation;
+      const marker = L.marker([lat, lon], {
+        icon: L.divIcon({
+          html: `<div class="pulse-marker"><div class="pulse-ring"></div><div class="pulse-dot"></div></div>`,
+          className: 'pulse-marker-container',
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        })
+      }).addTo(map);
+      map.flyTo([lat, lon], 13, { duration: 2 });
+      const timeout = setTimeout(() => { map.removeLayer(marker); }, 5000);
+      return () => { clearTimeout(timeout); if (map.hasLayer(marker)) map.removeLayer(marker); };
+    }
+
+    if (!highlightedSegment) return;
+
+    // Find the segment in route data and add pulsing marker
+    const match = segments.find(segment => segment.segment_id === highlightedSegment);
+    if (!match) return;
+    const marker = L.marker([match.start[0], match.start[1]], {
+      icon: L.divIcon({
+        html: `<div class="pulse-marker"><div class="pulse-ring"></div><div class="pulse-dot"></div></div>`,
+        className: 'pulse-marker-container',
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      })
+    }).addTo(map);
+    map.flyTo([match.start[0], match.start[1]], 13, { duration: 2 });
+    const timeout = setTimeout(() => { map.removeLayer(marker); }, 5000);
+    return () => { clearTimeout(timeout); if (map.hasLayer(marker)) map.removeLayer(marker); };
+  }, [map, highlightedSegment, highlightedLocation, segments]);
 
   const getColorForEnergy = (energy: number, maxEnergy: number): string => {
     const normalized = energy / maxEnergy;

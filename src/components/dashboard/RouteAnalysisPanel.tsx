@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { MetricCard } from "./MetricCard";
 import RouteHeatmap from "./RouteHeatmap";
+import SegmentEnergyHeatgrid from "./SegmentEnergyHeatgrid";
 import { Route, Mountain, Clock, TrendingUp, MapPin, Zap, Info, Search, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -33,8 +34,10 @@ const TREEMAP_COLORS = ['#8884d8', '#83a6ed', '#8dd1e1', '#82ca9d', '#a4de6c', '
 // Custom content for Treemap nodes to display labels
 // Enhanced CustomTreemapContent component
 // FIX THIS FUNCTION - Change 'efficiency' to 'avgEnergy'
-const CustomTreemapContent = (props: any) => {
-  const { root, depth, x, y, width, height, index, payload, name, value, count, avgEnergy } = props; // ← CHANGE efficiency to avgEnergy
+interface TreemapNodePayload { avgEnergy?: number; count?: number; tooltipLabel?: string; name?: string; percentage?: number }
+interface TreemapNodeProps { root?: unknown; depth: number; x: number; y: number; width: number; height: number; index?: number; payload?: TreemapNodePayload; name?: string; value?: number; count?: number; avgEnergy?: number }
+const CustomTreemapContent = (props: TreemapNodeProps) => {
+  const { depth, x, y, width, height, name, count, avgEnergy } = props;
   
   // Calculate font size based on rectangle size
   const fontSize = Math.min(14, Math.max(8, Math.min(width, height) / 8));
@@ -82,6 +85,15 @@ const CustomTreemapContent = (props: any) => {
   );
 };
 
+interface SegmentCharacteristic {
+  segment_id: string;
+  road_type: string;
+  steepness: number;
+  distance_km: number;
+  energy_kwh: number;
+  traffic_level: string;
+}
+
 // Enhanced color function with better scaling
 const getTreemapColor = (avgEnergy: number) => {
   if (avgEnergy <= 2.5) return '#22c55e'; // Bright green for 0-5 kWh
@@ -91,9 +103,9 @@ const getTreemapColor = (avgEnergy: number) => {
 
 // New: Enhanced tooltip component for treemap
 // UPDATE THE TOOLTIP TOO
-const CustomTreemapTooltip = ({ active, payload }: any) => {
+const CustomTreemapTooltip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload: TreemapNodePayload }> }) => {
   if (active && payload && payload.length) {
-    const data = payload[0].payload;
+    const data = payload[0].payload as TreemapNodePayload;
     return (
       <div className="bg-background border border-border rounded-lg shadow-lg p-3 min-w-[200px]">
         <p className="font-semibold text-sm border-b border-border pb-2 mb-2">
@@ -112,12 +124,7 @@ const CustomTreemapTooltip = ({ active, payload }: any) => {
             <span className="text-muted-foreground">Avg Energy:</span>
             <span className="font-medium">{data.avgEnergy?.toFixed(1)} kWh</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Efficiency Score:</span>
-            <span className="font-medium" style={{ color: getTreemapColor(data.avgEnergy) }}> {/* ← CHANGE efficiency to avgEnergy */}
-              {(data.efficiency).toFixed(3)}
-            </span>
-          </div>
+          
         </div>
       </div>
     );
@@ -147,6 +154,9 @@ interface RouteAnalyticsData {
     steepness: number;
     road_type: string;
     energy_per_km: number;
+    lat?: number;
+    lon?: number;
+    vehicle_type?: string;
   }>;
   road_type_energy_summary: Array<{
     road_type: string;
@@ -193,6 +203,9 @@ interface RouteAnalyticsData {
     avg_duration: number;
     avg_duration_ev: number;
     avg_duration_ice: number;
+    total_segments_ev?: number;
+    total_segments_ice?: number;
+    total_segments_all?: number;
   };
   key_insights: {
     primary_finding: string;
@@ -275,6 +288,9 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   const [analyticsData, setAnalyticsData] = useState<RouteAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [highlightedSegmentId, setHighlightedSegmentId] = useState<string | null>(null);
+  const heatmapRef = useRef<HTMLDivElement>(null);
+  const [highlightedLocation, setHighlightedLocation] = useState<[number, number] | null>(null);
   
   // Filter state for routes - use internal state that syncs with prop
   const [routeAlgorithmFilter, setRouteAlgorithmFilter] = useState(algorithmFilter || "ev");
@@ -307,6 +323,29 @@ export function RouteAnalysisPanel({ algorithmFilter = "ev" }: { algorithmFilter
   useEffect(() => {
     console.log('Analytics data state updated:', analyticsData); // Log state updates
   }, [analyticsData]);
+
+  const handleHeatgridCellClick = (roadType: string, steepness: string) => {
+    // Find a segment matching the clicked cell, respecting current algorithm filter
+    const source = analyticsData?.segment_characteristics || [];
+    const matchingSegment = source.find(s => {
+      const typeMatch = routeAlgorithmFilter === 'all' ? true : (s.vehicle_type ?? '').toLowerCase() === routeAlgorithmFilter;
+      const steepnessCategory = s.steepness < 2 ? 'Flat' : s.steepness < 5 ? 'Gentle' : s.steepness < 10 ? 'Moderate' : 'Steep';
+      return typeMatch && s.road_type === roadType && steepnessCategory === steepness;
+    });
+    
+    if (matchingSegment) {
+      setHighlightedSegmentId(matchingSegment.segment_id);
+      if (matchingSegment.lat !== undefined && matchingSegment.lon !== undefined) {
+        setHighlightedLocation([matchingSegment.lat, matchingSegment.lon]);
+      } else {
+        setHighlightedLocation(null);
+      }
+      // Scroll to the map section smoothly
+      setTimeout(() => {
+        heatmapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+    }
+  };
 
   // Compute filtered summary metrics based on routeAlgorithmFilter (internal state)
   const filteredSummary = useMemo(() => {
@@ -703,7 +742,75 @@ const treemapData = useMemo(() => {
       </div>
 
       {/* Key Insights */}
-      <Card>
+      {analyticsData?.key_insights && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Key Insights</CardTitle>
+            <CardDescription>
+              Analysis summary from route profiling data
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-destructive mb-2">
+                🎯 Primary Finding
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData?.key_insights?.primary_finding}
+              </p>
+            </div>
+            <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-success mb-2">
+                ✅ Optimization Opportunity
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData?.key_insights?.optimization_opportunity}
+              </p>
+            </div>
+            <div className="p-4 bg-warning/10 border border-warning/20 rounded-lg">
+              <h4 className="font-semibold text-sm text-warning mb-2">
+                ⚠️ Traffic Impact
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {analyticsData?.key_insights?.traffic_impact}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Segment Energy Consumption Heatgrid - REPLACES OLD SEGMENT CHARACTERISTICS ANALYSIS */}
+      {analyticsData?.segment_characteristics && analyticsData.segment_characteristics.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Segment Energy Consumption Heatgrid</CardTitle>
+            <CardDescription>
+              {routeAlgorithmFilter === 'ev' && analyticsData?.summary?.total_segments_ev !== undefined ? (
+                <>How road type and steepness interact to affect energy consumption across {analyticsData.summary.total_segments_ev.toLocaleString()} segments</>
+              ) : routeAlgorithmFilter === 'ice' && analyticsData?.summary?.total_segments_ice !== undefined ? (
+                <>How road type and steepness interact to affect energy consumption across {analyticsData.summary.total_segments_ice.toLocaleString()} segments</>
+              ) : (
+                <>How road type and steepness interact to affect energy consumption across {(analyticsData?.summary?.total_segments_all ?? analyticsData.segment_characteristics.length).toLocaleString()} segments</>
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SegmentEnergyHeatgrid 
+              segments={analyticsData.segment_characteristics
+                .filter(seg => routeAlgorithmFilter === 'all' ? true : (seg.vehicle_type ?? '').toLowerCase() === routeAlgorithmFilter)
+                .map(seg => ({
+                  ...seg,
+                  traffic_level: "Unknown"
+                }))}
+              onCellClick={handleHeatgridCellClick}
+              showHeader={false}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* OLD Segment Characteristics Analysis - REPLACED BY HEATGRID */}
+      {/* <Card>
         <CardHeader>
           <CardTitle>Key Insights</CardTitle>
           <CardDescription>
@@ -907,7 +1014,7 @@ const treemapData = useMemo(() => {
           dataKey="count" 
           aspectRatio={4/3} 
           stroke="#fff" 
-          content={<CustomTreemapContent />} 
+          content={(props) => <CustomTreemapContent {...props} />} 
         > 
           <ChartTooltip content={<CustomTreemapTooltip />} />
             {
@@ -925,7 +1032,7 @@ const treemapData = useMemo(() => {
 </Card>
 
           {/* Energy & Emissions Hotspots Heatmap - Full Width */}
-          <Card className="lg:col-span-2">
+          <Card ref={heatmapRef} className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Energy & Emissions Hotspots</CardTitle>
             <CardDescription>
@@ -935,7 +1042,7 @@ const treemapData = useMemo(() => {
           </CardHeader>
           <CardContent>
             <div className="min-h-[400px]">
-              <RouteHeatmap />
+              <RouteHeatmap highlightedSegment={highlightedSegmentId} highlightedLocation={highlightedLocation} algorithmFilter={routeAlgorithmFilter as 'all' | 'ev' | 'ice'} />
               <div className="mt-4 pt-2 border-t space-y-2">
                 <p className="text-xs font-semibold text-foreground">Heatmap Legend:</p>
                 <div className="flex flex-wrap gap-3 text-xs">
@@ -957,247 +1064,6 @@ const treemapData = useMemo(() => {
           </CardContent>
         </Card>
       </div>
-
-
-
-      {/* Segment-Level Details Table */}
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Segment Characteristics Analysis</CardTitle>
-            <CardDescription>
-              Detailed breakdown of segment attributes and their impact on energy consumption.
-            </CardDescription>
-          </div>
-          
-          {/* Filters and Search for Segments */}
-          <div className="flex flex-col gap-3 mt-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by Route ID, Origin, or Destination..."
-                value={segmentSearch}
-                onChange={(e) => {
-                  setSegmentSearch(e.target.value);
-                  setSegmentCurrentPage(1);
-                }}
-                className="pl-9"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Select value={segmentRouteFilter} onValueChange={(value) => {
-                setSegmentRouteFilter(value);
-                setSegmentCurrentPage(1);
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by Route" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Routes</SelectItem>
-                  {uniqueRouteIds.slice(0, 10).map(id => (
-                    <SelectItem key={id} value={id}>{id}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={segmentRoadTypeFilter} onValueChange={(value) => {
-                setSegmentRoadTypeFilter(value);
-                setSegmentCurrentPage(1);
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Road Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Road Types</SelectItem>
-                  <SelectItem value="Highway">Highway</SelectItem>
-                  <SelectItem value="Urban">Urban</SelectItem>
-                  <SelectItem value="Rural">Rural</SelectItem>
-                  <SelectItem value="Provincial">Provincial</SelectItem>
-                  <SelectItem value="Mixed">Mixed</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={segmentSteepnessFilter} onValueChange={(value) => {
-                setSegmentSteepnessFilter(value);
-                setSegmentCurrentPage(1);
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Steepness" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Steepness</SelectItem>
-                  <SelectItem value="Flat">Flat</SelectItem>
-                  <SelectItem value="Gentle">Gentle</SelectItem>
-                  <SelectItem value="Moderate">Moderate</SelectItem>
-                  <SelectItem value="Steep">Steep</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Summary Metrics */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Summary Metrics</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <MetricCard title="Total Segments Analyzed" value={String(segmentCharData.totalSegments)} />
-                <MetricCard title="Avg Segment Distance" value={`${segmentCharData.avgSegmentDistance.toFixed(2)} km`} />
-                <MetricCard title="Avg Segment Energy" value={`${segmentCharData.avgSegmentEnergy.toFixed(2)} kWh`} />
-                <MetricCard title="Avg Segment Steepness" value={`${segmentCharData.avgSegmentSteepness.toFixed(2)}%`} />
-              </div>
-            </div>
-
-            {/* Segment Distribution by Road Type */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Segment Distribution by Road Type</h3>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart
-                  data={Object.entries(segmentCharData.segmentCountByRoadType).map(([name, value]) => ({ name, value }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <ChartTooltip />
-                  <Bar dataKey="value" fill="hsl(var(--chart-1))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Segment Distribution by Steepness Category */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Segment Distribution by Steepness</h3>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart
-                  data={Object.entries(segmentCharData.segmentCountBySteepness).map(([name, value]) => ({ name, value }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <ChartTooltip />
-                  <Bar dataKey="value" fill="hsl(var(--chart-2))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Average Energy Consumption by Segment Type */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Average Energy Consumption by Road Type</h3>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart
-                  data={roadTypeEnergyData.map(item => ({ name: item.road_type, value: item.avg_energy_consumption }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <ChartTooltip formatter={(value: number) => [`${value.toFixed(2)} kWh`, 'Energy']} />
-                  <Bar dataKey="value" fill="hsl(var(--chart-3))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Segment Factor Correlation with Energy */}
-            {/* <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Segment Factor Correlation with Energy</h3>
-              <div className="grid grid-cols-1 gap-4">
-                <MetricCard
-                  title="Steepness vs. Energy/km Correlation"
-                  value={segmentCorrelations?.steepness_energy_per_km !== undefined
-                    ? segmentCorrelations.steepness_energy_per_km.toFixed(2)
-                    : 'N/A'}
-                />
-                <MetricCard
-                  title="Distance vs. Energy/km Correlation"
-                  value={segmentCorrelations?.distance_energy_per_km !== undefined
-                    ? segmentCorrelations.distance_energy_per_km.toFixed(2)
-                    : 'N/A'}
-                />
-              </div>
-            </div> */}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* PHASE 6: Route Comparison Section */}
-      {/* <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Route Comparison</CardTitle>
-          <CardDescription>Compare selected routes side-by-side based on key performance indicators.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4">
-            <Select
-              onValueChange={(value) => {
-                setSelectedRoutesForComparison(prev => {
-                  if (prev.includes(value)) {
-                    return prev.filter(id => id !== value);
-                  } else {
-                    return [...prev, value];
-                  }
-                });
-              }}
-              value=""
-            >
-              <SelectTrigger className="w-[240px]">
-                <SelectValue placeholder="Select routes to compare" />
-              </SelectTrigger>
-              <SelectContent>
-                {analyticsData?.route_rankings.eco_friendly.map(route => (
-                  <SelectItem key={route.route_id} value={route.route_id}>
-                    {route.route_id} (Eco-Friendly)
-                  </SelectItem>
-                ))}
-                {analyticsData?.route_rankings.balanced.map(route => (
-                  <SelectItem key={route.route_id} value={route.route_id}>
-                    {route.route_id} (Balanced)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {selectedRoutesForComparison.map(routeId => (
-                <Badge key={routeId} variant="secondary" className="flex items-center gap-1">
-                  {routeId}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-auto p-0.5"
-                    onClick={() => setSelectedRoutesForComparison(prev => prev.filter(id => id !== routeId))}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </Badge>
-              ))}
-            </div>
-            {selectedRoutesForComparison.length === 0 && (
-              <p className="text-center text-gray-500 py-8">Select routes above to compare their performance.</p>
-            )}
-
-            {selectedRoutesForComparison.length > 0 && (
-              <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {selectedRoutesForComparison.map(routeId => {
-                  const routeData = [...(analyticsData?.route_rankings.eco_friendly || []), ...(analyticsData?.route_rankings.balanced || [])].find(r => r.route_id === routeId);
-                  if (!routeData) return null;
-
-                  return (
-                    <Card key={routeId} className="p-4">
-                      <CardTitle className="text-lg font-semibold mb-2">Route: {routeId}</CardTitle>
-                      <div className="space-y-2">
-                        <p><strong>Total Distance:</strong> {formatNumber(routeData.total_distance_km, 2)} km</p>
-                        <p><strong>Total Energy:</strong> {formatNumber(routeData.total_energy_kwh, 2)} kWh</p>
-                        <p><strong>Avg. Energy/km:</strong> {formatNumber(routeData.avg_energy_per_km, 2)} kWh/km</p>
-                        <p><strong>Avg. Speed:</strong> {formatNumber(routeData.avg_speed_kmh, 2)} km/h</p>
-                        <p><strong>Max Elevation:</strong> {formatNumber(routeData.max_elevation_m, 2)} m</p>
-                        <p><strong>Min Elevation:</strong> {formatNumber(routeData.min_elevation_m, 2)} m</p>
-                        <p><strong>Elevation Gain:</strong> {formatNumber(routeData.elevation_gain_m, 2)} m</p>
-                        <p><strong>Elevation Loss:</strong> {formatNumber(routeData.elevation_loss_m, 2)} m</p>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card> */}
     </div>
   );
 }
