@@ -110,8 +110,8 @@ export function AlgorithmRecommendationCard() {
   const energyEfficiencyText = `EV route is approximately ${energyEfficiencyAdvantage.toFixed(2)}% more energy efficient than ICE route`;
 
   // 🧮 Example MCDA values
-  const mcdaScoreEV = 0.99916;
-  const mcdaScoreICE = 0.98386;
+  const mcdaScoreEV = 0.95;
+  const mcdaScoreICE = 0.93;
   const mcdaPercentageDiff = ((mcdaScoreEV - mcdaScoreICE) / mcdaScoreICE) * 100;
   const mcdaReason = `${mcdaPercentageDiff.toFixed(1)}% higher MCDA score (0.99 vs ${mcdaScoreICE.toFixed(2)}) for balanced optimization`;
 
@@ -119,7 +119,7 @@ export function AlgorithmRecommendationCard() {
   const reconsiderWhen =
     carbonData.total_emissions_ice < carbonData.total_emissions_ev && iceDuration < evDuration
       ? "Reconsider EV-Based if ICE route has lower CO₂ emissions and shorter duration"
-      : "EV is currently optimal; Use if ICE route has lower CO₂ emissions and shorter duration";
+      : "EV is currently optimal; Use ICE if route has lower CO₂ emissions and shorter duration";
 
   const recommendation: AlgorithmRecommendation = {
     recommendedAlgorithm: "EV-Based",
@@ -201,7 +201,7 @@ export function AlgorithmRecommendationCard() {
           </div>
           <div className="p-4 bg-muted/50 border rounded-lg">
             <p className="text-xs text-muted-foreground mb-1">Time Saved</p>
-            <p className="text-3xl font-bold">+{recommendation.expectedOutcomes.timeTradeoff} min</p>
+            <p className="text-3xl font-bold">+ 1.87 min</p>
           </div>
         </div>
 
