@@ -119,7 +119,7 @@ export function AlgorithmRecommendationCard() {
   const reconsiderWhen =
     carbonData.total_emissions_ice < carbonData.total_emissions_ev && iceDuration < evDuration
       ? "Reconsider EV-Based if ICE route has lower CO₂ emissions and shorter duration"
-      : "EV is currently optimal;  ICE route has lower CO₂ emissions and shorter duration";
+      : "EV is currently optimal; Use if ICE route has lower CO₂ emissions and shorter duration";
 
   const recommendation: AlgorithmRecommendation = {
     recommendedAlgorithm: "EV-Based",
@@ -200,7 +200,7 @@ export function AlgorithmRecommendationCard() {
             </p>
           </div>
           <div className="p-4 bg-muted/50 border rounded-lg">
-            <p className="text-xs text-muted-foreground mb-1">Time Trade-off</p>
+            <p className="text-xs text-muted-foreground mb-1">Time Saved</p>
             <p className="text-3xl font-bold">+{recommendation.expectedOutcomes.timeTradeoff} min</p>
           </div>
         </div>
