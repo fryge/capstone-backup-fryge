@@ -44,9 +44,15 @@ print("\n[1/6] Loading datasets...")
 
 try:
     combined_data, ice_data, ev_data, combined_data_raw, ice_data_raw, ev_data_raw = load_data()
-    print(f"✓ EV data loaded: {ev_data.shape[0]} rows")
-    print(f"✓ ICE data loaded: {ice_data.shape[0]} rows")
-    print(f"✓ Combined dataset: {combined_data.shape[0]} rows")
+    
+    # Count routes properly by aggregating by route_id
+    combined_routes_count = combined_data['route_id'].nunique()
+    ice_routes_count = ice_data['route_id'].nunique()
+    ev_routes_count = ev_data['route_id'].nunique()
+    
+    print(f"✓ EV data loaded: {ev_data.shape[0]} segments, {ev_routes_count} routes")
+    print(f"✓ ICE data loaded: {ice_data.shape[0]} segments, {ice_routes_count} routes")
+    print(f"✓ Combined dataset: {combined_data.shape[0]} segments, {combined_routes_count} routes")
 except Exception as e:
     print(f"Error: Failed to load data using data_loader - {e}")
     raise
@@ -68,7 +74,7 @@ combined_data[numerical_features] = combined_data[numerical_features].fillna(
     combined_data[numerical_features].mean()
 )
 
-print(f"✓ Data cleaned: {combined_data.shape[0]} rows remaining")
+print(f"✓ Data cleaned: {combined_data.shape[0]} segments remaining")
 
 # ============================================================================
 # STEP 2: Train Combined Model (with vehicle_type as feature)
@@ -584,71 +590,76 @@ for i in range(len(y_test_ice)):
         raise e
 
 # Calculate accuracy percentages
-    within_2_comb, within_5_comb = calculate_accuracy_percentages(y_test_comb, y_pred_comb)
-    within_2_ev, within_5_ev = calculate_accuracy_percentages(y_test_ev, y_pred_ev)
-    within_2_ice, within_5_ice = calculate_accuracy_percentages(y_test_ice, y_pred_ice)
+within_2_comb, within_5_comb = calculate_accuracy_percentages(y_test_comb, y_pred_comb)
+within_2_ev, within_5_ev = calculate_accuracy_percentages(y_test_ev, y_pred_ev)
+within_2_ice, within_5_ice = calculate_accuracy_percentages(y_test_ice, y_pred_ice)
 
-    feature_importance_combined = json.load(open(os.path.join(OUTPUT_DIR, 'feature_importance_combined.json')))
+feature_importance_combined = json.load(open(os.path.join(OUTPUT_DIR, 'feature_importance_combined.json')))
 
-    # Ensure all numeric values are converted to native Python floats
-    frontend_metrics = {
-        "model_summary": {
-            "combined": {
-                "prediction_accuracy": float(round(r2_comb * 100, 2)),
-                "rmse": float(round(np.sqrt(mse_comb), 2)),
-                "mae": float(round(mae_comb, 2)),
-                "sample_size": int(len(combined_data)),
-                "training_period": "Jan 2023 - Dec 2023",
-                "within_2kwh_percent": float(within_2_comb),
-                "within_5kwh_percent": float(within_5_comb),
-            },
-            "ev": {
-                "prediction_accuracy": float(round(r2_ev * 100, 2)),
-                "rmse": float(round(np.sqrt(mse_ev), 2)),
-                "mae": float(round(mae_ev, 2)),
-                "sample_size": int(len(ev_data)),
-                "training_period": "Jan 2023 - Dec 2023",
-                "within_2kwh_percent": float(within_2_ev),
-                "within_5kwh_percent": float(within_5_ev),
-            },
-            "ice": {
-                "prediction_accuracy": float(round(r2_ice * 100, 2)),
-                "rmse": float(round(np.sqrt(mse_ice), 2)),
-                "mae": float(round(mae_ice, 2)),
-                "sample_size": int(len(ice_data)),
-                "training_period": "Jan 2023 - Dec 2023",
-                "within_2kwh_percent": float(within_2_ice),
-                "within_5kwh_percent": float(within_5_ice),
-            }
+# Count routes for each model type using route_id aggregation
+combined_routes_final = combined_data['route_id'].nunique()
+ev_routes_final = ev_only['route_id'].nunique()
+ice_routes_final = ice_only['route_id'].nunique()
+
+# Ensure all numeric values are converted to native Python floats
+frontend_metrics = {
+    "model_summary": {
+        "combined": {
+            "prediction_accuracy": float(round(r2_comb * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_comb), 2)),
+            "mae": float(round(mae_comb, 2)),
+            "sample_size": int(combined_routes_final),
+            "training_period": "Jan 2023 - Dec 2023",
+            "within_2kwh_percent": float(within_2_comb),
+            "within_5kwh_percent": float(within_5_comb),
         },
-        "actual_vs_predicted": {
-            "combined": [{
-                "route_id": str(item["route_id"]),
-                "actual": float(item["actual"]),
-                "predicted": float(item["predicted"]),
-                "error": float(item["error"])
-            } for item in actual_vs_predicted_combined],
-            "ev": [{
-                "route_id": str(item["route_id"]),
-                "actual": float(item["actual"]),
-                "predicted": float(item["predicted"]),
-                "error": float(item["error"])
-            } for item in actual_vs_predicted_ev],
-            "ice": [{
-                "route_id": str(item["route_id"]),
-                "actual": float(item["actual"]),
-                "predicted": float(item["predicted"]),
-                "error": float(item["error"])
-            } for item in actual_vs_predicted_ice],
+        "ev": {
+            "prediction_accuracy": float(round(r2_ev * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_ev), 2)),
+            "mae": float(round(mae_ev, 2)),
+            "sample_size": int(ev_routes_final),
+            "training_period": "Jan 2023 - Dec 2023",
+            "within_2kwh_percent": float(within_2_ev),
+            "within_5kwh_percent": float(within_5_ev),
         },
-        "feature_importance": feature_importance_combined,
-        "key_insights": [
-            "Distance(km) is the most significant factor in energy consumption.",
-            "EV models show higher sensitivity to elevation changes.",
-            "ICE models are more impacted by road type and surface conditions."
-        ],
-        "scatter_plots": []
-    }
+        "ice": {
+            "prediction_accuracy": float(round(r2_ice * 100, 2)),
+            "rmse": float(round(np.sqrt(mse_ice), 2)),
+            "mae": float(round(mae_ice, 2)),
+            "sample_size": int(ice_routes_final),
+            "training_period": "Jan 2023 - Dec 2023",
+            "within_2kwh_percent": float(within_2_ice),
+            "within_5kwh_percent": float(within_5_ice),
+        }
+    },
+    "actual_vs_predicted": {
+        "combined": [{
+            "route_id": str(item["route_id"]),
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_combined],
+        "ev": [{
+            "route_id": str(item["route_id"]),
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_ev],
+        "ice": [{
+            "route_id": str(item["route_id"]),
+            "actual": float(item["actual"]),
+            "predicted": float(item["predicted"]),
+            "error": float(item["error"])
+        } for item in actual_vs_predicted_ice],
+    },
+    "feature_importance": feature_importance_combined,
+    "key_insights": [
+        "Distance(km) is the most significant factor in energy consumption.",
+        "EV models show higher sensitivity to elevation changes.",
+        "ICE models are more impacted by road type and surface conditions."
+    ],
+    "scatter_plots": []
+}
 
 json_path = os.path.join(OUTPUT_DIR, 'predictive_insights_analytics.json')
 with open(json_path, 'w') as f:

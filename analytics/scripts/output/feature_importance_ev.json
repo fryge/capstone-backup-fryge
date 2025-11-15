@@ -1,0 +1,1 @@
+[{"feature": "Distance(km)", "importance": 1.1421756590902805}, {"feature": "Elevation Gain (m)", "importance": 0.008868964969879016}, {"feature": "Elevation Loss (m)", "importance": 0.005512114705925342}, {"feature": "Slope (%)", "importance": 0.0048455396033386935}, {"feature": "Surface Type_Concrete", "importance": 0.0}, {"feature": "Road Type_State road", "importance": 0.0}]

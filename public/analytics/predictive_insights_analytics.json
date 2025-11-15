@@ -4,7 +4,7 @@
       "prediction_accuracy": 97.09,
       "rmse": 0.38,
       "mae": 0.15,
-      "sample_size": 71878,
+      "sample_size": 29696,
       "training_period": "Jan 2023 - Dec 2023",
       "within_2kwh_percent": 99.51,
       "within_5kwh_percent": 99.91
@@ -13,7 +13,7 @@
       "prediction_accuracy": 94.28,
       "rmse": 0.42,
       "mae": 0.19,
-      "sample_size": 34403,
+      "sample_size": 14178,
       "training_period": "Jan 2023 - Dec 2023",
       "within_2kwh_percent": 99.27,
       "within_5kwh_percent": 99.91
@@ -22,7 +22,7 @@
       "prediction_accuracy": 99.08,
       "rmse": 0.24,
       "mae": 0.1,
-      "sample_size": 37475,
+      "sample_size": 15518,
       "training_period": "Jan 2023 - Dec 2023",
       "within_2kwh_percent": 99.89,
       "within_5kwh_percent": 99.97
@@ -172551,23 +172551,23 @@
   "feature_importance": [
     {
       "feature": "Distance(km)",
-      "importance": 1.6190681464606085
+      "importance": 1.5792581098200753
     },
     {
       "feature": "Surface Type_Concrete",
-      "importance": 0.1282527343226371
-    },
-    {
-      "feature": "Elevation Gain (m)",
-      "importance": 0.016628998829185483
+      "importance": 0.12030945330858231
     },
     {
       "feature": "Elevation Loss (m)",
-      "importance": 0.013117459575648813
+      "importance": 0.007681170254909375
+    },
+    {
+      "feature": "Elevation Gain (m)",
+      "importance": 0.007624587666068692
     },
     {
       "feature": "Slope (%)",
-      "importance": 0.008955847623930872
+      "importance": 0.007241526020225137
     },
     {
       "feature": "Surface Type_Paved",

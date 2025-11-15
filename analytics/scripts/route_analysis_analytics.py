@@ -19,11 +19,11 @@ def calculate_mcda_score(routes, weights):
     # Normalize metrics to 0-1 scale (lower is better for energy/emissions/time)
     energy_min, energy_max = routes['Energy (kWh)'].min(), routes['Energy (kWh)'].max()
     emissions_min, emissions_max = routes['Emissions (kg CO2)'].min(), routes['Emissions (kg CO2)'].max()
-    time_min, time_max = routes['duration_min'].min(), routes['duration_min'].max()
+    time_min, time_max = routes['trip_total_duration_min'].min(), routes['trip_total_duration_min'].max()
     
     routes['normalized_energy'] = (energy_max - routes['Energy (kWh)']) / (energy_max - energy_min) if energy_max > energy_min else 0
     routes['normalized_emissions'] = (emissions_max - routes['Emissions (kg CO2)']) / (emissions_max - emissions_min) if emissions_max > emissions_min else 0
-    routes['normalized_time'] = (time_max - routes['duration_min']) / (time_max - time_min) if time_max > time_min else 0
+    routes['normalized_time'] = (time_max - routes['trip_total_duration_min']) / (time_max - time_min) if time_max > time_min else 0
     
     # Calculate MCDA score
     routes['mcda_score'] = (
@@ -77,7 +77,7 @@ def generate():
     
     avg_distance = float(combined_data['total_distance'].mean())
     avg_elevation = float(combined_data['Elevation Gain(m)'].mean())
-    avg_duration = float(combined_data['duration_min'].mean())
+    avg_duration = float(combined_data['trip_total_duration_min'].mean())
 
     # EV and ICE specific summaries (using filtered processed data for averages)
     ev_data_filtered = combined_data[combined_data['vehicle_type'] == 'ev']
@@ -86,10 +86,10 @@ def generate():
     avg_distance_ev = float(ev_data_filtered['total_distance'].mean()) if not ev_data_filtered.empty else 0.0
     avg_distance_ice = float(ice_data_filtered['total_distance'].mean()) if not ice_data_filtered.empty else 0.0
     avg_elevation_ev = float(ev_data_filtered['Elevation Gain(m)'].mean()) if not ev_data_filtered.empty else 0.0
-    avg_duration_ev = float(ev_data_filtered['duration_min'].mean()) if not ev_data_filtered.empty else 0.0
-    avg_duration_ice = float(ice_data_filtered['duration_min'].mean()) if not ice_data_filtered.empty else 0.0
+    avg_duration_ev = float(ev_data_filtered['trip_total_duration_min'].mean()) if not ev_data_filtered.empty else 0.0
+    avg_duration_ice = float(ice_data_filtered['trip_total_duration_min'].mean()) if not ice_data_filtered.empty else 0.0
     avg_elevation_ice = float(ice_data_filtered['Elevation Gain(m)'].mean()) if not ice_data_filtered.empty else 0.0
-    avg_duration_ice = float(ice_data_filtered['duration_min'].mean()) if not ice_data_filtered.empty else 0.0
+    avg_duration_ice = float(ice_data_filtered['trip_total_duration_min'].mean()) if not ice_data_filtered.empty else 0.0
     
     # 2. Route Ranking with MCDA Scenarios
     # Aggregate by route_id
@@ -97,7 +97,7 @@ def generate():
         'Distance(km)': 'sum',
         'Energy (kWh)': 'sum',
         'Emissions (kg CO2)': 'sum',
-        'duration_min': 'sum',
+        'trip_total_duration_min': 'sum',
         'Elevation Gain(m)': 'sum',
         'energy_bin': 'first',
         'vehicle_type': 'first',
@@ -146,7 +146,7 @@ def generate():
                 'distance': float(route['Distance(km)']),
                 'energy': float(route['Energy (kWh)']),
                 'emissions': float(route['Emissions (kg CO2)']),
-                'duration': float(route['duration_min']),
+                'duration': float(route['trip_total_duration_min']),
                 'energy_per_km': float(route['energy_per_km']),
                 'mcda_score': float(route['mcda_score']),
                 'path': path  # Add path as list of [lat, lon]
@@ -206,7 +206,7 @@ def generate():
         'distance': float(combined_data['Distance(km)'].corr(combined_data['Energy (kWh)'])),
         'elevation_gain': float(combined_data['Elevation Gain(m)'].corr(combined_data['Energy (kWh)'])),
         'slope': float(combined_data['Slope Percent'].corr(combined_data['Energy (kWh)'])),
-        'duration': float(combined_data['duration_min'].corr(combined_data['Energy (kWh)']))
+        'duration': float(combined_data['trip_total_duration_min'].corr(combined_data['Energy (kWh)']))
     }
     
     # 6. Route Distribution Data (for chart)
@@ -247,13 +247,13 @@ def generate():
         right=False
     )
     time_distance_data = time_distance_data.groupby('distance_range').agg({
-        'duration_min': 'mean'
+        'trip_total_duration_min': 'mean'
     }).reset_index()
     time_distance_data.columns = ['distance_range', 'avg_duration']
 
     # 9. Speed-Energy Efficiency Data
     # Calculate average speed (km/h)
-    combined_data['speed_kmh'] = (combined_data['Distance(km)'] / (combined_data['duration_min'] / 60)).replace([np.inf, -np.inf], np.nan)
+    combined_data['speed_kmh'] = (combined_data['Distance(km)'] / (combined_data['trip_total_duration_min'] / 60)).replace([np.inf, -np.inf], np.nan)
     
     # Calculate energy consumption per km (kWh/km)
     combined_data['energy_per_km'] = (combined_data['Energy (kWh)'] / combined_data['Distance(km)']).replace([np.inf, -np.inf], np.nan)

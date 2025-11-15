@@ -6,7 +6,7 @@
       "avg_emissions_per_km": 0.13065450356508224,
       "avg_cost_per_route": 0.33756105350233484,
       "total_routes": 15518,
-      "avg_efficiency": 2.80789080340965,
+      "avg_efficiency": 2.8078908034096504,
       "best_conditions": [
         "Highway driving",
         "Steady speeds",
@@ -20,11 +20,11 @@
     },
     "ev": {
       "vehicle_type": "EV",
-      "avg_energy_per_km": 0.3215155930053188,
-      "avg_emissions_per_km": 0.10449391524642934,
-      "avg_cost_per_route": 0.23764331613522077,
+      "avg_energy_per_km": 0.32151559300531884,
+      "avg_emissions_per_km": 0.10449391524642936,
+      "avg_cost_per_route": 0.23764331613522074,
       "total_routes": 14178,
-      "avg_efficiency": 3.1893467564634688,
+      "avg_efficiency": 3.1893467564634697,
       "best_conditions": [
         "Flat terrain",
         "Regenerative braking opportunities",
@@ -43,7 +43,7 @@
         "factor": "Distance Optimization",
         "importance": "High",
         "recommendation": "Minimize total travel distance to reduce fuel consumption",
-        "impact_score": 98.41437068934854
+        "impact_score": 98.41437068934948
       },
       {
         "factor": "Traffic Avoidance",
@@ -63,19 +63,19 @@
         "factor": "Elevation Gain",
         "importance": "High",
         "recommendation": "Minimize uphill segments; EVs are sensitive to elevation changes",
-        "impact_score": 1.5796374710067094
+        "impact_score": 1.5796374710067091
       },
       {
         "factor": "Regenerative Braking",
         "importance": "High",
         "recommendation": "Prefer routes with controlled descents to recover energy",
-        "impact_score": 0.42543012783998
+        "impact_score": 0.425430127839991
       },
       {
         "factor": "Distance Optimization",
         "importance": "Medium",
         "recommendation": "Balance distance with range limitations",
-        "impact_score": 78.73149655147883
+        "impact_score": 78.73149655147958
       }
     ]
   },
@@ -84,21 +84,21 @@
       "factor": "Distance",
       "energy_increase_high": 7.079506648122392,
       "energy_decrease_low": 0.11763512574683897,
-      "sensitivity_percent": 360.42319568019263,
+      "sensitivity_percent": 360.4231956801925,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Elevation Gain",
       "energy_increase_high": 6.409801487557346,
       "energy_decrease_low": 0.36151606823497046,
-      "sensitivity_percent": 313.125910498595,
+      "sensitivity_percent": 313.1259104985949,
       "recommendation": "Critical factor"
     },
     {
       "factor": "Slope",
       "energy_increase_high": 1.1591021276595745,
       "energy_decrease_low": 1.225038768418126,
-      "sensitivity_percent": -3.41360720292419,
+      "sensitivity_percent": -3.4136072029241897,
       "recommendation": "Minor factor"
     }
   ],
@@ -146,14 +146,14 @@
   ],
   "tradeoff_metrics": {
     "ice": {
-      "energy_efficiency": 28.0789080340965,
+      "energy_efficiency": 28.078908034096504,
       "emissions": 86.93454964349178,
       "cost": 96.62438946497664,
       "reliability": 85,
       "infrastructure": 95
     },
     "ev": {
-      "energy_efficiency": 31.893467564634687,
+      "energy_efficiency": 31.893467564634697,
       "emissions": 89.55060847535707,
       "cost": 97.62356683864779,
       "reliability": 75,

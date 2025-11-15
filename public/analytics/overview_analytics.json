@@ -1,5 +1,5 @@
 {
-  "generated_at": "2025-11-13T22:33:59.594962",
+  "generated_at": "2025-11-15T02:29:41.488406",
   "data_source": "ICE_v2.csv, EV_v2.csv",
   "executive_summary": {
     "total_routes": 11874,
@@ -220,7 +220,31 @@
       "vehicle_type": "ICE"
     },
     {
+      "route_pair": "Pasay \u2192 Metropolitan Park, Diosdado Macapagal Blvd, Bay Area, Pasay City, 1226 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
       "route_pair": "Quezon \u2192 K-6th, Quezon City, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Pasay \u2192 Sea Residences - Building A, Pea Rd 1, Pasay City, Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "San Juan \u2192 1504, 17 Annapolis St, San Juan City, 1111 Metro Manila, Philippines",
+      "energy_per_km": 0.0,
+      "Distance(km)": 0.0,
+      "vehicle_type": "ICE"
+    },
+    {
+      "route_pair": "Quezon \u2192 SM Vines Tower, 3 Pink St, Novaliches, Quezon City, 1116 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
@@ -232,43 +256,19 @@
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Quezon \u2192 M2PQ+CR4, Quezon City, Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Pasay \u2192 Metropolitan Park, Diosdado Macapagal Blvd, Bay Area, Pasay City, 1226 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Para\u00f1aque \u2192 Pajero, Para\u00c3\u0192\u00c2\u00b1aque, 1709 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
-      "route_pair": "Las Pi\u00f1as \u2192 FXCX+397, Acacia Drive, Las Pi\u00c3\u0192\u00c2\u00b1as, 1700 Metro Manila, Philippines",
-      "energy_per_km": 0.0,
-      "Distance(km)": 0.0,
-      "vehicle_type": "ICE"
-    },
-    {
       "route_pair": "Valenzuela \u2192 109 Pio Valenzuela, Valenzuela, 1440 Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Pasig \u2192 147 Pasig Blvd, Pasig, 1605 Metro Manila, Philippines",
+      "route_pair": "Manila \u2192 13 Agudo, Manila, Kalakhang Maynila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
     },
     {
-      "route_pair": "Quezon \u2192 SM Vines Tower, 3 Pink St, Novaliches, Quezon City, 1116 Metro Manila, Philippines",
+      "route_pair": "Quezon \u2192 M2PQ+CR4, Quezon City, Metro Manila, Philippines",
       "energy_per_km": 0.0,
       "Distance(km)": 0.0,
       "vehicle_type": "ICE"
