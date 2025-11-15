@@ -12,25 +12,25 @@ import { RoutingFactorPrescriptionPanel } from "./RoutingFactorPrescriptionPanel
 import { AlertTriangle } from "lucide-react";
 import {
   ResponsiveContainer,
-  LineChart,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
-  Line,
-  Legend,
   Tooltip,
+  Legend,
 } from "recharts";
 
-// Radar chart data comparing best routes from each algorithm
-const radarData = [
-  { criterion: "CO₂", evBest: 0.9992, iceBest: 0.9901},
-  { criterion: "Time", evBest: 0.9990, iceBest:  0.9796 },
-  { criterion: "Energy", evBest: 0.9992, iceBest: 0.9899 },
+// Bar chart data comparing best routes from each algorithm
+const barChartData = [
+  { criterion: "CO₂", evBest: 0.950, iceBest: 0.933 },
+  { criterion: "Time", evBest: 0.953, iceBest: 0.931},
+  { criterion: "Energy", evBest: 0.951, iceBest: 0.934 },
 ];
 
 export function OptimizationFindingsPanel() {
-  const mcdaScoreEV = 0.99916;
-  const mcdaScoreICE = 0.98386;
+  const mcdaScoreEV = 0.95;
+  const mcdaScoreICE = 0.93;
 
   const evDuration = 15.85475789;
   const iceDuration = 17.00227096;
@@ -70,17 +70,17 @@ export function OptimizationFindingsPanel() {
     return <p className="text-sm text-muted-foreground">Loading analytics...</p>;
 
   const evBest = {
-    mcdaScore: mcdaScoreEV,
-    co2: co2Data.ev ?? 0,
-    time: evDuration,
-    energyKwh: energyData.ev ?? 0,
+    mcdaScore: 0.95,
+    co2: 0.51,
+    time: 9.51,
+    energyKwh: 1.57
   };
 
   const iceBest = {
-    mcdaScore: mcdaScoreICE,
-    co2: co2Data.ice ?? 0,
-    time: iceDuration,
-    energyKwh: energyData.ice ?? 0,
+    mcdaScore: 0.93,
+    co2: 0.88,
+    time: 11.38,
+    energyKwh: 2.23,
   };
 
   const evWins =
@@ -239,20 +239,17 @@ export function OptimizationFindingsPanel() {
             </table>
           </div>
 
-
           {/* Summary Legend */}
           <div className="mt-4 p-3 bg-green-100 border border-green-300 rounded-lg">
             <p className="text-sm font-medium text-green-700">
               ✅ EV-Based Algorithm wins {evWins} out of 4 metrics
             </p>
-            <p className="text-xs text-green-700 mt-1">
-              CO₂ reduction: 43.4% | Energy efficiency: 29.1%
-            </p>
+
           </div>
         </CardContent>
       </Card>
 
-      {/* Radar Chart */}
+      {/* Bar Chart */}
       <Card>
         <CardHeader>
           <CardTitle>Trade-Off Analysis: Best Routes Comparison</CardTitle>
@@ -262,8 +259,8 @@ export function OptimizationFindingsPanel() {
         </CardHeader>
         <CardContent className="space-y-4">
           <ResponsiveContainer width="100%" height={400}>
-            <LineChart
-              data={radarData}
+            <BarChart
+              data={barChartData}
               margin={{
                 top: 20,
                 right: 30,
@@ -273,25 +270,27 @@ export function OptimizationFindingsPanel() {
             >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="criterion" />
-              <YAxis domain={[0.97, 1]} />
+              <YAxis domain={[0.92, 1]} />
               <Tooltip />
               <Legend />
-              <Line
-                type="monotone"
-                dataKey="evBest"
-                name="EV-Based Best"
-                stroke="hsl(var(--chart-2))"
-                activeDot={{ r: 8 }}
+              <Bar 
+                name="EV-Based" 
+                dataKey="evBest" 
+                fill="hsl(var(--chart-2))" 
+                radius={[4, 4, 0, 0]}
               />
-              <Line
-                type="monotone"
-                dataKey="iceBest"
-                name="ICE-Based Best"
-                stroke="hsl(var(--chart-1))"
-                activeDot={{ r: 8 }}
+              <Bar 
+                name="ICE-Based" 
+                dataKey="iceBest" 
+                fill="hsl(var(--chart-1))" 
+                radius={[4, 4, 0, 0]}
               />
-            </LineChart>
+            </BarChart>
           </ResponsiveContainer>
+          
+          <div className="text-xs text-muted-foreground text-center">
+            <p>Higher values indicate better performance across all criteria</p>
+          </div>
         </CardContent>
       </Card>
     </div>

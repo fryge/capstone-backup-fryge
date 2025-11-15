@@ -28,7 +28,7 @@ const mockPrescription: RoutingFactorPrescription = {
       name: "Distance (km)",
       icon: <MapPin className="h-4 w-4" />,
       priority: 1,
-      recommendedWeight: 88,
+      recommendedWeight: 86.38,
       configurationAdvice:
         "Minimize total route distance; this has the dominant impact on EV energy consumption.",
     },
@@ -36,7 +36,7 @@ const mockPrescription: RoutingFactorPrescription = {
       name: "Elevation Gain (m)",
       icon: <Mountain className="h-4 w-4" />,
       priority: 2,
-      recommendedWeight: 9,
+      recommendedWeight: 7.62,
       configurationAdvice:
         "Prefer routes with minimal uphill climb; elevation gain moderately increases energy demand.",
     },
@@ -44,18 +44,11 @@ const mockPrescription: RoutingFactorPrescription = {
       name: "Elevation Loss (m)",
       icon: <TrendingUp className="h-4 w-4" />,
       priority: 3,
-      recommendedWeight: 2,
+      recommendedWeight: 6,
       configurationAdvice:
         "Mild downhill sections help energy recovery, but extreme descents cause regenerative inefficiencies.",
     },
-    {
-      name: "Slope (%)",
-      icon: <Gauge className="h-4 w-4" />,
-      priority: 4,
-      recommendedWeight: 1,
-      configurationAdvice:
-        "Gentle slopes improve efficiency slightly; steep slopes increase instantaneous power usage.",
-    },
+
   ],
   totalOptimizationPotential: 28,
   configurationSummary: {
