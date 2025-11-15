@@ -123,12 +123,12 @@ export function AlgorithmRecommendationCard() {
 
   const recommendation: AlgorithmRecommendation = {
     recommendedAlgorithm: "EV-Based",
-    confidence: 79,
-    optimizationBasis: "Based on carbon reduction optimization",
+    confidence: 94,
+    optimizationBasis: "Based on carbon reduction",
     reasons: [
       `${reduction}% lower carbon emissions ((EV) ${evEmission} kg vs (ICE) ${iceEmission} kg CO₂)`,
       mcdaReason,
-      energyEfficiencyText, // manually computed
+      
     ],
     expectedOutcomes: {
       co2Reduction: Number(reduction),
@@ -167,7 +167,7 @@ export function AlgorithmRecommendationCard() {
           </div>
           <Progress value={recommendation.confidence} className="h-2" />
           <p className="text-xs text-muted-foreground">
-            Based on ML model accuracy (R²=0.79)
+            Based on ML model accuracy (R²=0.94)
           </p>
         </div>
 

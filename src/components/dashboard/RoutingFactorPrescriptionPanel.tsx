@@ -7,7 +7,6 @@ interface RoutingFactor {
   icon: JSX.Element;
   priority: number;
   recommendedWeight: number;
-  mlCorrelation: number;
   configurationAdvice: string;
 }
 
@@ -30,7 +29,6 @@ const mockPrescription: RoutingFactorPrescription = {
       icon: <MapPin className="h-4 w-4" />,
       priority: 1,
       recommendedWeight: 88,
-      mlCorrelation: 1.0,
       configurationAdvice:
         "Minimize total route distance; this has the dominant impact on EV energy consumption.",
     },
@@ -39,7 +37,6 @@ const mockPrescription: RoutingFactorPrescription = {
       icon: <Mountain className="h-4 w-4" />,
       priority: 2,
       recommendedWeight: 9,
-      mlCorrelation: 0.10,
       configurationAdvice:
         "Prefer routes with minimal uphill climb; elevation gain moderately increases energy demand.",
     },
@@ -48,7 +45,6 @@ const mockPrescription: RoutingFactorPrescription = {
       icon: <TrendingUp className="h-4 w-4" />,
       priority: 3,
       recommendedWeight: 2,
-      mlCorrelation: 0.02,
       configurationAdvice:
         "Mild downhill sections help energy recovery, but extreme descents cause regenerative inefficiencies.",
     },
@@ -57,7 +53,6 @@ const mockPrescription: RoutingFactorPrescription = {
       icon: <Gauge className="h-4 w-4" />,
       priority: 4,
       recommendedWeight: 1,
-      mlCorrelation: 0.01,
       configurationAdvice:
         "Gentle slopes improve efficiency slightly; steep slopes increase instantaneous power usage.",
     },
@@ -102,7 +97,6 @@ export function RoutingFactorPrescriptionPanel() {
           </div>
         </div>
 
-
         {/* Priority-Ranked Routing Factors */}
         <div className="space-y-3">
           <h4 className="font-semibold text-sm">Priority-Ranked Routing Factors</h4>
@@ -118,14 +112,9 @@ export function RoutingFactorPrescriptionPanel() {
                       <h5 className="font-semibold text-sm">
                         {factor.priority}. {factor.name}
                       </h5>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <Badge variant="secondary" className="text-xs">
-                          {factor.recommendedWeight}%
-                        </Badge>
-                        <Badge variant="outline" className="text-xs">
-                          ML {(factor.mlCorrelation * 100).toFixed(0)}%
-                        </Badge>
-                      </div>
+                      <Badge variant="secondary" className="text-xs">
+                        {factor.recommendedWeight}%
+                      </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">{factor.configurationAdvice}</p>
                   </div>
