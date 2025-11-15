@@ -288,29 +288,53 @@ def generate():
     route_energy_distribution_data = route_aggregates['energy_range'].value_counts().sort_index().reset_index()
     route_energy_distribution_data.columns = ['energy_range', 'count']
 
+    # Load segment CSVs for accurate segment counts
+    seg_ev_path = Path(__file__).parent.parent.parent / 'public' / 'data' / 'EV_segments.csv'
+    seg_ice_path = Path(__file__).parent.parent.parent / 'public' / 'data' / 'ICE_segments.csv'
+    try:
+        ev_segments_df = pd.read_csv(seg_ev_path)
+    except Exception:
+        ev_segments_df = pd.DataFrame(columns=['segment_id'])
+    try:
+        ice_segments_df = pd.read_csv(seg_ice_path)
+    except Exception:
+        ice_segments_df = pd.DataFrame(columns=['segment_id'])
+    total_segments_ev = int(len(ev_segments_df))
+    total_segments_ice = int(len(ice_segments_df))
+    total_segments_all = total_segments_ev + total_segments_ice
+
     # 11. Segment Characteristics Analysis
     # Ensure segment_id is present in combined_data for grouping
     combined_data['segment_id'] = combined_data['Lat'].round(4).astype(str) + '_' + combined_data['Lon'].round(4).astype(str)
     # Assuming combined_data already has segment-level details like 'road_type', 'steepness', etc.
     # If not, these would need to be derived or loaded.
     
-    # For demonstration, let's assume 'road_type' and 'steepness' exist or can be simulated
-    if 'road_type' not in combined_data.columns:
-        combined_data['road_type'] = np.random.choice(['Urban', 'Highway', 'Rural'], size=len(combined_data))
-    if 'steepness' not in combined_data.columns:
-        combined_data['steepness'] = np.random.uniform(-10, 10, size=len(combined_data)) # Example: -10% to 10% grade
+    # Use real columns when available; fallback to simple categories
+    if 'Road_Type' in combined_data.columns:
+        combined_data['road_type'] = combined_data['Road_Type']
+    else:
+        combined_data['road_type'] = np.random.choice(['Urban', 'Highway', 'Provincial', 'Mixed'], size=len(combined_data))
+    if 'Slope Percent' in combined_data.columns:
+        combined_data['steepness'] = combined_data['Slope Percent']
+    else:
+        combined_data['steepness'] = np.random.uniform(0, 12, size=len(combined_data))
     
     segment_characteristics = combined_data.groupby(['route_id', 'segment_id']).agg({
         'Distance(km)': 'sum',
         'Energy (kWh)': 'sum',
         'steepness': 'mean',
-        'road_type': 'first'
+        'road_type': 'first',
+        'Lat': 'mean',
+        'Lon': 'mean',
+        'vehicle_type': 'first'
     }).reset_index()
 
     # Normalize column names for frontend consumption
     segment_characteristics = segment_characteristics.rename(columns={
         'Distance(km)': 'distance_km',
-        'Energy (kWh)': 'energy_kwh'
+        'Energy (kWh)': 'energy_kwh',
+        'Lat': 'lat',
+        'Lon': 'lon'
     })
 
     # Compute energy per km using normalized columns
@@ -410,6 +434,10 @@ def generate():
             'avg_duration': avg_duration,
             'avg_duration_ev': avg_duration_ev,
             'avg_duration_ice': avg_duration_ice,
+            # Accurate segment counts from segment CSVs
+            'total_segments_ev': total_segments_ev,
+            'total_segments_ice': total_segments_ice,
+            'total_segments_all': total_segments_all,
         },
         'route_rankings': route_rankings,
         'most_traveled_routes': most_traveled_routes,

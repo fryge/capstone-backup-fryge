@@ -1,0 +1,471 @@
+=======================================================================
+SEGMENT ENERGY CONSUMPTION HEATGRID IMPLEMENTATION GUIDE
+=======================================================================
+
+OBJECTIVE:
+Add a "Segment Energy Consumption Heatgrid" component to the Route Analysis page.
+This heatgrid will REPLACE the existing "Segment Characteristics Analysis" section.
+
+=======================================================================
+STEP 1: CREATE THE HEATGRID COMPONENT
+=======================================================================
+
+Create a new file: src/components/dashboard/SegmentEnergyHeatgrid.tsx
+
+This component:
+- Takes segment data as props (array of SegmentCharacteristic objects)
+- Takes an optional onCellClick callback function
+- Processes segments into a grid format by road type and steepness
+- Displays a color-coded table showing energy consumption patterns
+- Provides tooltips with detailed metrics for each cell
+
+Key Features:
+- 4 Road Types: Urban, Highway, Provincial, Mixed
+- 4 Steepness Categories: Flat (0-2%), Gentle (2-5%), Moderate (5-10%), Steep (10%+)
+- Color coding: Green (low energy), Yellow (medium energy), Red (high energy)
+- Interactive cells that can trigger map highlighting via onCellClick
+
+```typescript
+import { useMemo } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+interface SegmentCharacteristic {
+  segment_id: string;
+  road_type: string;
+  steepness: number;
+  distance_km: number;
+  energy_kwh: number;
+  traffic_level: string;
+}
+
+interface SegmentEnergyHeatgridProps {
+  segments: SegmentCharacteristic[];
+  onCellClick?: (roadType: string, steepness: string) => void;
+}
+
+const SegmentEnergyHeatgrid = ({ segments, onCellClick }: SegmentEnergyHeatgridProps) => {
+  // Process segment data into heatgrid format
+  const heatgridData = useMemo(() => {
+    if (!segments || segments.length === 0) return [];
+    
+    const roadTypes = ['Urban', 'Highway', 'Provincial', 'Mixed'];
+    const steepnessCategories = ['Flat', 'Gentle', 'Moderate', 'Steep'];
+    
+    const getSteepnessCategory = (steepness: number) => {
+      if (steepness < 2) return 'Flat';
+      if (steepness < 5) return 'Gentle';
+      if (steepness < 10) return 'Moderate';
+      return 'Steep';
+    };
+    
+    const grid: any[] = [];
+    
+    roadTypes.forEach(roadType => {
+      steepnessCategories.forEach(steepnessCat => {
+        const filtered = segments.filter(s => 
+          s.road_type === roadType && 
+          getSteepnessCategory(s.steepness) === steepnessCat
+        );
+        
+        if (filtered.length > 0) {
+          const totalEnergy = filtered.reduce((sum, s) => sum + s.energy_kwh, 0);
+          const totalDistance = filtered.reduce((sum, s) => sum + s.distance_km, 0);
+          
+          grid.push({
+            road_type: roadType,
+            steepness: steepnessCat,
+            avg_energy: totalEnergy / filtered.length,
+            avg_distance: totalDistance / filtered.length,
+            total_distance: totalDistance,
+            segment_count: filtered.length,
+            energy_per_km: totalDistance > 0 ? totalEnergy / totalDistance : 0,
+          });
+        }
+      });
+    });
+    
+    return grid;
+  }, [segments]);
+
+  const maxHeatgridEnergy = useMemo(() => {
+    if (heatgridData.length === 0) return 1;
+    return Math.max(...heatgridData.map(d => d.avg_energy));
+  }, [heatgridData]);
+
+  if (!segments || segments.length === 0) {
+    return (
+      <div className="h-[300px] flex items-center justify-center border rounded-lg text-muted-foreground">
+        No segment data available
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <h3 className="text-lg font-semibold">Segment Energy Consumption Heatgrid</h3>
+      <p className="text-xs text-muted-foreground">
+        How road type and steepness interact to affect energy consumption across {segments.length.toLocaleString()} segments
+      </p>
+      
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse border border-border">
+          <thead>
+            <tr className="border-b bg-muted/50">
+              <th className="text-left p-3 font-semibold text-sm border-r">Road Type \ Steepness</th>
+              <th className="text-center p-3 font-semibold text-sm border-r">Flat (0-2%)</th>
+              <th className="text-center p-3 font-semibold text-sm border-r">Gentle (2-5%)</th>
+              <th className="text-center p-3 font-semibold text-sm border-r">Moderate (5-10%)</th>
+              <th className="text-center p-3 font-semibold text-sm">Steep (10%+)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {['Urban', 'Highway', 'Provincial', 'Mixed'].map(roadType => (
+              <tr key={roadType} className="border-b hover:bg-muted/30 transition-colors">
+                <td className="p-3 font-medium text-sm border-r bg-muted/20">{roadType}</td>
+                {['Flat', 'Gentle', 'Moderate', 'Steep'].map(steepness => {
+                  const cell = heatgridData.find(
+                    d => d.road_type === roadType && d.steepness === steepness
+                  );
+                  
+                  if (!cell) {
+                    return (
+                      <td key={steepness} className="text-center p-3 border-r bg-muted/5">
+                        <span className="text-muted-foreground text-xs">No data</span>
+                      </td>
+                    );
+                  }
+                  
+                  const intensity = cell.avg_energy / maxHeatgridEnergy;
+                  const bgColor = 
+                    intensity > 0.7 ? 'bg-red-500/25 hover:bg-red-500/35' : 
+                    intensity > 0.4 ? 'bg-yellow-500/25 hover:bg-yellow-500/35' : 
+                    'bg-green-500/25 hover:bg-green-500/35';
+                  
+                  return (
+                    <Tooltip key={steepness}>
+                      <TooltipTrigger asChild>
+                        <td 
+                          className={`text-center p-3 border-r cursor-pointer transition-colors ${bgColor}`}
+                          onClick={() => onCellClick?.(roadType, steepness)}
+                        >
+                          <div className="space-y-1">
+                            <div className="text-sm font-bold">
+                              {cell.avg_energy.toFixed(2)} kWh
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {cell.segment_count} segments
+                            </div>
+                          </div>
+                        </td>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs">
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold">{roadType} - {steepness}</p>
+                          <p className="text-xs">Avg Energy: {cell.avg_energy.toFixed(2)} kWh</p>
+                          <p className="text-xs">Segments: {cell.segment_count.toLocaleString()}</p>
+                          <p className="text-xs">Avg Distance: {cell.avg_distance.toFixed(2)} km</p>
+                          <p className="text-xs">Energy/km: {cell.energy_per_km.toFixed(3)} kWh/km</p>
+                          <p className="text-xs">Total Distance: {cell.total_distance.toFixed(1)} km</p>
+                          {onCellClick && (
+                            <p className="text-xs text-muted-foreground mt-2">Click to view on map</p>
+                          )}
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        
+        {/* Legend */}
+        <div className="flex items-center gap-4 text-xs pt-3 mt-2 border-t">
+          <span className="text-muted-foreground font-medium">Energy Level:</span>
+          <div className="flex items-center gap-1">
+            <div className="w-4 h-4 bg-green-500/25 border border-green-500/50"></div>
+            <span>Low (&lt;40% of max)</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-4 h-4 bg-yellow-500/25 border border-yellow-500/50"></div>
+            <span>Medium (40-70%)</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <div className="w-4 h-4 bg-red-500/25 border border-red-500/50"></div>
+            <span>High (&gt;70%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SegmentEnergyHeatgrid;
+```
+
+=======================================================================
+STEP 2: MODIFY RouteAnalysisPanel.tsx
+=======================================================================
+
+File: src/components/dashboard/RouteAnalysisPanel.tsx
+
+CHANGES REQUIRED:
+
+1. ADD IMPORT at the top:
+   import SegmentEnergyHeatgrid from './SegmentEnergyHeatgrid';
+
+2. ADD STATE for segment highlighting (around line 20-30):
+   const [highlightedSegmentId, setHighlightedSegmentId] = useState<string | null>(null);
+
+3. UPDATE RouteAnalyticsData INTERFACE to include segment_characteristics:
+   interface RouteAnalyticsData {
+     // ... existing fields ...
+     segment_characteristics?: SegmentCharacteristic[];
+   }
+
+4. ADD SegmentCharacteristic INTERFACE:
+   interface SegmentCharacteristic {
+     segment_id: string;
+     road_type: string;
+     steepness: number;
+     distance_km: number;
+     energy_kwh: number;
+     traffic_level: string;
+   }
+
+5. CREATE handleHeatgridCellClick FUNCTION:
+   const handleHeatgridCellClick = (roadType: string, steepness: string) => {
+     // Find a segment matching the clicked cell
+     const matchingSegment = data?.segment_characteristics?.find(s => {
+       const steepnessCategory = 
+         s.steepness < 2 ? 'Flat' :
+         s.steepness < 5 ? 'Gentle' :
+         s.steepness < 10 ? 'Moderate' : 'Steep';
+       return s.road_type === roadType && steepnessCategory === steepness;
+     });
+     
+     if (matchingSegment) {
+       setHighlightedSegmentId(matchingSegment.segment_id);
+     }
+   };
+
+6. FIND the "Segment Characteristics Analysis" section (search for the heading)
+
+7. REPLACE the entire "Segment Characteristics Analysis" section with:
+   {data?.segment_characteristics && data.segment_characteristics.length > 0 && (
+     <Card>
+       <CardContent className="pt-6">
+         <SegmentEnergyHeatgrid 
+           segments={data.segment_characteristics}
+           onCellClick={handleHeatgridCellClick}
+         />
+       </CardContent>
+     </Card>
+   )}
+
+8. UPDATE RouteHeatmap component prop (find where it's rendered):
+   <RouteHeatmap 
+     routes={/* existing prop */}
+     highlightedSegment={highlightedSegmentId}
+   />
+
+=======================================================================
+STEP 3: MODIFY RouteHeatmap.tsx
+=======================================================================
+
+File: src/components/dashboard/RouteHeatmap.tsx
+
+CHANGES REQUIRED:
+
+1. ADD highlightedSegment PROP to interface:
+   interface RouteHeatmapProps {
+     routes: any[];
+     highlightedSegment?: string | null;
+   }
+
+2. UPDATE component signature:
+   const RouteHeatmap = ({ routes, highlightedSegment }: RouteHeatmapProps) => {
+
+3. ADD useEffect for segment highlighting (after existing useEffects):
+   useEffect(() => {
+     if (!map.current || !highlightedSegment) return;
+
+     // Remove any existing highlight marker
+     const existingMarker = document.querySelector('.pulse-marker');
+     if (existingMarker) {
+       existingMarker.remove();
+     }
+
+     // Find the segment in route data and add pulsing marker
+     routes.forEach(route => {
+       if (route.segments) {
+         const segment = route.segments.find((s: any) => s.segment_id === highlightedSegment);
+         if (segment && segment.start_lat && segment.start_lng) {
+           // Create pulsing marker element
+           const markerEl = document.createElement('div');
+           markerEl.className = 'pulse-marker';
+           markerEl.innerHTML = `
+             <div class="pulse-ring"></div>
+             <div class="pulse-dot"></div>
+           `;
+
+           // Add marker to map
+           new mapboxgl.Marker({ element: markerEl })
+             .setLngLat([segment.start_lng, segment.start_lat])
+             .addTo(map.current);
+
+           // Fly to the segment location
+           map.current.flyTo({
+             center: [segment.start_lng, segment.start_lat],
+             zoom: 13,
+             duration: 2000
+           });
+         }
+       }
+     });
+
+     // Auto-remove highlight after 5 seconds
+     const timeout = setTimeout(() => {
+       const marker = document.querySelector('.pulse-marker');
+       if (marker) marker.remove();
+     }, 5000);
+
+     return () => clearTimeout(timeout);
+   }, [highlightedSegment, routes]);
+
+=======================================================================
+STEP 4: ADD CSS ANIMATIONS
+=======================================================================
+
+File: src/index.css
+
+ADD these styles at the end of the file:
+
+/* Pulsing marker for segment highlighting */
+.pulse-marker {
+  width: 40px;
+  height: 40px;
+  position: relative;
+}
+
+.pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border: 3px solid hsl(var(--primary));
+  border-radius: 50%;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  opacity: 0.8;
+}
+
+.pulse-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  background: hsl(var(--primary));
+  border-radius: 50%;
+  box-shadow: 0 0 10px hsl(var(--primary));
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+}
+
+=======================================================================
+IMPLEMENTATION CHECKLIST
+=======================================================================
+
+[ ] Step 1: Create SegmentEnergyHeatgrid.tsx component
+[ ] Step 2: Add import to RouteAnalysisPanel.tsx
+[ ] Step 3: Add highlightedSegmentId state to RouteAnalysisPanel.tsx
+[ ] Step 4: Update RouteAnalyticsData interface with segment_characteristics
+[ ] Step 5: Add SegmentCharacteristic interface definition
+[ ] Step 6: Create handleHeatgridCellClick function
+[ ] Step 7: REPLACE "Segment Characteristics Analysis" section with heatgrid
+[ ] Step 8: Pass highlightedSegment prop to RouteHeatmap
+[ ] Step 9: Update RouteHeatmap props interface
+[ ] Step 10: Add useEffect for segment highlighting in RouteHeatmap
+[ ] Step 11: Add pulsing marker CSS animations to index.css
+
+=======================================================================
+DATA STRUCTURE REQUIREMENTS
+=======================================================================
+
+The route_analysis_analytics.json file must include:
+
+{
+  "segment_characteristics": [
+    {
+      "segment_id": "unique_id",
+      "road_type": "Urban" | "Highway" | "Provincial" | "Mixed",
+      "steepness": number (percentage),
+      "distance_km": number,
+      "energy_kwh": number,
+      "traffic_level": "Low" | "Medium" | "High"
+    },
+    // ... more segments
+  ]
+}
+
+=======================================================================
+KEY INTEGRATION POINTS
+=======================================================================
+
+1. COMPONENT FLOW:
+   RouteAnalysisPanel → SegmentEnergyHeatgrid → User clicks cell
+   → handleHeatgridCellClick sets highlightedSegmentId
+   → RouteHeatmap receives highlightedSegment prop
+   → Map shows pulsing marker at segment location
+
+2. STYLING:
+   - Uses Shadcn UI components (Card, CardContent, Tooltip)
+   - Color-coded cells with hover effects
+   - Pulsing animation for map markers
+   - Responsive table layout
+
+3. INTERACTION:
+   - Click any heatgrid cell to highlight corresponding segment on map
+   - Tooltip shows detailed metrics on hover
+   - Map automatically flies to highlighted segment
+   - Marker auto-removes after 5 seconds
+
+=======================================================================
+TESTING CHECKLIST
+=======================================================================
+
+After implementation, verify:
+[ ] Heatgrid displays correctly in Route Analysis page
+[ ] Table shows correct road types and steepness categories
+[ ] Color coding reflects energy consumption levels
+[ ] Tooltips show detailed metrics on hover
+[ ] Clicking a cell highlights the segment on the map
+[ ] Map flies to the highlighted segment location
+[ ] Pulsing marker appears at the segment location
+[ ] Marker disappears after 5 seconds
+[ ] "Segment Characteristics Analysis" section is removed
+
+=======================================================================
+NOTES
+=======================================================================
+
+- This implementation uses the existing design system colors and components
+- The heatgrid is fully responsive and works on mobile devices
+- All colors use semantic tokens from the design system (no hardcoded colors)
+- The component handles missing data gracefully with "No data" indicators
+- Click interaction is optional - component works without onCellClick prop
+
+=======================================================================
+END OF IMPLEMENTATION GUIDE

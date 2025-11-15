@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export async function loadSegments(): Promise<Array<{
+export async function loadSegments(type: 'ev' | 'ice' | 'all' = 'ev'): Promise<Array<{
   segment_id: string;
   trip_id: string;
   start: [number, number];
@@ -13,8 +13,18 @@ export async function loadSegments(): Promise<Array<{
   energy: number;
   emissions: number;
 }>> {
-  const res = await fetch('/data/EV_segments.csv');
-  const text = await res.text();
+  const fetchCsv = async (path: string) => {
+    const res = await fetch(path);
+    return res.text();
+  };
+  const texts: string[] = [];
+  if (type === 'ev' || type === 'all') {
+    texts.push(await fetchCsv('/data/EV_segments.csv'));
+  }
+  if (type === 'ice' || type === 'all') {
+    texts.push(await fetchCsv('/data/ICE_segments.csv'));
+  }
+  const text = texts.join('\n');
   const rows = text.split('\n').slice(1); // skip header
   
   // Filter out segments with zero distance or invalid coordinates
