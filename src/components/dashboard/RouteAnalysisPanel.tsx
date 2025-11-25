@@ -121,7 +121,7 @@ const CustomTreemapTooltip = ({ active, payload }: { active?: boolean; payload?:
             <span className="font-medium">{data.percentage.toFixed(1)}%</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Avg Energy:</span>
+            <span className="text-muted-foreground">Average Energy:</span>
             <span className="font-medium">{data.avgEnergy?.toFixed(1)} kWh</span>
           </div>
           
@@ -728,12 +728,12 @@ const treemapData = useMemo(() => {
               icon={MapPin}
             />
             <MetricCard
-              title="Avg Elevation Gain"
+              title="Average Elevation Gain"
               value={`${filteredSummary?.avg_elevation?.toFixed(0) || '0'} m`}
               icon={Mountain}
             />
             <MetricCard
-              title="Avg Travel Time"
+              title="Average Travel Time"
               value={`${filteredSummary?.avg_duration?.toFixed(1) || '0'} min`}
               icon={Clock}
             />
@@ -888,10 +888,10 @@ const treemapData = useMemo(() => {
                   label={{ value: 'Elevation Range', position: 'insideBottom', offset: -5 }} 
                 />
                 <YAxis 
-                  label={{ value: 'Avg Energy (kWh)', angle: -90, position: 'insideLeft' }}
+                  label={{ value: 'Average Energy (kWh)', angle: -90, position: 'insideLeft' }}
                 />
                 <ChartTooltip 
-                  formatter={(value: number) => [`${value.toFixed(2)} kWh`, 'Energy']}
+                  formatter={(value: number) => [`${value.toFixed(1)} kWh`, 'Energy']}
                   labelFormatter={(label) => `Elevation: ${label}`}
                 />
                 <Bar 
@@ -979,7 +979,7 @@ const treemapData = useMemo(() => {
             <div className="flex justify-between">
               <span>Efficiency Range:</span>
               <span className="font-medium">
-                {Math.min(...treemapData.map(d => d.efficiency)).toFixed(2)} - {Math.max(...treemapData.map(d => d.efficiency)).toFixed(2)}
+                {Math.min(...treemapData.map(d => d.efficiency)).toFixed(1)} - {Math.max(...treemapData.map(d => d.efficiency)).toFixed(1)}
               </span>
             </div>
           </div>
@@ -1014,7 +1014,7 @@ const treemapData = useMemo(() => {
           dataKey="count" 
           aspectRatio={4/3} 
           stroke="#fff" 
-          content={(props) => <CustomTreemapContent {...props} />} 
+          content={CustomTreemapContent} 
         > 
           <ChartTooltip content={<CustomTreemapTooltip />} />
             {

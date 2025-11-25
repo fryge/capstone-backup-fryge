@@ -584,7 +584,7 @@ export function CarbonEmissionsPanel({ algorithmFilter = "ev" }: CarbonEmissions
                           </Tooltip>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">Industry Avg:</span>
+                          <span className="text-xs text-muted-foreground">Industry Average:</span>
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <span className="text-sm font-medium cursor-help underline decoration-dotted">0.231 kg CO₂/km</span>

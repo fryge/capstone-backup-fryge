@@ -20,6 +20,11 @@ import {
 
 // Enhanced correlation data with statistical validation
 
+interface LegacyFeatureImportanceItem {
+  feature?: string;
+  importance?: number;
+}
+
 interface FeatureImportanceItem {
   name: string;
   correlation: number;
@@ -127,26 +132,26 @@ const getCorrelationMatrix = (analyticsData: PredictiveInsightsAnalyticsData | n
 const getFeatureImportance = (
   analyticsData: PredictiveInsightsAnalyticsData | null
 ): FeatureImportanceItem[] => {
-  const raw: any[] = (analyticsData?.feature_importance as any[]) || [];
+  const raw: (FeatureImportanceItem | LegacyFeatureImportanceItem)[] = analyticsData?.feature_importance || [];
   if (raw.length === 0) return [];
 
   // If data already in the expected shape, return as-is
   const looksCorrect =
-    typeof raw[0]?.name === "string" &&
-    typeof raw[0]?.impact === "number" &&
-    typeof raw[0]?.correlation === "number";
+    typeof (raw[0] as FeatureImportanceItem)?.name === "string" &&
+    typeof (raw[0] as FeatureImportanceItem)?.impact === "number" &&
+    typeof (raw[0] as FeatureImportanceItem)?.correlation === "number";
   if (looksCorrect) return raw as FeatureImportanceItem[];
 
   // Otherwise, adapt from {feature, importance}
-  const total = raw.reduce((s, r) => s + (r?.importance || 0), 0) || 1;
-  const maxImp = Math.max(...raw.map((r) => r?.importance || 0), 1);
+  const total = raw.reduce((s, r) => s + ((r as LegacyFeatureImportanceItem)?.importance || 0), 0) || 1;
+  const maxImp = Math.max(...raw.map((r) => ((r as LegacyFeatureImportanceItem)?.importance || 0)), 1);
 
   const adapted = raw.map((r) => ({
-    name: r.feature ?? r.name ?? "Unknown",
+    name: (r as LegacyFeatureImportanceItem).feature ?? (r as FeatureImportanceItem).name ?? "Unknown",
     // 0–100 impact percentage for progress bars / model weight
-    impact: ((r?.importance || 0) / total) * 100,
+    impact: (((r as LegacyFeatureImportanceItem)?.importance || 0) / total) * 100,
     // 0–1 proxy so the correlation-based cards render
-    correlation: (r?.importance || 0) / maxImp,
+    correlation: ((r as LegacyFeatureImportanceItem)?.importance || 0) / maxImp,
   }));
 
   // Sort by strongest first (used by "Strongest Correlation")
@@ -340,7 +345,7 @@ export function PredictiveInsightsPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
             title="Strongest Correlation"
-            value={featureImportance[0]?.correlation?.toFixed(2) || "N/A"}
+            value={featureImportance[0]?.correlation?.toFixed(1) || "N/A"}
             subtitle={`${featureImportance[0]?.name} → Energy`}
             changeType="positive"
             icon={TrendingUp}
@@ -353,7 +358,7 @@ export function PredictiveInsightsPanel() {
                     .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name} ↔ Energy:</span>
-                        <span className="font-mono text-success">{item.correlation?.toFixed(2)}</span>
+                        <span className="font-mono text-success">{item.correlation?.toFixed(1)}</span>
                       </div>
                     ))}
                 </div>
@@ -379,7 +384,7 @@ export function PredictiveInsightsPanel() {
                       <div key={index}>
                         <div className="flex justify-between mb-1">
                           <span>{item.name}</span>
-                          <span className="font-mono">{item.correlation?.toFixed(2)}</span>
+                          <span className="font-mono">{item.correlation?.toFixed(1)}</span>
                         </div>
                         <div className="w-full bg-secondary/20 rounded-full h-2">
                           <div
@@ -445,7 +450,7 @@ export function PredictiveInsightsPanel() {
                     .map((item: FeatureImportanceItem, index: number) => (
                       <div key={index} className="flex justify-between items-center">
                         <span>{item.name}:</span>
-                        <span className="font-mono text-muted-foreground">{item.correlation?.toFixed(2)}</span>
+                        <span className="font-mono text-muted-foreground">{item.correlation?.toFixed(1)}</span>
                       </div>
                     ))}
                 </div>
@@ -613,7 +618,7 @@ export function PredictiveInsightsPanel() {
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        95% CI: [{item.confidence_95[0].toFixed(2)}, {item.confidence_95[1].toFixed(2)}] | n={item.sample_size}
+                        95% CI: [{item.confidence_95[0].toFixed(1)}, {item.confidence_95[1].toFixed(1)}] | n={item.sample_size}
                       </p>
                     </div>
                   </div>
@@ -637,7 +642,7 @@ export function PredictiveInsightsPanel() {
                       {item.strength}
                     </Badge>
                     <span className="font-mono text-lg font-bold">
-                      {item.correlation.toFixed(2)}
+                      {item.correlation.toFixed(1)}
                     </span>
                   </div>
                 </div>

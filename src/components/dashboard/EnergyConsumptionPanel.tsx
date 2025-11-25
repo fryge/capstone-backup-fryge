@@ -77,7 +77,7 @@ export function EnergyConsumptionPanel({ algorithmFilter = "ev" }: { algorithmFi
       {/* Summary Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          title="Avg Energy Use"
+          title="Average Energy Use"
           value={algorithmFilter === 'ev' ? analyticsData?.summary?.average_energy_consumption_ev?.toFixed(1) + " kWh" : algorithmFilter === 'ice' ? analyticsData?.summary?.average_energy_consumption_ice?.toFixed(1) + " kWh" : analyticsData?.summary?.average_energy_consumption_all?.toFixed(1) + " kWh" || "N/A"}
           // change={
           //   algorithmFilter === 'ev'

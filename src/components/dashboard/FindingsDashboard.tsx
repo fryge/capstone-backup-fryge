@@ -342,8 +342,8 @@ export function FindingsDashboard({
     fleetValue == null
       ? "—"
       : Number(fleetValue).toLocaleString(undefined, {
-          minimumFractionDigits: 3,
-          maximumFractionDigits: 3,
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
         });
 
   return (
@@ -479,8 +479,8 @@ export function FindingsDashboard({
                             {filteredOverview?.executive_summary?.emissions_reduction_kg?.toLocaleString(
                               undefined,
                               {
-                                minimumFractionDigits: 3,
-                                maximumFractionDigits: 3,
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
                               }
                             )}{" "}
                             kg
@@ -509,12 +509,12 @@ export function FindingsDashboard({
                               ? "—"
                               : `${
                                   filteredOverview?.executive_summary?.energy_savings_percent?.toFixed(
-                                    3
+                                    1
                                   ).toLocaleString() || "0"
                                 }%`}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            Avg Energy Savings
+                            Average Energy Savings
                           </p>
                         </div>
                       </TooltipTrigger>
@@ -536,7 +536,7 @@ export function FindingsDashboard({
                             {algoFlagAll ? "—" : `${fleetValueText}${showUnit ? " kWh/km" : ""}`}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            Fleet Avg Efficiency
+                            Fleet Average Efficiency
                           </p>
                         </div>
                       </TooltipTrigger>
